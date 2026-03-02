@@ -186,10 +186,10 @@ function handleFetchToken() {
   });
 }
 
-function fillForm() {
-  browser.runtime.sendMessage({
-    type: 'auto_fill_secrets',
-  });
-}
+// function fillForm() {
+//   browser.runtime.sendMessage({
+//     type: 'auto_fill_secrets',
+//   });
+// }
 
-fillForm();
+//fillForm();

@@ -35,6 +35,19 @@
       <div id="notify"></div>
 
       <div id="login">
+
+        <label class="label">
+          Auth Method:
+          <div class="auth-methods" id="authMethods">
+            <button type="button" class="auth-btn" data-value="ldap">LDAP</button>
+            <button type="button" class="auth-btn" data-value="userpass">Userpass</button>
+            <button type="button" class="auth-btn" data-value="radius">Radius</button>
+            <button type="button" class="auth-btn" data-value="okta">Okta</button>
+          </div>
+          <!-- Приховане поле для збереження значення -->
+          <input type="hidden" name="authMount" id="authMount" value="ldap" />
+        </label>
+
         <label class="label">
           Vault server URL:
           <input type="text" class="input" name="server" id="serverBox" />
@@ -48,23 +61,6 @@
         <label class="label">
           Password:
           <input type="password" class="input" name="pass" id="passBox" />
-        </label>
-
-        <label class="label">
-          Auth Method:
-          <input
-            type="text"
-            list="mounts"
-            name="authMount"
-            id="authMount"
-            class="input"
-          />
-          <datalist id="mounts">
-            <option>ldap</option>
-            <option>userpass</option>
-            <option>radius</option>
-            <option>okta</option>
-          </datalist>
         </label>
 
         <label class="label">

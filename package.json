@@ -8,14 +8,14 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/mulbc/vaultPass.git"
+    "url": "git@git.afteroot.info:main/programming/javascript/vaultpass.git"
   },
   "author": "",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/mulbc/vaultPass/issues"
+    "url": "https://git.afteroot.info/main/programming/javascript/vaultpass/issues"
   },
-  "homepage": "https://github.com/mulbc/vaultPass#readme",
+  "homepage": "https://git.afteroot.info/main/programming/javascript/vaultpass/issues#readme",
   "devDependencies": {
     "webextension-polyfill": "^0.10.0"
   }

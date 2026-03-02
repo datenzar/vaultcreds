@@ -51,6 +51,26 @@ async function mainLoaded() {
   }
 }
 
+
+document.addEventListener('DOMContentLoaded', function() {
+  const authButtons = document.querySelectorAll('.auth-btn');
+  const authInput = document.getElementById('authMount');
+
+  // Встановити перший варіант активним за замовчуванням
+  authButtons[0].classList.add('active');
+
+  authButtons.forEach(btn => {
+    btn.addEventListener('click', function() {
+      // Зняти активність з усіх кнопок
+      authButtons.forEach(b => b.classList.remove('active'));
+      // Додати активність натиснутій
+      this.classList.add('active');
+      // Зберегти значення у приховане поле
+      authInput.value = this.dataset.value;
+    });
+  });
+});
+
 async function querySecrets(
   vaultServerAddress,
   vaultToken,
