@@ -247,6 +247,7 @@ async function getCredentials(urlPath) {
 }
 
 async function fillCredentialsInBrowser(username, password) {
+  const autoLogin = document.getElementById('auto-login')?.checked ?? true;
   const tabs = await browser.tabs.query({ active: true, currentWindow: true });
   for (let tabIndex = 0; tabIndex < tabs.length; tabIndex++) {
     const tab = tabs[tabIndex];
@@ -258,7 +259,9 @@ async function fillCredentialsInBrowser(username, password) {
         username: username,
         password: password,
         isUserTriggered: true,
+        autoLogin: autoLogin,
       });
+      window.close();
       break;
     }
   }
