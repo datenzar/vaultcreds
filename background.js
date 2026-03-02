@@ -206,7 +206,7 @@ function refreshTokenTimer(delay = 45) {
     if (exists) {
       chrome.alarms.clear(tokenCheckAlarm);
     }
-    
+
     chrome.alarms.create(tokenCheckAlarm, {
       delayInMinutes: delay / 60
     });
@@ -234,7 +234,7 @@ chrome.alarms.onAlarm.addListener(async function (alarm) {
   if (alarm.name === tokenCheckAlarm) {
     await renewToken();
   }
-  
+
   if (alarm.name === tokenRenewAlarm) {
     await renewToken(true);
   }
@@ -250,4 +250,3 @@ chrome.runtime.onMessage.addListener(function (message, sender) {
     refreshTokenTimer();
   }
 });
-
