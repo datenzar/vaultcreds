@@ -154,6 +154,15 @@ function handleFillCredits(request) {
   if (!usernameNode) return;
 
   fillIn(usernameNode, request.username);
+
+  if (request.autoLogin) {
+    const formNode = passwordNode?.closest('form') || document;
+    setTimeout(() => {
+      clickSubmitButton(formNode);
+    }, 300);
+    browser.runtime.sendMessage({ message: 'close_popup' });
+  }
+
 }
 
 function handleFetchToken() {
@@ -184,6 +193,36 @@ function handleFetchToken() {
     policies: element.policies,
     address: window.location.origin,
   });
+}
+
+function clickSubmitButton(scope) {
+  const submitSelectors = [
+    'button[type="submit"]',
+    'input[type="submit"]',
+    'button',
+    'input',
+  ];
+
+  for (const selector of submitSelectors) {
+    const elements = scope.querySelectorAll(selector);
+
+    for (const el of elements) {
+      const text = (el.textContent || el.value || '').toLowerCase();
+      const isSubmitBtn =
+        el.type === 'submit' ||
+        text.includes('login') ||
+        text.includes('sign in') ||
+        text.includes('log in') ||
+        text.includes('submit') ||
+         text.includes('enter');
+
+      if (isSubmitBtn && isVisible(el)) {
+        setTimeout(() => el.click(), 200);
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 // function fillForm() {

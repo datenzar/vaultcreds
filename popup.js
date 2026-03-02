@@ -5,11 +5,19 @@
 const notify = new Notify(document.querySelector('#notify'));
 const resultList = document.getElementById('resultList');
 const searchInput = document.getElementById('vault-search');
+const autoLoginCheckbox = document.getElementById('auto-login');
 let inactivityTimer;
 var currentUrl, currentTabId;
 var vaultServerAddress, vaultToken, storePath, secretList;
 
+browser.storage.sync.get('autoLogin').then(result => {
+  autoLoginCheckbox.checked = result.autoLogin === true;
+});
 
+// Зберігаємо зміни при кліку
+autoLoginCheckbox.addEventListener('change', () => {
+  browser.storage.sync.set({ autoLogin: autoLoginCheckbox.checked });
+});
 
 
 async function mainLoaded() {
@@ -247,7 +255,12 @@ async function getCredentials(urlPath) {
 }
 
 async function fillCredentialsInBrowser(username, password) {
+
+  //const autoLogin = document.getElementById('auto-login')?.checked ?? true;
   const tabs = await browser.tabs.query({ active: true, currentWindow: true });
+  const result = await browser.storage.sync.get('autoLogin');
+  const autoLogin = result.autoLogin === true;
+
   for (let tabIndex = 0; tabIndex < tabs.length; tabIndex++) {
     const tab = tabs[tabIndex];
     if (tab.url) {
@@ -258,7 +271,9 @@ async function fillCredentialsInBrowser(username, password) {
         username: username,
         password: password,
         isUserTriggered: true,
+        autoLogin: autoLogin,
       });
+      window.close();
       break;
     }
   }
