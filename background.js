@@ -238,7 +238,7 @@ chrome.alarms.onAlarm.addListener(async function (alarm) {
   if (alarm.name === tokenRenewAlarm) {
     await renewToken(true);
   }
-})
+});
 
 chrome.runtime.onMessage.addListener(function (message, sender) {
   if (message.type === 'auto_fill_secrets') {
