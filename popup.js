@@ -268,7 +268,7 @@ async function resetTimer() {
   clearTimeout(inactivityTimer);
   inactivityTimer = setTimeout(() => {
     window.close();
-  }, 10000); 
+  }, 10000);
 }
 
 async function copyStringToClipboard(string) {
