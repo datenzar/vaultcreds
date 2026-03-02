@@ -5,8 +5,12 @@
 const notify = new Notify(document.querySelector('#notify'));
 const resultList = document.getElementById('resultList');
 const searchInput = document.getElementById('vault-search');
+let inactivityTimer;
 var currentUrl, currentTabId;
 var vaultServerAddress, vaultToken, storePath, secretList;
+
+
+
 
 async function mainLoaded() {
   const tabs = await browser.tabs.query({ active: true, currentWindow: true });
@@ -260,6 +264,13 @@ async function fillCredentialsInBrowser(username, password) {
   }
 }
 
+async function resetTimer() {
+  clearTimeout(inactivityTimer);
+  inactivityTimer = setTimeout(() => {
+    window.close();
+  }, 10000); 
+}
+
 async function copyStringToClipboard(string) {
   const tabs = await browser.tabs.query({ active: true, currentWindow: true });
   for (let tabIndex = 0; tabIndex < tabs.length; tabIndex++) {
@@ -275,3 +286,8 @@ async function copyStringToClipboard(string) {
 }
 
 document.addEventListener('DOMContentLoaded', mainLoaded, false);
+document.addEventListener('mousemove', resetTimer);
+document.addEventListener('keydown', resetTimer);
+document.addEventListener('click', resetTimer);
+
+resetTimer();
