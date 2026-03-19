@@ -1,12 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "VaultPass",
+  "name": "VaultCreds",
   "description": "A Chrome extension to leverage Hashicorp Vault as Credential Storage for teams",
-  "version": "2.3.4",
+  "version": "2.4.0",
   "action": {
     "default_icon": "icons/logo128.png",
     "default_popup": "popup.html",
-    "default_title": "VaultPass"
+    "default_title": "VaultCreds"
   },
   "icons": {
     "48": "icons/logo48.png",

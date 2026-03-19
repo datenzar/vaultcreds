@@ -9,6 +9,8 @@ const autoLoginCheckbox = document.getElementById('auto-login');
 let inactivityTimer;
 var currentUrl, currentTabId;
 var vaultServerAddress, vaultToken, storePath, secretList;
+// Для збереження нових секретів
+let saveInProgress = false;
 
 browser.storage.sync.get('autoLogin').then(result => {
   autoLoginCheckbox.checked = result.autoLogin === true;
@@ -18,7 +20,6 @@ browser.storage.sync.get('autoLogin').then(result => {
 autoLoginCheckbox.addEventListener('change', () => {
   browser.storage.sync.set({ autoLogin: autoLoginCheckbox.checked });
 });
-
 
 async function mainLoaded() {
   const tabs = await browser.tabs.query({ active: true, currentWindow: true });
@@ -53,7 +54,38 @@ async function mainLoaded() {
   if (!secretList) {
     secretList = [];
   }
+
+  // Заповнюємо dropdown шляхів для збереження
+  populatePathSelect();
+
   await querySecrets(currentUrl, searchInput.value.length !== 0);
+}
+
+// НОВЕ: Заповнення dropdown шляхів з secretList
+function populatePathSelect() {
+  const select = document.getElementById('save-path-select');
+  if (!select) return;
+
+  select.innerHTML = '';
+
+  // 1. Очищаємо від trailing slashes
+  const cleanPaths = secretList ? secretList.map(p => p.replace(/\/+$/, '')) : [];
+
+  // 2. Видаляємо дублі (Set зберігає тільки унікальні значення)
+  const uniquePaths = [...new Set(cleanPaths)];
+
+  // 3. Якщо порожньо — додаємо 'main'
+  if (uniquePaths.length === 0) {
+    uniquePaths.push('main');
+  }
+
+  // 4. Заповнюємо dropdown
+  uniquePaths.forEach(path => {
+    const option = document.createElement('option');
+    option.value = path;
+    option.textContent = path;
+    select.appendChild(option);
+  });
 }
 
 async function querySecrets(searchString, manualSearch) {
@@ -255,8 +287,6 @@ async function getCredentials(urlPath) {
 }
 
 async function fillCredentialsInBrowser(username, password) {
-
-  //const autoLogin = document.getElementById('auto-login')?.checked ?? true;
   const tabs = await browser.tabs.query({ active: true, currentWindow: true });
   const result = await browser.storage.sync.get('autoLogin');
   const autoLogin = result.autoLogin === true;
@@ -264,8 +294,6 @@ async function fillCredentialsInBrowser(username, password) {
   for (let tabIndex = 0; tabIndex < tabs.length; tabIndex++) {
     const tab = tabs[tabIndex];
     if (tab.url) {
-      // tabs.sendMessage(integer tabId, any message, optional object options, optional function responseCallback)
-
       browser.tabs.sendMessage(tab.id, {
         message: 'fill_creds',
         username: username,
@@ -299,6 +327,199 @@ async function copyStringToClipboard(string) {
     }
   }
 }
+
+// ОНОВЛЕНО: приймає subPath параметр
+async function saveSecretToVault(title, username, password, subPath = 'main') {
+  const vaultToken = (await browser.storage.local.get('vaultToken')).vaultToken;
+  const vaultAddress = (await browser.storage.sync.get('vaultAddress')).vaultAddress;
+  const storePath = (await browser.storage.sync.get('storePath')).storePath;
+
+  if (!vaultToken || !vaultAddress || !storePath) {
+    throw new Error('Not logged in to Vault');
+  }
+
+  const storeComponents = storePathComponents(storePath);
+  const cleanSubPath = subPath.replace(/\/+$/, '');
+  // Використовуємо переданий subPath замість хардкоду 'main'
+  //const secretPath = `${vaultAddress}/v1/${root}/data/${basePath}/${cleanSubPath}/${title}`;
+  const secretPath = `${vaultAddress}/v1/${storeComponents.root}/data/${storeComponents.subPath}/${cleanSubPath}/${title}`;
+
+  // 1. Отримуємо існуючі дані
+  let existingData = {};
+  try {
+    const response = await fetch(secretPath, {
+      headers: { 'X-Vault-Token': vaultToken }
+    });
+
+    if (response.ok) {
+      const result = await response.json();
+      existingData = result.data?.data || {};
+    }
+  } catch (err) {
+    // 404 або інша помилка — секрету ще немає
+  }
+
+  // 2. Визначаємо наступний індекс
+  let newIndex = '';
+  const hasBase = existingData.hasOwnProperty('username') && existingData.hasOwnProperty('password');
+
+  if (hasBase) {
+    // Шукаємо наступний вільний номер
+    let counter = 1;
+    while (
+      existingData.hasOwnProperty(`username.${counter}`) ||
+      existingData.hasOwnProperty(`password.${counter}`)
+    ) {
+      counter++;
+    }
+    newIndex = `.${counter}`;
+  }
+
+  // 3. Перевірка на дублікат username
+  const allUsernames = extractAllUsernames(existingData);
+  if (allUsernames.includes(username)) {
+    const confirm = window.confirm(
+      `Username "${username}" already exists for "${title}".\n\nSave anyway?`
+    );
+    if (!confirm) {
+      throw new Error('Cancelled by user');
+    }
+  }
+
+  // 4. Формуємо ключі
+  const usernameKey = newIndex ? `username${newIndex}` : 'username';
+  const passwordKey = newIndex ? `password${newIndex}` : 'password';
+
+  // 5. Зберігаємо
+  const newData = {
+    ...existingData,
+    [usernameKey]: username,
+    [passwordKey]: password
+  };
+
+  const saveResponse = await fetch(secretPath, {
+    method: 'POST',
+    headers: {
+      'X-Vault-Token': vaultToken,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ data: newData })
+  });
+
+  if (!saveResponse.ok) {
+    const errorText = await saveResponse.text();
+    throw new Error(`Vault error: ${errorText}`);
+  }
+
+  // 6. Оновлюємо локальний список секретів (додаємо subPath якщо його ще нема)
+  if (!secretList.includes(subPath)) {
+    secretList.push(subPath);
+    await browser.storage.sync.set({ secrets: secretList });
+  }
+
+  return {
+    saved: true,
+    index: newIndex || '0',
+    usernameKey: usernameKey,
+    passwordKey: passwordKey
+  };
+}
+
+// Допоміжна функція
+function extractAllUsernames(data) {
+  const usernames = [];
+  for (const [key, value] of Object.entries(data)) {
+    if (key === 'username' || key.startsWith('username.')) {
+      usernames.push(value);
+    }
+  }
+  return usernames;
+}
+
+function generatePassword(length = 20) {
+  const charset = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*-_+=';
+  let password = '';
+  for (let i = 0; i < length; i++) {
+    const randomIndex = Math.floor(Math.random() * charset.length);
+    password += charset[randomIndex];
+  }
+  return password;
+}
+
+// Обробники для збереження секретів
+document.addEventListener('DOMContentLoaded', () => {
+  // Генерація пароля
+  document.getElementById('generate-pass')?.addEventListener('click', () => {
+    const pass = generatePassword(20);
+    document.getElementById('new-password').value = pass;
+    document.getElementById('new-password').type = 'text';
+    setTimeout(() => {
+      document.getElementById('new-password').type = 'password';
+    }, 3000);
+  });
+
+  // Збереження — ОНОВЛЕНО: беремо path з select
+  document.getElementById('save-secret')?.addEventListener('click', async () => {
+    if (saveInProgress) return;
+
+    const title = document.getElementById('new-title').value.trim();
+    const username = document.getElementById('new-username').value.trim();
+    const password = document.getElementById('new-password').value;
+    const subPath = document.getElementById('save-path-select')?.value || 'main';
+
+    if (!title) {
+      notify.error('Please enter domain/title');
+      return;
+    }
+    if (!username || !password) {
+      notify.error('Please enter both username and password');
+      return;
+    }
+
+    saveInProgress = true;
+    const btn = document.getElementById('save-secret');
+    const originalText = btn.textContent;
+    btn.textContent = 'Saving...';
+    btn.disabled = true;
+
+    try {
+      const result = await saveSecretToVault(title, username, password, subPath);
+
+      notify.success(`Saved to ${subPath}! Index: ${result.index}`);
+
+      // Очистити форму
+      document.getElementById('new-title').value = '';
+      document.getElementById('new-username').value = '';
+      document.getElementById('new-password').value = '';
+
+      // Оновити список
+      await querySecrets(currentUrl, false);
+
+    } catch (err) {
+      if (err.message !== 'Cancelled by user') {
+        notify.error('Save failed: ' + err.message);
+      }
+    } finally {
+      saveInProgress = false;
+      btn.textContent = originalText;
+      btn.disabled = false;
+    }
+  });
+
+  // ОНОВЛЕНО: toggle з перенесеним всередину обробником
+  const toggleBtn = document.getElementById('toggle-save');
+  const container = document.getElementById('save-form-container');
+
+  if (toggleBtn && container) {
+    toggleBtn.addEventListener('click', function() {
+      const isOpen = container.style.display === 'block';
+
+      container.style.display = isOpen ? 'none' : 'block';
+      this.classList.toggle('active', !isOpen);
+    });
+  }
+});
+
 
 document.addEventListener('DOMContentLoaded', mainLoaded, false);
 document.addEventListener('mousemove', resetTimer);

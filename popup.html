@@ -42,10 +42,54 @@
       />
 
       <ul class="list" id="resultList"></ul>
+
       <label class="label" style="display: flex; align-items: center; gap: 8px; margin: 10px 0;">
         <input type="checkbox" id="auto-login" >
         <span>Autologin</span>
       </label>
+
+      <div class="save-section-collapsible" style="margin-top: 15px; border: 1px solid #ddd; border-radius: 8px; overflow: hidden;">
+        <button id="toggle-save" class="save-toggle" type="button">
+          <span id="save-icon">➕</span>
+          <span>Save New Secret</span>
+        </button>
+
+        <div id="save-form-container" style="display: none;">
+          <section id="save-section" style="padding: 15px;">
+
+            <!-- НОВЕ: Вибір шляху з secretList -->
+            <label class="label">
+              Store Path:
+              <select class="input" id="save-path-select">
+                <option value="">Loading...</option>
+              </select>
+            </label>
+
+            <label class="label">
+              Domain/Title:
+              <input type="text" class="input" id="new-title" placeholder="example.com">
+            </label>
+
+            <label class="label">
+              Username:
+              <input type="text" class="input" id="new-username">
+            </label>
+
+            <label class="label">
+              Password:
+              <div style="display: flex; gap: 8px;">
+                <input type="password" class="input" id="new-password" style="flex: 1;">
+                <button type="button" class="button" id="generate-pass" title="Generate password">🎲</button>
+              </div>
+            </label>
+
+            <button class="button button--primary" id="save-secret" style="margin-top: 10px; width: 100%;">
+              Save to Vault
+            </button>
+          </section>
+        </div>
+      </div>
+
     </main>
 
     <script src="Notify.js"></script>

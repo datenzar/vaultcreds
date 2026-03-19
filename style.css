@@ -309,7 +309,6 @@ a {
   margin-bottom: 1rem;
 }
 
-
 .auth-methods {
   display: flex;
   gap: 8px;
@@ -336,4 +335,42 @@ a {
 .auth-btn.active {
   background: #166efd;
   color: white;
+}
+
+/* Details for save secret */
+.save-toggle {
+  width: 100%;
+  padding: 12px 15px;
+  text-align: left;
+  background: #f5f5f5;
+  border: none;
+  cursor: pointer;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: background 0.2s;
+}
+
+.save-toggle:hover {
+  background: #e8e8e8;
+}
+
+.save-toggle.active {
+  /* background: #166efd; */
+  background-color: var(--blue);
+  color: white;
+}
+
+#save-icon {
+  transition: transform 0.2s;
+  display: inline-block;
+}
+
+.save-toggle.active #save-icon {
+  transform: rotate(45deg);
+}
+
+#save-form-container {
+  background: white;
 }

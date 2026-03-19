@@ -225,10 +225,22 @@ function clickSubmitButton(scope) {
   return false;
 }
 
+function checkBadge() {
+  browser.runtime.sendMessage({
+    type: 'auto_fill_secrets',  // ← використовуємо вже існуючий обробник
+  });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', checkBadge);
+} else {
+  checkBadge();
+}
+
 // function fillForm() {
 //   browser.runtime.sendMessage({
 //     type: 'auto_fill_secrets',
 //   });
 // }
 
-//fillForm();
+// fillForm();
