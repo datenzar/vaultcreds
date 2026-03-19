@@ -1,5 +1,5 @@
 {
-  "name": "vaultPass",
+  "name": "vaultcreds",
   "version": "1.1.0",
   "description": "This extension will access specified Vault server and authenticate",
   "main": "",
@@ -8,14 +8,14 @@
   },
   "repository": {
     "type": "git",
-    "url": "git@git.afteroot.info:main/programming/javascript/vaultpass.git"
+    "url": "git@git.afteroot.info:main/programming/javascript/vaultcreds.git"
   },
   "author": "",
   "license": "MIT",
   "bugs": {
-    "url": "https://git.afteroot.info/main/programming/javascript/vaultpass/issues"
+    "url": "https://git.afteroot.info/main/programming/javascript/vaultcreds/issues"
   },
-  "homepage": "https://git.afteroot.info/main/programming/javascript/vaultpass/issues#readme",
+  "homepage": "https://git.afteroot.info/main/programming/javascript/vaultcreds/issues#readme",
   "devDependencies": {
     "webextension-polyfill": "^0.10.0"
   }
