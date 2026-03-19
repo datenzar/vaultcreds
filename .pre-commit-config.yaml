@@ -1,6 +1,6 @@
 repos:
 - repo: https://github.com/pre-commit/pre-commit-hooks
-  rev: v4.3.0  # Use the ref you want to point at
+  rev: v6.0.0  # Use the ref you want to point at
   hooks:
   - id: trailing-whitespace
   - id: check-case-conflict
@@ -9,11 +9,16 @@ repos:
   - id: check-merge-conflict
   - id: end-of-file-fixer
   - id: check-symlinks
--   repo: https://github.com/pre-commit/mirrors-eslint
-    rev: v8.27.0  # Use the sha / tag you want to point at
-    hooks:
-    - id: eslint
-      exclude: >
-              (?x)^(
-                  browser-polyfill.min.js
-              )$
+
+  # CSS and JS formatter
+- repo: local
+  hooks:
+    - id: prettier
+      name: prettier
+      entry: npx prettier --no-semi --write
+      language: system
+      types_or:
+        - css
+        - scss
+        - javascript
+      require_serial: true

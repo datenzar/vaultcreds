@@ -1,17 +1,17 @@
 /* eslint-disable no-console */
 /* global chrome */
 
-const idealTokenTTL = '24h';
-const tokenCheckAlarm = 'tokenCheck';
-const tokenRenewAlarm = 'tokenRenew';
+const idealTokenTTL = '24h'
+const tokenCheckAlarm = 'tokenCheck'
+const tokenRenewAlarm = 'tokenRenew'
 
 if (!chrome.browserAction) {
-  chrome.browserAction = chrome.action;
+  chrome.browserAction = chrome.action
 }
 
-setupTokenAutoRenew(1800);
-refreshTokenTimer();
-setupIdleListener();
+setupTokenAutoRenew(1800)
+refreshTokenTimer()
+setupIdleListener()
 
 const storage = {
   storageGetterProvider: (storageType) => {
@@ -19,14 +19,14 @@ const storage = {
       return new Promise(function (resolve, reject) {
         try {
           chrome.storage[storageType].get([key], function (result) {
-            const value = result[key] || defaultValue || null;
-            resolve(value);
-          });
+            const value = result[key] || defaultValue || null
+            resolve(value)
+          })
         } catch (error) {
-          reject(error);
+          reject(error)
         }
-      });
-    };
+      })
+    }
   },
 
   local: {
@@ -37,13 +37,13 @@ const storage = {
     get: (key, defaultValue) =>
       storage.storageGetterProvider('sync')(key, defaultValue),
   },
-};
+}
 
 class Vault {
   constructor(token, address) {
-    this.token = token;
-    this.address = address;
-    this.base = `${this.address}/v1`;
+    this.token = token
+    this.address = address
+    this.base = `${this.address}/v1`
   }
 
   async request(method, endpoint, content = null) {
@@ -54,76 +54,76 @@ class Vault {
         'Content-Type': 'application/json',
       },
       body: content != null ? JSON.stringify(content) : null,
-    });
+    })
 
     if (!res.ok)
       throw new Error(
         `Error calling: ${method.toUpperCase()} ${
           this.base
         }${endpoint} -> HTTP ${res.status} - ${res.statusText}`
-      );
+      )
 
-    return await res.json();
+    return await res.json()
   }
 
   list(endpoint) {
-    return this.request('LIST', endpoint);
+    return this.request('LIST', endpoint)
   }
 
   get(endpoint) {
-    return this.request('GET', endpoint);
+    return this.request('GET', endpoint)
   }
 
   post(endpoint, content) {
-    return this.request('POST', endpoint, content);
+    return this.request('POST', endpoint, content)
   }
 }
 
 function storePathComponents(storePath) {
-  let path = 'secret/vaultPass';
+  let path = 'secret/vaultCreds'
   if (storePath && storePath.length > 0) {
-    path = storePath;
+    path = storePath
   }
-  const pathComponents = path.split('/');
-  const storeRoot = pathComponents[0];
+  const pathComponents = path.split('/')
+  const storeRoot = pathComponents[0]
   const storeSubPath =
-    pathComponents.length > 0 ? pathComponents.slice(1).join('/') : '';
+    pathComponents.length > 0 ? pathComponents.slice(1).join('/') : ''
 
   return {
     root: storeRoot,
     subPath: storeSubPath,
-  };
+  }
 }
 
 function clearHostname(hostname) {
-  const match = hostname.match(/^(www\.)?(.*)$/);
+  const match = hostname.match(/^(www\.)?(.*)$/)
 
-  return match[2] ? match[2] : match[1];
+  return match[2] ? match[2] : match[1]
 }
 
 async function autoFillSecrets(message, sender) {
-  const vaultToken = await storage.local.get('vaultToken');
-  const vaultAddress = await storage.sync.get('vaultAddress');
-  const secretList = await storage.sync.get('secrets', []);
-  const storePath = await storage.sync.get('storePath');
-  const storeComponents = storePathComponents(storePath);
+  const vaultToken = await storage.local.get('vaultToken')
+  const vaultAddress = await storage.sync.get('vaultAddress')
+  const secretList = await storage.sync.get('secrets', [])
+  const storePath = await storage.sync.get('storePath')
+  const storeComponents = storePathComponents(storePath)
 
-  if (!vaultToken || !vaultAddress) return;
+  if (!vaultToken || !vaultAddress) return
 
-  const url = new URL(sender.tab.url);
-  const hostname = clearHostname(url.hostname);
+  const url = new URL(sender.tab.url)
+  const hostname = clearHostname(url.hostname)
 
-  const vault = new Vault(vaultToken, vaultAddress);
+  const vault = new Vault(vaultToken, vaultAddress)
 
-  let loginCount = 0;
+  let loginCount = 0
 
   for (const secret of secretList) {
     const secretKeys = await vault.list(
       `/${storeComponents.root}/metadata/${storeComponents.subPath}/${secret}`
-    );
+    )
     for (const key of secretKeys.data.keys) {
-      const pattern = new RegExp(key);
-      const patternMatches = pattern.test(hostname);
+      const pattern = new RegExp(key)
+      const patternMatches = pattern.test(hostname)
       // If the key is an exact match to the current hostname --> autofill
       // if (hostname === clearHostname(key)) {
       //   const credentials = await vault.get(
@@ -137,181 +137,181 @@ async function autoFillSecrets(message, sender) {
       //   });
       // }
       if (patternMatches) {
-        loginCount++;
+        loginCount++
       }
     }
   }
   if (loginCount > 0) {
-    chrome.browserAction.setBadgeText({ text: '*', tabId: sender.tab.id });
+    chrome.browserAction.setBadgeText({ text: '*', tabId: sender.tab.id })
   }
 }
 
 async function renewToken(force = false) {
-  const vaultToken = await storage.local.get('vaultToken');
-  const vaultAddress = await storage.sync.get('vaultAddress');
+  const vaultToken = await storage.local.get('vaultToken')
+  const vaultAddress = await storage.sync.get('vaultAddress')
 
   if (vaultToken) {
     try {
-      const vault = new Vault(vaultToken, vaultAddress);
-      const token = await vault.get('/auth/token/lookup-self');
+      const vault = new Vault(vaultToken, vaultAddress)
+      const token = await vault.get('/auth/token/lookup-self')
 
       console.log(
         `${new Date().toLocaleString()} Token will expire in ${
           token.data.ttl / 60
         } minutes`
-      );
+      )
       if (token.data.ttl > 3600) {
-        refreshTokenTimer(1800);
+        refreshTokenTimer(1800)
       } else {
-        refreshTokenTimer((token.data.ttl / 2));
+        refreshTokenTimer(token.data.ttl / 2)
       }
 
       if (force || token.data.ttl <= 600) {
-        console.log(`${new Date().toLocaleString()} Renewing Token...`);
+        console.log(`${new Date().toLocaleString()} Renewing Token...`)
         const newToken = await vault.post('/auth/token/renew-self', {
           increment: idealTokenTTL,
-        });
+        })
         console.log(
           `${new Date().toLocaleString()} Token renewed. It will expire in ${
             newToken.auth.lease_duration / 60
           } minutes`
-        );
+        )
       }
 
-      await chrome.browserAction.setBadgeBackgroundColor({ color: '#1c98ed' });
+      await chrome.browserAction.setBadgeBackgroundColor({ color: '#1c98ed' })
     } catch (e) {
-      console.log(e);
-      await chrome.browserAction.setBadgeBackgroundColor({ color: '#FF0000' });
-      await chrome.browserAction.setBadgeText({ text: '!' });
+      console.log(e)
+      await chrome.browserAction.setBadgeBackgroundColor({ color: '#FF0000' })
+      await chrome.browserAction.setBadgeText({ text: '!' })
 
-      refreshTokenTimer();
+      refreshTokenTimer()
     }
   }
 }
 
 function setupTokenAutoRenew(interval = 1800) {
-  chrome.alarms.get(tokenRenewAlarm, function(exists) {
+  chrome.alarms.get(tokenRenewAlarm, function (exists) {
     if (exists) {
-      chrome.alarms.clear(tokenRenewAlarm);
+      chrome.alarms.clear(tokenRenewAlarm)
     }
 
     chrome.alarms.create(tokenRenewAlarm, {
-      periodInMinutes: interval / 60
-    });
-  });
+      periodInMinutes: interval / 60,
+    })
+  })
 }
 
 function refreshTokenTimer(delay = 45) {
-  chrome.alarms.get(tokenCheckAlarm, function(exists) {
+  chrome.alarms.get(tokenCheckAlarm, function (exists) {
     if (exists) {
-      chrome.alarms.clear(tokenCheckAlarm);
+      chrome.alarms.clear(tokenCheckAlarm)
     }
 
     chrome.alarms.create(tokenCheckAlarm, {
-      delayInMinutes: delay / 60
-    });
-  });
+      delayInMinutes: delay / 60,
+    })
+  })
 }
 
 function setupIdleListener() {
   if (!chrome.idle.onStateChanged.hasListener(newStateHandler)) {
-    chrome.idle.onStateChanged.addListener(newStateHandler);
+    chrome.idle.onStateChanged.addListener(newStateHandler)
   }
 }
 
 async function newStateHandler(newState) {
-  console.log(`${new Date().toLocaleString()} ${newState}`);
+  console.log(`${new Date().toLocaleString()} ${newState}`)
   if (newState === 'active') {
-    await renewToken(false);
+    await renewToken(false)
   }
 
   if (newState === 'locked') {
-    await renewToken(true);
+    await renewToken(true)
   }
 }
 
 chrome.alarms.onAlarm.addListener(async function (alarm) {
   if (alarm.name === tokenCheckAlarm) {
-    await renewToken();
+    await renewToken()
   }
 
   if (alarm.name === tokenRenewAlarm) {
-    await renewToken(true);
+    await renewToken(true)
   }
-});
+})
 
 // --- ЗМІНЕНО: додано sendResponse і нові обробники ---
 chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   if (message.type === 'auto_fill_secrets') {
-    setupIdleListener();
-    autoFillSecrets(message, sender).catch(console.error);
+    setupIdleListener()
+    autoFillSecrets(message, sender).catch(console.error)
   }
 
   if (message.type === 'auto_renew_token') {
-    refreshTokenTimer();
+    refreshTokenTimer()
   }
 
   if (message.type === 'check_credentials_exist') {
-    checkCredentialsExist(message, sender).catch(console.error);
+    checkCredentialsExist(message, sender).catch(console.error)
   }
 
   if (message.type === 'save_credentials') {
-    saveCredentials(message).catch(console.error);
+    saveCredentials(message).catch(console.error)
   }
 
   if (message.type === 'get_secret_list') {
-    storage.sync.get('secrets', []).then(list => {
-      sendResponse(list || ['main']);
-    });
-    return true;
+    storage.sync.get('secrets', []).then((list) => {
+      sendResponse(list || ['main'])
+    })
+    return true
   }
 
   if (message.type === 'get_pending_save') {
-    chrome.storage.session.get('pendingSave').then(result => {
-      const pending = result?.pendingSave;
+    chrome.storage.session.get('pendingSave').then((result) => {
+      const pending = result?.pendingSave
       if (pending && pending.tabId === sender.tab.id) {
-        chrome.storage.session.remove('pendingSave');
-        sendResponse(pending);
+        chrome.storage.session.remove('pendingSave')
+        sendResponse(pending)
       } else {
-        sendResponse(null);
+        sendResponse(null)
       }
-    });
-    return true; // обов'язково для async sendResponse
+    })
+    return true // обов'язково для async sendResponse
   }
-});
+})
 
 // --- НОВЕ: перевірка чи існують credentials в Vault ---
 async function checkCredentialsExist(message, sender) {
-  const vaultToken = await storage.local.get('vaultToken');
-  const vaultAddress = await storage.sync.get('vaultAddress');
-  const secretList = await storage.sync.get('secrets', []);
-  const storePath = await storage.sync.get('storePath');
+  const vaultToken = await storage.local.get('vaultToken')
+  const vaultAddress = await storage.sync.get('vaultAddress')
+  const secretList = await storage.sync.get('secrets', [])
+  const storePath = await storage.sync.get('storePath')
 
-  if (!vaultToken || !vaultAddress) return;
+  if (!vaultToken || !vaultAddress) return
 
-  const storeComponents = storePathComponents(storePath);
-  const hostname = clearHostname(message.hostname);
-  const vault = new Vault(vaultToken, vaultAddress);
+  const storeComponents = storePathComponents(storePath)
+  const hostname = clearHostname(message.hostname)
+  const vault = new Vault(vaultToken, vaultAddress)
 
   for (const secret of secretList) {
     try {
       const secretKeys = await vault.list(
         `/${storeComponents.root}/metadata/${storeComponents.subPath}/${secret}`
-      );
+      )
       for (const key of secretKeys.data.keys) {
         if (hostname === clearHostname(key)) {
           const credentials = await vault.get(
             `/${storeComponents.root}/data/${storeComponents.subPath}/${secret}${key}`
-          );
-          const data = credentials.data.data;
+          )
+          const data = credentials.data.data
           const usernames = Object.entries(data)
             .filter(([k]) => k === 'username' || k.startsWith('username.'))
-            .map(([, v]) => v);
-          if (usernames.includes(message.username)) return; // вже є
+            .map(([, v]) => v)
+          if (usernames.includes(message.username)) return // вже є
         }
       }
     } catch {
-      continue;
+      continue
     }
   }
 
@@ -322,49 +322,55 @@ async function checkCredentialsExist(message, sender) {
       username: message.username,
       password: message.password,
       tabId: sender.tab.id,
-    }
-  });
+    },
+  })
 
   // Показуємо одразу якщо редіректу немає
-  chrome.tabs.sendMessage(sender.tab.id, {
-    message: 'offer_save',
-    hostname: message.hostname,
-    username: message.username,
-    password: message.password,
-  }).catch(() => {}); // ігноруємо якщо вкладка вже змінилась
+  chrome.tabs
+    .sendMessage(sender.tab.id, {
+      message: 'offer_save',
+      hostname: message.hostname,
+      username: message.username,
+      password: message.password,
+    })
+    .catch(() => {}) // ігноруємо якщо вкладка вже змінилась
 }
 
 // --- НОВЕ: збереження credentials в Vault ---
 async function saveCredentials(message) {
-  const vaultToken = await storage.local.get('vaultToken');
-  const vaultAddress = await storage.sync.get('vaultAddress');
-  const storePath = await storage.sync.get('storePath');
+  const vaultToken = await storage.local.get('vaultToken')
+  const vaultAddress = await storage.sync.get('vaultAddress')
+  const storePath = await storage.sync.get('storePath')
 
-  if (!vaultToken || !vaultAddress) return;
+  if (!vaultToken || !vaultAddress) return
 
-  const storeComponents = storePathComponents(storePath);
-  const hostname = clearHostname(message.hostname);
-  const secretPath = `${vaultAddress}/v1/${storeComponents.root}/data/${storeComponents.subPath}/${message.subPath}/${hostname}`;
+  const storeComponents = storePathComponents(storePath)
+  const hostname = clearHostname(message.hostname)
+  const secretPath = `${vaultAddress}/v1/${storeComponents.root}/data/${storeComponents.subPath}/${message.subPath}/${hostname}`
 
-  let existingData = {};
+  let existingData = {}
   try {
     const res = await fetch(secretPath, {
-      headers: { 'X-Vault-Token': vaultToken }
-    });
+      headers: { 'X-Vault-Token': vaultToken },
+    })
     if (res.ok) {
-      const result = await res.json();
-      existingData = result.data?.data || {};
+      const result = await res.json()
+      existingData = result.data?.data || {}
     }
-  } catch { /* новий секрет */ }
+  } catch {
+    /* новий секрет */
+  }
 
-  const hasBase = Object.prototype.hasOwnProperty.call(existingData, 'username');
-  let newIndex = '';
+  const hasBase = Object.prototype.hasOwnProperty.call(existingData, 'username')
+  let newIndex = ''
   if (hasBase) {
-    let counter = 1;
-    while (Object.prototype.hasOwnProperty.call(existingData, `username.${counter}`)) {
-      counter++;
+    let counter = 1
+    while (
+      Object.prototype.hasOwnProperty.call(existingData, `username.${counter}`)
+    ) {
+      counter++
     }
-    newIndex = `.${counter}`;
+    newIndex = `.${counter}`
   }
 
   await fetch(secretPath, {
@@ -378,7 +384,7 @@ async function saveCredentials(message) {
         ...existingData,
         [`username${newIndex}`]: message.username,
         [`password${newIndex}`]: message.password,
-      }
+      },
     }),
-  });
+  })
 }

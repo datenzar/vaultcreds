@@ -3,17 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <title>Vault for Chrome: Settings</title>
-    <script
-      type="application/javascript"
-      src="browser-polyfill.min.js"
-    ></script>
+    <script type="application/javascript" src="browser-polyfill.min.js" ></script>
     <link rel="stylesheet" href="style.css" />
   </head>
 
   <body>
     <header class="header">
       <div class="header__container">
-        <h1 class="h1 title">VaultPass</h1>
+        <h1 class="h1 title">VaultCreds</h1>
         <nav role="navigation" class="menu" aria-label="Main Menu">
           <ul class="menu__links">
             <li>
@@ -41,8 +38,6 @@
           <div class="auth-methods" id="authMethods">
             <button type="button" class="auth-btn" data-value="ldap">LDAP</button>
             <button type="button" class="auth-btn" data-value="userpass">Userpass</button>
-            <button type="button" class="auth-btn" data-value="radius">Radius</button>
-            <button type="button" class="auth-btn" data-value="okta">Okta</button>
           </div>
           <!-- Приховане поле для збереження значення -->
           <input type="hidden" name="authMount" id="authMount" value="ldap" />
@@ -65,7 +60,7 @@
 
         <label class="label">
           KV Store:
-          <input type="text" class="input" name="store" id="storeBox" placeholder="Path to the KV store within Vault" value="secret/vaultPass"/>
+          <input type="text" class="input" name="store" id="storeBox" placeholder="Path to the KV store within Vault" value="secret/vaultCreds"/>
         </label>
 
         <input

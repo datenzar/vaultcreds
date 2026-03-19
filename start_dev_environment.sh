@@ -5,7 +5,7 @@
 
 GIT_ROOT=$(git rev-parse --show-toplevel)
 
-docker pod rm -f vaultpass-dev || true
+docker pod rm -f vaultcreds-dev || true
 
 docker run \
     --cap-add=IPC_LOCK \
@@ -15,7 +15,7 @@ docker run \
     --publish 8200:8200/tcp \
     --publish 10389:10389 \
     --publish 10636:10636 \
-    --pod new:vaultpass-dev \
+    --pod new:vaultcreds-dev \
     --rm \
     vault
 
@@ -23,7 +23,7 @@ docker run \
     --rm \
     --detach \
     --name=dev-ldap \
-    --pod vaultpass-dev \
+    --pod vaultcreds-dev \
     docker.io/rroemhild/test-openldap:latest
 
 VAULT_SETUP="
@@ -31,13 +31,13 @@ VAULT_SETUP="
 vault login myroot
 
 # Create example secret for google.com domains
-vault kv put secret/vaultPass/admin/google.com username=testUser password=unsafe username2=testUser2 password2=unsafe2
-vault kv put secret/vaultPass/denied/google.com username=testUser password=unsafe
+vault kv put secret/vaultCreds/admin/google.com username=testUser password=unsafe username2=testUser2 password2=unsafe2
+vault kv put secret/vaultCreds/denied/google.com username=testUser password=unsafe
 
 # Enable userpass auth and create example set
 vault auth enable userpass
 vault write \
-    auth/userpass/users/mitchellh \
+    auth/userpass/users/admin \
     password=foo \
     policies=admins
 vault write /sys/policy/default policy=@/dev_default.hcl
