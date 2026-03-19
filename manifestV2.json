@@ -1,12 +1,12 @@
 {
   "manifest_version": 2,
-  "name": "VaultPass",
-  "description": "A Chrome extension to leverage Hashicorp Vault as Credential Storage for teams",
-  "version": "2.3.4",
+  "name": "VaultCreds",
+  "description": "A Firefox extension to leverage Hashicorp Vault as Credential Storage for teams",
+  "version": "2.4.0",
   "browser_action": {
     "default_icon": "icons/logo128.png",
     "default_popup": "popup.html",
-    "default_title": "VaultPass"
+    "default_title": "VaultCreds"
   },
   "icons": {
     "48": "icons/logo48.png",
@@ -34,7 +34,7 @@
   ],
   "browser_specific_settings": {
     "gecko": {
-      "id": "addon@blum.coffee"
+      "id": "afteroot@gmail.com"
     }
   }
 }
