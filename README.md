@@ -1,8 +1,8 @@
-# vaultPass
+# VaultCreds
 
-A Browser extension to leverage Hashicorp Vault as Credential Storage for teams
+A Browser extension to leverage HashiCorp Vault as Credential Storage for teams.
 
-A project started on a Hackathon @ ironSource by [Dimitry1987](https://github.com/Dmitry1987) and continued by [Chris Blum](https://github.com/zeichenanonym)
+Originally started as VaultPass on a Hackathon @ ironSource by [Dimitry1987](https://github.com/Dmitry1987) and continued by [Chris Blum](https://github.com/zeichenanonym). Rebranded and extended as VaultCreds.
 
 **Get it:**\
 &nbsp;&nbsp; [Chrome Store](https://chrome.google.com/webstore/detail/vaultpass/kbndeonibamcpiibocdhlagccdlmefco)\
@@ -10,201 +10,130 @@ A project started on a Hackathon @ ironSource by [Dimitry1987](https://github.co
 
 ## Current features
 
-1. Connect to Vault and get Token
-2. Get list of potential credentials in Popup
-3. Select credentials from popup and have them filled into the website
-4. Copy username & password to the clipboard
+1. Connect to Vault and get Token via username/password or Token Grabber
+2. Automatic badge on extension icon when credentials exist for current page
+3. Search and select credentials from popup
+4. Fill credentials into login forms with one click
+5. Auto-login option — automatically submits the form after filling credentials
+6. Copy username & password to clipboard
+7. Save new credentials directly from the popup
+8. **Offer to save credentials** — when you submit a login/registration form on an unknown site, VaultCreds detects it and offers to save the credentials to Vault via an animated banner
+9. Password generator with strength indicator
+10. Multiple credential sets per site (username, username.1, username.2...)
+11. Auto token renewal — keeps your Vault token alive in the background
 
 ### Token grabber
 
-The token grabber feature allows this plugin to effectively use any Vault authentication method, including ones that don't use a username-password (such as OIDC or GitHub). In order to use this feature, log into Vault via your preferred authentication method, and press the **Get token from Vault** button in Options, **while on the Vault browser window**. All login-related fields of the plugin can be left empty, even the Vault URL.
+The token grabber feature allows this plugin to effectively use any Vault authentication method, including ones that don't use a username-password (such as OIDC or GitHub). In order to use this feature, log into Vault via your preferred authentication method, and press the **Get token from Vault** button in Options **while on the Vault browser window**. All login-related fields of the plugin can be left empty, even the Vault URL.
+
+### Save credentials banner
+
+When you submit a login or registration form on a site that is not yet in your Vault, VaultCreds will show a banner in the top-right corner of the page offering to save the credentials. The banner persists across redirects (e.g. after a successful login). You can choose which Vault path (subPath) to save to directly from the banner.
 
 ## Requirements
 
 1. Vault needs to be prepared to use this extension.
    Usernames and passwords we wish to retrieve from Vault need to be defined in a KV store.
-   Version 1 and 2 of the KV store are supported - only differences are the Vault policies you will have to write.
+   Version 1 and 2 of the KV store are supported — only differences are the Vault policies you will have to write.
 
 2. By default, secrets should be created using the following path template:
-   `/secret/vaultPass/[someOrg]/[url]` where:
+   `/secret/vaultCreds/[someOrg]/[url]` where:
 
-   - `someOrg` will be some organisational level in your company to separate access levels
-     - You can activate and deactivate these "folders" in options
-   - `url` is a RegEx used to match the website's URL that the credentials are for
-     - Be aware that \*, ?, ., \\, ^, $ (and potentially others...) have a special meaning when in a regular expression hence might not trigger the behaviour that you might expect. Check your regular expression using an online tools like regex101.com if in doubt.
+   - `someOrg` is an organisational level in your company to separate access levels
+     - You can activate and deactivate these folders in Options
+   - `url` is a RegEx used to match the website URL that the credentials are for
+     - Be aware that `*`, `?`, `.`, `\`, `^`, `$` have special meaning in regular expressions. Use a tool like [regex101.com](https://regex101.com) if in doubt.
 
 Examples:
-`/secret/vaultPass/marketing/github.com` to define credentials for any URLs that contains `github.com`
-`/secret/vaultPass/accounting/api.*.github.com(.au){0,1}` to define credentials for any URLs that contains `api` followed by anything then ends with `github.com` or `gitlab.com.au`
+`/secret/vaultCreds/marketing/github.com` — credentials for any URL containing `github.com`
+`/secret/vaultCreds/accounting/api.*.github.com(.au){0,1}` — credentials for URLs matching `api.*github.com` or `github.com.au`
 
-3. Each secret should have _at least_ one `username` key and one `password` key with the respective information.
+3. Each secret should have at least one `username` key and one `password` key.
 
 Example:
 
-```
+```json
 {
   "username": "john.smith@internet.com",
   "password": "mySecretPassword"
 }
 ```
 
-4. However, if you have more than one valid set of credentials for the same website, you can define multiple pairs of username/password combinations. Just add them with an additional suffix ensuring that each username has a corresponding password.
+4. Multiple credential sets per site are supported. Add pairs with a numeric suffix:
 
-Example:
-
-```
+```json
 {
   "username": "myusername",
   "password": "mypassword",
-  "username.2": "other username",
-  "password.2": "other password",
-  "username for test": "test username",
-  "password for test": "test password"
+  "username.1": "other username",
+  "password.1": "other password"
 }
 ```
 
-5. Get a Token via the options page of this extension
+5. Get a Token via the Options page of this extension.
 
-**_NOTE:_** You can now store your credentials in any KV store within your Vault instance, not just `/secret/vaultPass`
-Just specify your custom secrets' path in the Options page of the extension.
+> **Note:** You can store credentials in any KV store within your Vault instance, not just `/secret/vaultPass`. Specify your custom secrets path in the Options page.
 
 ## Example policies
 
-There are two short docs to get your started with access policies:
+There are two short docs to get you started with access policies:
 
 - [KV version 1](docs/access_policies_v1.md)
 - [KV version 2](docs/access_policies_v2.md)
 
-If you just installed Vault - you probably have Version 2.
+If you just installed Vault — you probably have Version 2.
 
-## TODO
+## Roadmap
 
-- Create application specific Token instead of using the user-token
-- Write (new) credentials to Vault
-  - Out of scope --> Do this directly in Vault for now
+- TOTP/2FA support — store and display OTP codes from Vault's TOTP secret engine
+- Password history — view previous credential versions stored in Vault
+- Keyboard shortcuts — quick copy without opening popup
+- Vault namespace support (Vault Enterprise)
+- Firefox: update manifestV2 to v2.4.0
 
 ## Notes
 
-Tested with Vault 1.0.x
+Tested with Vault 1.0.x and above.
 
 ## Contribute
 
 ### Pre-Commit Hook
 
-If you contribute, please install the [pre-commit Hook](https://pre-commit.com/).
-If you have no idea what I am talking about - it's as easy as this:
+If you contribute, please install the [pre-commit hook](https://pre-commit.com/):
 
 ```bash
 pip install pre-commit
 pre-commit install
 ```
 
-This will install the hook and will run [checks](.pre-commit-config.yaml) before you commit changes.
+This will run [checks](.pre-commit-config.yaml) before every commit.
 
 ### Setup development Vault instance
 
-Afterwards you can set up a development Vault instance using the `./start_dev_environment.sh` script. The script will use docker (also works with podman) to start a local Vault in dev mode and configure a user `mitchellh` with password `foo` for the userpass module. There is a default VaultPass secret for `google.com`.
+Set up a local dev Vault instance using the `./start_dev_environment.sh` script. The script uses Docker (also works with Podman) to start Vault in dev mode and configure a user `admin` with password `foo` for the userpass module. A default VaultCreds secret for `google.com` is included.
 
-You can also reach the Vault Web UI via http://localhost:8200/ui and login with the `myroot` token.
+Vault Web UI is available at http://localhost:8200/ui — login with the `myroot` token.
 
-NEW: This will now also spin up an openLDAP test server based on https://github.com/rroemhild/docker-test-openldap and configure Vault to use it.
+The script also spins up an openLDAP test server based on [docker-test-openldap](https://github.com/rroemhild/docker-test-openldap) and configures Vault to use it.
 
-When you run the script, the output should look like this:
+After running the script, log in to the extension like this:
+
+![VaultCreds dev login](docs/VaultCredsDevLogin.png 'VaultCreds dev login')
+
+Use `foo` as the password for the `admin` user.
+
+This user has access to secrets in the `Admin` folder and no access to the `Denied` folder, as defined in [dev_default.hcl](dev_default.hcl).
+
+You can also log in as any [Futurama user](https://github.com/rroemhild/docker-test-openldap) from the openLDAP test server. Users from the `admin_staff` group get the `admin` policy applied:
 
 ```bash
-$ ./start_dev_environment.sh
-9c2b08a15a299bfea63287c6bb5a8a9c6a41a761ff8f79372423a0488e69e2fb
-e59529399f56c8fc0c17c8e1bb52ebf00a6092533cf0f3d3c63de8bcf43a2273
-Success! You are now authenticated. The token information displayed below
-is already stored in the token helper. You do NOT need to run "vault login"
-again. Future Vault requests will automatically use this token.
-
-Key                  Value
----                  -----
-token                myroot
-token_accessor       z3Xe85dqSit2jEuA6VbsoF08
-token_duration       ∞
-token_renewable      false
-token_policies       ["root"]
-identity_policies    []
-policies             ["root"]
-Key              Value
----              -----
-created_time     2022-05-25T15:00:13.317169405Z
-deletion_time    n/a
-destroyed        false
-version          1
-Key              Value
----              -----
-created_time     2022-05-25T15:00:13.349194927Z
-deletion_time    n/a
-destroyed        false
-version          1
-Success! Enabled userpass auth method at: userpass/
-Success! Data written to: auth/userpass/users/mitchellh
-Success! Data written to: sys/policy/default
-Success! Enabled ldap auth method at: ldap/
-Success! Data written to: auth/ldap/config
-Success! Data written to: auth/ldap/groups/admin_staff
+docker exec -it --env 'VAULT_ADDR=http://127.0.0.1:8200' dev-vault sh -c 'vault login -method=ldap username=admin'
 ```
 
-Afterwards you can login to this Vault instance with the VaultPass extension like this:
-![VaultPass dev login](docs/VaultPassDevLogin.png 'VaultPass dev login')
-
-Use `foo` as the password for the `mitchellh` user.
-
-This user has access to the secrets in the `Admin` folder and no access to the secrets in the `Denied` folder. This is defined in the [dev_default.hcl](dev_default.hcl) file and applied by the [start_dev_environment.sh](start_dev_environment.sh) script.
-
-You can now also login as any "Futurama" user from https://github.com/rroemhild/docker-test-openldap.
-Users from the "admin_staff" group are configured to get the "admin" profile.
-You can test it like this:
+To stop and delete the dev Vault instance:
 
 ```bash
-$ docker exec -it --env 'VAULT_ADDR=http://127.0.0.1:8200' dev-vault sh -c 'vault login -method=ldap username=hermes'
-Password (will be hidden):
-Success! You are now authenticated. The token information displayed below
-is already stored in the token helper. You do NOT need to run "vault login"
-again. Future Vault requests will automatically use this token.
-
-Key                    Value
----                    -----
-token                  s.TNZp1LHcq9M20SALGIahcEx4
-token_accessor         MLdc6OSfP9sKgiTQ5pZx8LJ0
-token_duration         768h
-token_renewable        true
-token_policies         ["admin" "default"]
-identity_policies      []
-policies               ["admin" "default"]
-token_meta_username    hermes
-```
-
-As you can see, we logged in as "hermes" who is member of the "admin_staff" group and we get the default and admin policy applied. If we try the same as fry, we only get the default policy applied:
-
-```bash
-$ docker exec -it --env 'VAULT_ADDR=http://127.0.0.1:8200' dev-vault sh -c 'vault login -method=ldap username=fry'
-Password (will be hidden):
-Success! You are now authenticated. The token information displayed below
-is already stored in the token helper. You do NOT need to run "vault login"
-again. Future Vault requests will automatically use this token.
-
-Key                    Value
----                    -----
-token                  s.XaSJRNGW6Iy4aSpLFN50szQT
-token_accessor         3hSyjqyEr00XHT0tdwQiPHKZ
-token_duration         768h
-token_renewable        true
-token_policies         ["admin" "default"]
-identity_policies      []
-policies               ["admin" "default"]
-token_meta_username    fry
-```
-
-NOTE: Username and Password are the same for all users supplied via ldap ;)
-
-To stop and delete this Vault instance run this command:
-
-```bash
-docker pod rm -f vaultpass-dev
+docker pod rm -f vaultcreds-dev
 ```
 
 Afterwards it can be recreated with the [start_dev_environment.sh](start_dev_environment.sh) script.

@@ -4,48 +4,50 @@
 // It will get the credentials via message passing from the popup
 // It is also responsible to copy strings to the clipboard
 
-let justAutoFilled = false;
+let justAutoFilled = false
 
 browser.runtime.onMessage.addListener((request) => {
   switch (request.message) {
     case 'copy_to_clipboard':
-      handleCopyToClipboard(request);
-      break;
+      handleCopyToClipboard(request)
+      break
     case 'fill_creds':
-      justAutoFilled = true;
-      setTimeout(() => { justAutoFilled = false; }, 2000);
+      justAutoFilled = true
+      setTimeout(() => {
+        justAutoFilled = false
+      }, 2000)
       if (!request.isUserTriggered) {
-        setTimeout(handleFillCredits.bind(null, request), 800);
+        setTimeout(handleFillCredits.bind(null, request), 800)
       } else {
-        handleFillCredits(request);
+        handleFillCredits(request)
       }
-      break;
+      break
     case 'fetch_token':
-      handleFetchToken();
-      break;
+      handleFetchToken()
+      break
     case 'offer_save':
-      showSaveBanner(request.hostname, request.username, request.password);
-      break;
+      showSaveBanner(request.hostname, request.username, request.password)
+      break
   }
-});
+})
 
 function handleCopyToClipboard(request) {
-  const el = document.createElement('textarea');
-  el.value = request.string;
-  el.setAttribute('readonly', '');
-  el.style.position = 'absolute';
-  el.style.left = '-9999px';
-  document.body.appendChild(el);
+  const el = document.createElement('textarea')
+  el.value = request.string
+  el.setAttribute('readonly', '')
+  el.style.position = 'absolute'
+  el.style.left = '-9999px'
+  document.body.appendChild(el)
   const selected =
     document.getSelection().rangeCount > 0
       ? document.getSelection().getRangeAt(0)
-      : false;
-  el.select();
-  document.execCommand('copy');
-  document.body.removeChild(el);
+      : false
+  el.select()
+  document.execCommand('copy')
+  document.body.removeChild(el)
   if (selected) {
-    document.getSelection().removeAllRanges();
-    document.getSelection().addRange(selected);
+    document.getSelection().removeAllRanges()
+    document.getSelection().addRange(selected)
   }
 }
 
@@ -78,106 +80,106 @@ function findUsernameNodeIn(
     '[type="text"][name="mail"]',
     '[type="text"][name="nickname"]',
     '[type="text"][name="nick"]',
-  ];
+  ]
 
   if (parentNode instanceof HTMLFormElement || isUserTriggered) {
-    matches.push('[type="text"]');
+    matches.push('[type="text"]')
   }
 
   for (const selector of matches) {
-    const allUsernameNodes = parentNode.querySelectorAll(selector);
+    const allUsernameNodes = parentNode.querySelectorAll(selector)
 
-    let usernameNode = null;
+    let usernameNode = null
     for (const node of allUsernameNodes) {
       if (checkVisibility ? isVisible(node) : true) {
-        usernameNode = node;
-        break;
+        usernameNode = node
+        break
       }
     }
     if (usernameNode) {
-      return usernameNode;
+      return usernameNode
     }
   }
 
-  return null;
+  return null
 }
 
 function createEvent(name) {
-  const event = document.createEvent('Events');
-  event.initEvent(name, true, true);
-  return event;
+  const event = document.createEvent('Events')
+  event.initEvent(name, true, true)
+  return event
 }
 
 function fillIn(node, value) {
-  node.focus();
-  node.value = value;
-  node.dispatchEvent(createEvent('input'));
-  node.dispatchEvent(createEvent('change'));
-  node.blur();
+  node.focus()
+  node.value = value
+  node.dispatchEvent(createEvent('input'))
+  node.dispatchEvent(createEvent('change'))
+  node.blur()
 }
 
 function isVisible(node) {
   if (!node.offsetParent) {
-    return false;
+    return false
   }
 
   if (node.style.display === 'none') {
-    return false;
+    return false
   }
 
   if (node.style.visibility === 'hidden') {
-    return false;
+    return false
   }
 
-  const computedStyle = window.getComputedStyle(node);
-  const visibility = computedStyle.getPropertyValue('visibility');
+  const computedStyle = window.getComputedStyle(node)
+  const visibility = computedStyle.getPropertyValue('visibility')
 
-  return visibility !== 'hidden';
+  return visibility !== 'hidden'
 }
 
 function findPasswordInput() {
   // eslint-disable-next-line quotes
-  const passwordNodes = document.querySelectorAll("input[type='password']");
+  const passwordNodes = document.querySelectorAll("input[type='password']")
   for (const node of passwordNodes) {
-    if (isVisible(node)) return node;
+    if (isVisible(node)) return node
   }
 
-  return passwordNodes.length > 0 ? passwordNodes[0] : null;
+  return passwordNodes.length > 0 ? passwordNodes[0] : null
 }
 
 function handleFillCredits(request) {
-  const passwordNode = findPasswordInput();
+  const passwordNode = findPasswordInput()
   // A number of websites now prompt for the password separately
   if (passwordNode) {
-    fillIn(passwordNode, request.password);
+    fillIn(passwordNode, request.password)
   }
 
-  const formNode = passwordNode?.closest('form');
+  const formNode = passwordNode?.closest('form')
   // Go completely crazy and wild guess any visible input field for the username if empty formNode
   // https://stackoverflow.com/a/21696585
   const usernameNode = formNode
     ? findUsernameNodeIn(formNode, true)
-    : findUsernameNodeIn(document, true, request.isUserTriggered);
-  if (!usernameNode) return;
+    : findUsernameNodeIn(document, true, request.isUserTriggered)
+  if (!usernameNode) return
 
-  fillIn(usernameNode, request.username);
+  fillIn(usernameNode, request.username)
 
   if (request.autoLogin) {
-    const formNode = passwordNode?.closest('form') || document;
+    const formNode = passwordNode?.closest('form') || document
     setTimeout(() => {
-      clickSubmitButton(formNode);
-    }, 300);
-    browser.runtime.sendMessage({ message: 'close_popup' });
+      clickSubmitButton(formNode)
+    }, 300)
+    browser.runtime.sendMessage({ message: 'close_popup' })
   }
 }
 
 function handleFetchToken() {
-  let element = '';
+  let element = ''
   for (const [, value] of Object.entries(window.localStorage)) {
     try {
-      element = JSON.parse(value);
+      element = JSON.parse(value)
     } catch {
-      continue;
+      continue
     }
     if (
       Object.prototype.hasOwnProperty.call(element, 'token') &&
@@ -189,8 +191,8 @@ function handleFetchToken() {
         token: element.token,
         policies: element.policies,
         address: window.location.origin,
-      });
-      return;
+      })
+      return
     }
   }
   browser.runtime.sendMessage({
@@ -198,7 +200,7 @@ function handleFetchToken() {
     token: element.token,
     policies: element.policies,
     address: window.location.origin,
-  });
+  })
 }
 
 function clickSubmitButton(scope) {
@@ -207,85 +209,89 @@ function clickSubmitButton(scope) {
     'input[type="submit"]',
     'button',
     'input',
-  ];
+  ]
 
   for (const selector of submitSelectors) {
-    const elements = scope.querySelectorAll(selector);
+    const elements = scope.querySelectorAll(selector)
 
     for (const el of elements) {
-      const text = (el.textContent || el.value || '').toLowerCase();
+      const text = (el.textContent || el.value || '').toLowerCase()
       const isSubmitBtn =
         el.type === 'submit' ||
         text.includes('login') ||
         text.includes('sign in') ||
         text.includes('log in') ||
         text.includes('submit') ||
-        text.includes('enter');
+        text.includes('enter')
 
       if (isSubmitBtn && isVisible(el)) {
-        setTimeout(() => el.click(), 200);
-        return true;
+        setTimeout(() => el.click(), 200)
+        return true
       }
     }
   }
-  return false;
+  return false
 }
 
 function checkBadge() {
   browser.runtime.sendMessage({
     type: 'auto_fill_secrets',
-  });
+  })
 }
 
 async function checkPendingSave() {
   const response = await browser.runtime.sendMessage({
     type: 'get_pending_save',
-  });
-  if (!response) return;
+  })
+  if (!response) return
 
-  const currentHostname = window.location.hostname.replace(/^www\./, '');
-  if (response.hostname.replace(/^www\./, '') !== currentHostname) return;
+  const currentHostname = window.location.hostname.replace(/^www\./, '')
+  if (response.hostname.replace(/^www\./, '') !== currentHostname) return
 
-  showSaveBanner(response.hostname, response.username, response.password);
+  showSaveBanner(response.hostname, response.username, response.password)
 }
 
 function detectFormSubmit() {
-  document.addEventListener('submit', async (e) => {
-    if (justAutoFilled) return;
+  document.addEventListener(
+    'submit',
+    async (e) => {
+      if (justAutoFilled) return
 
-    const form = e.target;
-    const passwordNode = form.querySelector('input[type="password"]');
-    if (!passwordNode || !passwordNode.value) return;
+      const form = e.target
+      const passwordNode = form.querySelector('input[type="password"]')
+      if (!passwordNode || !passwordNode.value) return
 
-    const usernameNode = findUsernameNodeIn(form, false);
-    if (!usernameNode || !usernameNode.value) return;
+      const usernameNode = findUsernameNodeIn(form, false)
+      if (!usernameNode || !usernameNode.value) return
 
-    browser.runtime.sendMessage({
-      type: 'check_credentials_exist',
-      hostname: window.location.hostname,
-      username: usernameNode.value,
-      password: passwordNode.value,
-    });
-  }, true);
+      browser.runtime.sendMessage({
+        type: 'check_credentials_exist',
+        hostname: window.location.hostname,
+        username: usernameNode.value,
+        password: passwordNode.value,
+      })
+    },
+    true
+  )
 }
 
 async function showSaveBanner(hostname, username, password) {
-  const existing = document.getElementById('vaultcreds-banner');
-  if (existing) existing.remove();
+  const existing = document.getElementById('vaultcreds-banner')
+  if (existing) existing.remove()
 
   // Отримуємо список subPaths з background
-  const secretList = await browser.runtime.sendMessage({
+  const secretList = (await browser.runtime.sendMessage({
     type: 'get_secret_list',
-  }) || ['main'];
+  })) || ['main']
 
   const options = secretList
-    .map(p => p.replace(/\/+$/, ''))
+    .map((p) => p.replace(/\/+$/, ''))
     .filter((v, i, a) => a.indexOf(v) === i)
-    .map(p => `<option value="${p}">${p}</option>`)
-    .join('');
+    .map((p) => `<option value="${p}">${p}</option>`)
+    .join('')
 
-  const banner = document.createElement('div');
-  banner.id = 'vaultcreds-banner';
+  const banner = document.createElement('div')
+  banner.id = 'vaultcreds-banner'
   banner.style.cssText = `
     position: fixed;
     top: -200px;
@@ -301,7 +307,7 @@ async function showSaveBanner(hostname, username, password) {
     font-size: 13px;
     box-shadow: 0 8px 4px -4px rgba(10,10,10,0.1), 0 6px 8px -2px rgba(10,10,10,0.05);
     transition: top 650ms cubic-bezier(0.34, 1.56, 0.64, 1);
-  `;
+  `
 
   banner.innerHTML = `
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
@@ -331,49 +337,51 @@ async function showSaveBanner(hostname, username, password) {
       ">${options}</select>
     </div>
     <div style="display:flex;gap:8px;">
-      <button id="vc-save-btn" style="flex:1;background:#1c96fc;color:#fff;border:none;border-radius:6px;padding:7px 0;font-size:13px;font-weight:600;cursor:pointer;">Save</button>
-      <button id="vc-ignore-btn" style="flex:1;background:transparent;color:#6f7682;border:1px solid #bac1cc;border-radius:6px;padding:7px 0;font-size:13px;cursor:pointer;">Ignore</button>
+      <button id="vc-save-btn" style="flex:1;background:#1c96fc;color:#fff;border:none;border-radius:6px;padding:7px 0;font-size:13px;font-weight:600;cursor:pointer;">💾 Save</button>
+      <button id="vc-ignore-btn" style="flex:1;background:transparent;color:#6f7682;border:1px solid #bac1cc;border-radius:6px;padding:7px 0;font-size:13px;cursor:pointer;">❌ Ignore</button>
     </div>
-  `;
+  `
 
-  document.body.appendChild(banner);
+  document.body.appendChild(banner)
 
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
-      banner.style.top = '20px';
-    });
-  });
+      banner.style.top = '20px'
+    })
+  })
 
   function closeBanner(banner) {
-    banner.style.top = '-200px';
-    setTimeout(() => banner?.remove(), 600);
+    banner.style.top = '-200px'
+    setTimeout(() => banner?.remove(), 600)
   }
 
   document.getElementById('vc-save-btn').addEventListener('click', () => {
-    const subPath = document.getElementById('vc-path-select').value || 'main';
+    const subPath = document.getElementById('vc-path-select').value || 'main'
     browser.runtime.sendMessage({
       type: 'save_credentials',
-      hostname, username, password,
+      hostname,
+      username,
+      password,
       subPath,
-    });
-    closeBanner(banner);
-  });
+    })
+    closeBanner(banner)
+  })
 
   document.getElementById('vc-ignore-btn').addEventListener('click', () => {
-    closeBanner(banner);
-  });
+    closeBanner(banner)
+  })
 
-  setTimeout(() => closeBanner(banner), 10000);
+  setTimeout(() => closeBanner(banner), 10000)
 }
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => {
-    checkBadge();
-    checkPendingSave();
-  });
+    checkBadge()
+    checkPendingSave()
+  })
 } else {
-  checkBadge();
-  checkPendingSave();
+  checkBadge()
+  checkPendingSave()
 }
 
-detectFormSubmit();
+detectFormSubmit()

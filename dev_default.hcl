@@ -86,22 +86,22 @@ path "sys/control-group/request" {
     capabilities = ["update"]
 }
 
-# Allow listing orgs in VaultPass
-path "secret/metadata/vaultPass" {
+# Allow listing orgs in VaultCreds
+path "secret/metadata/vaultCreds" {
   capabilities = [
     "list",
   ]
 }
 
-# Deny any access to vaultPass credentials by default
-path "secret/data/vaultPass/*" {
+# Deny any access to vaultCreds credentials by default
+path "secret/data/vaultCreds/*" {
   capabilities = [
     "deny",
   ]
 }
 
 # Allow admin full access to their credentials
-path "secret/data/vaultPass/admin/*" {
+path "secret/data/vaultCreds/admin/*" {
   capabilities = [
     "create",
     "read",
@@ -110,7 +110,7 @@ path "secret/data/vaultPass/admin/*" {
   ]
 }
 
-path "secret/metadata/vaultPass/admin/" {
+path "secret/metadata/vaultCreds/admin/" {
   capabilities = [
     "list",
   ]

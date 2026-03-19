@@ -4,7 +4,7 @@ The second version of the Vault KV store separates policies into data and metada
 Therefore the policies look a little bit different
 
 VaultPass already expects you to separate credentials by the different organisations/teams/groups that want to access them.
-The full path that VaultPass expects inside of your Vault installation looks like this: `/secret/VaultPass/[ORG]/[REGEX]` where org represents the mentioned groups and the regex should match "something" in your URL.
+The full path that VaultPass expects inside of your Vault installation looks like this: `/secret/VaultCreds/[ORG]/[REGEX]` where org represents the mentioned groups and the regex should match "something" in your URL.
 
 In the following I will show you how to restrict access to your VaultPass credentials to groups in Vault. Since we currently only support login via LDAP and userpass - I recommend using the LDAP group mapping mechanism explained in the [Vault Documentation](https://www.vaultproject.io/docs/auth/ldap.html#group-membership-resolution)
 
@@ -21,15 +21,15 @@ default.hcl:
 ```hcl
 [...]
 
-# Allow listing orgs in VaultPass
-path "secret/metadata/vaultPass" {
+# Allow listing orgs in VaultCreds
+path "secret/metadata/vaultCreds" {
   capabilities = [
     "list",
   ]
 }
 
-# Deny any access to vaultPass credentials by default
-path "secret/data/vaultPass/*" {
+# Deny any access to vaultCreds credentials by default
+path "secret/data/vaultCreds/*" {
   capabilities = [
     "deny",
   ]
@@ -45,7 +45,7 @@ Repeat this for every group that needs access to VaultPass.
 org1.hcl:
 ```hcl
 # Allow org1 full access to their credentials
-path "secret/data/vaultPass/org1/*" {
+path "secret/data/vaultCreds/org1/*" {
   capabilities = [
     "create",
     "read",
@@ -54,7 +54,7 @@ path "secret/data/vaultPass/org1/*" {
   ]
 }
 
-path "secret/metadata/vaultPass/org1/" {
+path "secret/metadata/vaultCreds/org1/" {
   capabilities = [
     "list",
   ]
@@ -78,6 +78,6 @@ testcreds.json:
 
 ```
 
-`vault kv put secret/vaultPass/org1/e @testcreds.json`
+`vault kv put secret/vaultCreds/org1/e @testcreds.json`
 
 This will result in a "file" at the path vaultPass/org1/e which will match all URLs that contain at least one 'e'.

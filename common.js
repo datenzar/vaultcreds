@@ -3,21 +3,21 @@
 /* global browser chrome */
 
 function storePathComponents(storePath) {
-  let path = 'secret/vaultPass';
+  let path = 'secret/vaultCreds'
   if (storePath && storePath.length > 0) {
-    path = storePath;
+    path = storePath
   }
-  const pathComponents = path.split('/');
-  const storeRoot = pathComponents[0];
+  const pathComponents = path.split('/')
+  const storeRoot = pathComponents[0]
   const storeSubPath =
-    pathComponents.length > 0 ? pathComponents.slice(1).join('/') : '';
+    pathComponents.length > 0 ? pathComponents.slice(1).join('/') : ''
 
   return {
     root: storeRoot,
     subPath: storeSubPath,
-  };
+  }
 }
 
 if (!browser.browserAction) {
-  browser.browserAction = chrome.browserAction ?? chrome.action;
+  browser.browserAction = chrome.browserAction ?? chrome.action
 }
