@@ -125,17 +125,17 @@ async function autoFillSecrets(message, sender) {
       const pattern = new RegExp(key);
       const patternMatches = pattern.test(hostname);
       // If the key is an exact match to the current hostname --> autofill
-      if (hostname === clearHostname(key)) {
-        const credentials = await vault.get(
-          `/${storeComponents.root}/data/${storeComponents.subPath}/${secret}${key}`
-        );
+      // if (hostname === clearHostname(key)) {
+      //   const credentials = await vault.get(
+      //     `/${storeComponents.root}/data/${storeComponents.subPath}/${secret}${key}`
+      //   );
 
-        chrome.tabs.sendMessage(sender.tab.id, {
-          message: 'fill_creds',
-          username: credentials.data.data.username,
-          password: credentials.data.data.password,
-        });
-      }
+      //   chrome.tabs.sendMessage(sender.tab.id, {
+      //     message: 'fill_creds',
+      //     username: credentials.data.data.username,
+      //     password: credentials.data.data.password,
+      //   });
+      // }
       if (patternMatches) {
         loginCount++;
       }
@@ -240,7 +240,8 @@ chrome.alarms.onAlarm.addListener(async function (alarm) {
   }
 });
 
-chrome.runtime.onMessage.addListener(function (message, sender) {
+// --- ЗМІНЕНО: додано sendResponse і нові обробники ---
+chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   if (message.type === 'auto_fill_secrets') {
     setupIdleListener();
     autoFillSecrets(message, sender).catch(console.error);
@@ -249,4 +250,135 @@ chrome.runtime.onMessage.addListener(function (message, sender) {
   if (message.type === 'auto_renew_token') {
     refreshTokenTimer();
   }
+
+  if (message.type === 'check_credentials_exist') {
+    checkCredentialsExist(message, sender).catch(console.error);
+  }
+
+  if (message.type === 'save_credentials') {
+    saveCredentials(message).catch(console.error);
+  }
+
+  if (message.type === 'get_secret_list') {
+    storage.sync.get('secrets', []).then(list => {
+      sendResponse(list || ['main']);
+    });
+    return true;
+  }
+
+  if (message.type === 'get_pending_save') {
+    chrome.storage.session.get('pendingSave').then(result => {
+      const pending = result?.pendingSave;
+      if (pending && pending.tabId === sender.tab.id) {
+        chrome.storage.session.remove('pendingSave');
+        sendResponse(pending);
+      } else {
+        sendResponse(null);
+      }
+    });
+    return true; // обов'язково для async sendResponse
+  }
 });
+
+// --- НОВЕ: перевірка чи існують credentials в Vault ---
+async function checkCredentialsExist(message, sender) {
+  const vaultToken = await storage.local.get('vaultToken');
+  const vaultAddress = await storage.sync.get('vaultAddress');
+  const secretList = await storage.sync.get('secrets', []);
+  const storePath = await storage.sync.get('storePath');
+
+  if (!vaultToken || !vaultAddress) return;
+
+  const storeComponents = storePathComponents(storePath);
+  const hostname = clearHostname(message.hostname);
+  const vault = new Vault(vaultToken, vaultAddress);
+
+  for (const secret of secretList) {
+    try {
+      const secretKeys = await vault.list(
+        `/${storeComponents.root}/metadata/${storeComponents.subPath}/${secret}`
+      );
+      for (const key of secretKeys.data.keys) {
+        if (hostname === clearHostname(key)) {
+          const credentials = await vault.get(
+            `/${storeComponents.root}/data/${storeComponents.subPath}/${secret}${key}`
+          );
+          const data = credentials.data.data;
+          const usernames = Object.entries(data)
+            .filter(([k]) => k === 'username' || k.startsWith('username.'))
+            .map(([, v]) => v);
+          if (usernames.includes(message.username)) return; // вже є
+        }
+      }
+    } catch {
+      continue;
+    }
+  }
+
+  // Зберігаємо в session для показу після редіректу
+  await chrome.storage.session.set({
+    pendingSave: {
+      hostname: message.hostname,
+      username: message.username,
+      password: message.password,
+      tabId: sender.tab.id,
+    }
+  });
+
+  // Показуємо одразу якщо редіректу немає
+  chrome.tabs.sendMessage(sender.tab.id, {
+    message: 'offer_save',
+    hostname: message.hostname,
+    username: message.username,
+    password: message.password,
+  }).catch(() => {}); // ігноруємо якщо вкладка вже змінилась
+}
+
+// --- НОВЕ: збереження credentials в Vault ---
+async function saveCredentials(message) {
+  const vaultToken = await storage.local.get('vaultToken');
+  const vaultAddress = await storage.sync.get('vaultAddress');
+  const storePath = await storage.sync.get('storePath');
+
+  if (!vaultToken || !vaultAddress) return;
+
+  const storeComponents = storePathComponents(storePath);
+  const hostname = clearHostname(message.hostname);
+  const secretPath = `${vaultAddress}/v1/${storeComponents.root}/data/${storeComponents.subPath}/${message.subPath}/${hostname}`;
+
+  let existingData = {};
+  try {
+    const res = await fetch(secretPath, {
+      headers: { 'X-Vault-Token': vaultToken }
+    });
+    if (res.ok) {
+      const result = await res.json();
+      existingData = result.data?.data || {};
+    }
+  } catch { /* новий секрет */ }
+
+  const hasBase = Object.prototype.hasOwnProperty.call(existingData, 'username');
+  let newIndex = '';
+  if (hasBase) {
+    let counter = 1;
+    while (Object.prototype.hasOwnProperty.call(existingData, `username.${counter}`)) {
+      counter++;
+    }
+    newIndex = `.${counter}`;
+  }
+
+  await fetch(secretPath, {
+    method: 'POST',
+    headers: {
+      'X-Vault-Token': vaultToken,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      data: {
+        ...existingData,
+        [`username${newIndex}`]: message.username,
+        [`password${newIndex}`]: message.password,
+      }
+    }),
+  });
+}
