@@ -57,13 +57,13 @@ const isPrereleaseBranch = config.branches.some(
 if (!isPrereleaseBranch) {
   config.plugins.push(
     '@semantic-release/changelog',
-    [
-      'semantic-release-chrome',
-      {
-        'extensionId': 'ffinancpjakjcadlpiohnjncgleefmpj',
-        'asset': 'vaultcreds.zip',
-      },
-    ],
+    // [
+    //   'semantic-release-chrome',
+    //   {
+    //     'extensionId': 'ffinancpjakjcadlpiohnjncgleefmpj',
+    //     'asset': 'vaultcreds.zip',
+    //   },
+    // ],
     '@semantic-release/gitlab',
     [
       '@semantic-release/git',
