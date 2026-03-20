@@ -1,22 +1,30 @@
 {
   "name": "vaultcreds",
-  "version": "1.1.0",
-  "description": "This extension will access specified Vault server and authenticate",
-  "main": "",
+  "version": "1.0.0-feat-ci-cd.14",
+  "description": "A Chrome extension to leverage HashiCorp Vault as Credential Storage for teams",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "release:dry": "semantic-release --dry-run",
+    "release": "semantic-release --debug"
   },
-  "repository": {
-    "type": "git",
-    "url": "git@git.afteroot.info:main/programming/javascript/vaultcreds.git"
-  },
-  "author": "",
-  "license": "MIT",
-  "bugs": {
-    "url": "https://git.afteroot.info/main/programming/javascript/vaultcreds/issues"
-  },
-  "homepage": "https://git.afteroot.info/main/programming/javascript/vaultcreds/issues#readme",
   "devDependencies": {
-    "webextension-polyfill": "^0.10.0"
-  }
+    "@commitlint/config-conventional": "^20.0.0",
+    "@commitlint/prompt-cli": "^20.0.0",
+    "@semantic-release/changelog": "^6.0.3",
+    "@semantic-release/commit-analyzer": "^13.0.0",
+    "@semantic-release/git": "^10.0.1",
+    "@semantic-release/gitlab": "^13.2.1",
+    "@semantic-release/npm": "^13.0.0",
+    "@semantic-release/release-notes-generator": "^14.0.1",
+    "semantic-release": "^25.0.0",
+    "semantic-release-chrome": "^3.0.0"
+  },
+  "overrides": {
+    "conventional-changelog-conventionalcommits": ">= 8.0.0"
+  },
+  "private": true,
+  "dependencies": {
+    "@main/semantic-release-mattermost": "^1.0.0",
+    "env-ci": "^11.1.0"
+  },
+  "type": "module"
 }
