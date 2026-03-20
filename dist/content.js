@@ -114,6 +114,7 @@ function handleCopyToClipboard(request) {
   })
 }
 
+
 function findUsernameNodeIn(
   parentNode,
   checkVisibility,
@@ -176,6 +177,15 @@ function fillIn(node, value) {
   node.dispatchEvent(createEvent('input'))
   node.dispatchEvent(createEvent('change'))
   node.blur()
+
+  const originalBorder = node.style.border
+  const originalTransition = node.style.transition
+  node.style.transition = 'border 0.7s ease'
+  node.style.border = '2px solid #1c96fc'
+  setTimeout(() => {
+    node.style.border = originalBorder
+    node.style.transition = originalTransition
+  }, 4000)  
 }
 
 function isVisible(node) {
