@@ -1,3 +1,9 @@
+## [1.2.0](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.1.0...v1.2.0) (2026-03-20)
+
+### :sparkles: Features
+
+* enhance visual feedback on input fields after autofill ([1308eed](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/1308eed8cded04e3f84d1575282ffa4ec9e37048))
+
 ## [1.1.0](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.0.2...v1.1.0) (2026-03-20)
 
 ### :sparkles: Features
