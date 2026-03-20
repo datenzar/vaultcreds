@@ -5,6 +5,36 @@
 // It is also responsible to copy strings to the clipboard
 
 let justAutoFilled = false
+let clipboardClearTimer = null
+
+const SETTING_DEFAULTS = {
+  autofillDelay: 800,
+  bannerTimeout: 10,
+  defaultSubpath: 'main',
+  clipboardClear: true,
+  clipboardTimeout: 30,
+  saveBanner: true,
+}
+
+async function getSettings() {
+  const result = await browser.storage.sync.get([
+    'autofillDelay',
+    'bannerTimeout',
+    'defaultSubpath',
+    'clipboardClear',
+    'clipboardTimeout',
+    'saveBanner',
+  ])
+  return {
+    autofillDelay: result.autofillDelay ?? SETTING_DEFAULTS.autofillDelay,
+    bannerTimeout: result.bannerTimeout ?? SETTING_DEFAULTS.bannerTimeout,
+    defaultSubpath: result.defaultSubpath ?? SETTING_DEFAULTS.defaultSubpath,
+    clipboardClear: result.clipboardClear ?? SETTING_DEFAULTS.clipboardClear,
+    clipboardTimeout:
+      result.clipboardTimeout ?? SETTING_DEFAULTS.clipboardTimeout,
+    saveBanner: result.saveBanner ?? SETTING_DEFAULTS.saveBanner,
+  }
+}
 
 browser.runtime.onMessage.addListener((request) => {
   switch (request.message) {
@@ -17,7 +47,9 @@ browser.runtime.onMessage.addListener((request) => {
         justAutoFilled = false
       }, 2000)
       if (!request.isUserTriggered) {
-        setTimeout(handleFillCredits.bind(null, request), 800)
+        getSettings().then((s) => {
+          setTimeout(handleFillCredits.bind(null, request), s.autofillDelay)
+        })
       } else {
         handleFillCredits(request)
       }
@@ -26,7 +58,11 @@ browser.runtime.onMessage.addListener((request) => {
       handleFetchToken()
       break
     case 'offer_save':
-      showSaveBanner(request.hostname, request.username, request.password)
+      getSettings().then((s) => {
+        if (s.saveBanner) {
+          showSaveBanner(request.hostname, request.username, request.password)
+        }
+      })
       break
   }
 })
@@ -49,6 +85,33 @@ function handleCopyToClipboard(request) {
     document.getSelection().removeAllRanges()
     document.getSelection().addRange(selected)
   }
+
+  // Auto-clear clipboard
+  getSettings().then((s) => {
+    if (!s.clipboardClear) return
+    if (clipboardClearTimer) clearTimeout(clipboardClearTimer)
+    clipboardClearTimer = setTimeout(() => {
+      console.log(
+        '[VaultCreds] clearing clipboard after',
+        s.clipboardTimeout,
+        'seconds'
+      )
+      const el = document.createElement('textarea')
+      el.value = ' '
+      el.setAttribute('readonly', '')
+      el.style.position = 'fixed' // ← змінили з absolute на fixed
+      el.style.top = '0'
+      el.style.left = '0'
+      el.style.opacity = '0'
+      el.style.pointerEvents = 'none'
+      document.body.appendChild(el)
+      el.focus()
+      el.select()
+      const result = document.execCommand('copy')
+      document.body.removeChild(el)
+      clipboardClearTimer = null
+    }, s.clipboardTimeout * 1000)
+  })
 }
 
 function findUsernameNodeIn(
@@ -88,7 +151,6 @@ function findUsernameNodeIn(
 
   for (const selector of matches) {
     const allUsernameNodes = parentNode.querySelectorAll(selector)
-
     let usernameNode = null
     for (const node of allUsernameNodes) {
       if (checkVisibility ? isVisible(node) : true) {
@@ -96,9 +158,7 @@ function findUsernameNodeIn(
         break
       }
     }
-    if (usernameNode) {
-      return usernameNode
-    }
+    if (usernameNode) return usernameNode
   }
 
   return null
@@ -119,22 +179,11 @@ function fillIn(node, value) {
 }
 
 function isVisible(node) {
-  if (!node.offsetParent) {
-    return false
-  }
-
-  if (node.style.display === 'none') {
-    return false
-  }
-
-  if (node.style.visibility === 'hidden') {
-    return false
-  }
-
+  if (!node.offsetParent) return false
+  if (node.style.display === 'none') return false
+  if (node.style.visibility === 'hidden') return false
   const computedStyle = window.getComputedStyle(node)
-  const visibility = computedStyle.getPropertyValue('visibility')
-
-  return visibility !== 'hidden'
+  return computedStyle.getPropertyValue('visibility') !== 'hidden'
 }
 
 function findPasswordInput() {
@@ -143,20 +192,16 @@ function findPasswordInput() {
   for (const node of passwordNodes) {
     if (isVisible(node)) return node
   }
-
   return passwordNodes.length > 0 ? passwordNodes[0] : null
 }
 
 function handleFillCredits(request) {
   const passwordNode = findPasswordInput()
-  // A number of websites now prompt for the password separately
   if (passwordNode) {
     fillIn(passwordNode, request.password)
   }
 
   const formNode = passwordNode?.closest('form')
-  // Go completely crazy and wild guess any visible input field for the username if empty formNode
-  // https://stackoverflow.com/a/21696585
   const usernameNode = formNode
     ? findUsernameNodeIn(formNode, true)
     : findUsernameNodeIn(document, true, request.isUserTriggered)
@@ -213,7 +258,6 @@ function clickSubmitButton(scope) {
 
   for (const selector of submitSelectors) {
     const elements = scope.querySelectorAll(selector)
-
     for (const el of elements) {
       const text = (el.textContent || el.value || '').toLowerCase()
       const isSubmitBtn =
@@ -234,12 +278,13 @@ function clickSubmitButton(scope) {
 }
 
 function checkBadge() {
-  browser.runtime.sendMessage({
-    type: 'auto_fill_secrets',
-  })
+  browser.runtime.sendMessage({ type: 'auto_fill_secrets' })
 }
 
 async function checkPendingSave() {
+  const settings = await getSettings()
+  if (!settings.saveBanner) return
+
   const response = await browser.runtime.sendMessage({
     type: 'get_pending_save',
   })
@@ -256,6 +301,9 @@ function detectFormSubmit() {
     'submit',
     async (e) => {
       if (justAutoFilled) return
+
+      const settings = await getSettings()
+      if (!settings.saveBanner) return
 
       const form = e.target
       const passwordNode = form.querySelector('input[type="password"]')
@@ -279,15 +327,19 @@ async function showSaveBanner(hostname, username, password) {
   const existing = document.getElementById('vaultcreds-banner')
   if (existing) existing.remove()
 
-  // Отримуємо список subPaths з background
+  const settings = await getSettings()
+
   const secretList = (await browser.runtime.sendMessage({
     type: 'get_secret_list',
-  })) || ['main']
+  })) || [settings.defaultSubpath]
 
   const options = secretList
     .map((p) => p.replace(/\/+$/, ''))
     .filter((v, i, a) => a.indexOf(v) === i)
-    .map((p) => `<option value="${p}">${p}</option>`)
+    .map(
+      (p) =>
+        `<option value="${p}"${p === settings.defaultSubpath ? ' selected' : ''}>${p}</option>`
+    )
     .join('')
 
   const banner = document.createElement('div')
@@ -350,13 +402,14 @@ async function showSaveBanner(hostname, username, password) {
     })
   })
 
-  function closeBanner(banner) {
-    banner.style.top = '-200px'
-    setTimeout(() => banner?.remove(), 600)
+  function closeBanner(b) {
+    b.style.top = '-200px'
+    setTimeout(() => b?.remove(), 600)
   }
 
   document.getElementById('vc-save-btn').addEventListener('click', () => {
-    const subPath = document.getElementById('vc-path-select').value || 'main'
+    const subPath =
+      document.getElementById('vc-path-select').value || settings.defaultSubpath
     browser.runtime.sendMessage({
       type: 'save_credentials',
       hostname,
@@ -371,7 +424,7 @@ async function showSaveBanner(hostname, username, password) {
     closeBanner(banner)
   })
 
-  setTimeout(() => closeBanner(banner), 10000)
+  setTimeout(() => closeBanner(banner), settings.bannerTimeout * 1000)
 }
 
 if (document.readyState === 'loading') {

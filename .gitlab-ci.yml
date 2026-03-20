@@ -8,7 +8,7 @@ release:
     - apk add --no-cache git
     - npm ci
   script:
-    - | 
+    - |
       export  GITLAB_TOKEN=$GITLAB_TOKEN
       export GOOGLE_REFRESH_TOKEN=$GOOGLE_REFRESH_TOKEN
       export GOOGLE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET

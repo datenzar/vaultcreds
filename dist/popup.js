@@ -9,17 +9,27 @@ const autoLoginCheckbox = document.getElementById('auto-login')
 let inactivityTimer
 var currentUrl, currentTabId
 var vaultServerAddress, vaultToken, storePath, secretList
-// Для збереження нових секретів
 let saveInProgress = false
+
+// Defaults — використовуються якщо налаштування не задані
+const SETTING_DEFAULTS = {
+  popupTimeout: 10,
+}
 
 browser.storage.sync.get('autoLogin').then((result) => {
   autoLoginCheckbox.checked = result.autoLogin === true
 })
 
-// Зберігаємо зміни при кліку
 autoLoginCheckbox.addEventListener('change', () => {
   browser.storage.sync.set({ autoLogin: autoLoginCheckbox.checked })
 })
+
+async function getSettings() {
+  const result = await browser.storage.sync.get(['popupTimeout'])
+  return {
+    popupTimeout: (result.popupTimeout ?? SETTING_DEFAULTS.popupTimeout) * 1000,
+  }
+}
 
 async function mainLoaded() {
   const tabs = await browser.tabs.query({ active: true, currentWindow: true })
@@ -47,41 +57,28 @@ async function mainLoaded() {
 
   vaultServerAddress = (await browser.storage.sync.get('vaultAddress'))
     .vaultAddress
-
   storePath = (await browser.storage.sync.get('storePath')).storePath
+  secretList = (await browser.storage.sync.get('secrets')).secrets || []
 
-  secretList = (await browser.storage.sync.get('secrets')).secrets
-  if (!secretList) {
-    secretList = []
-  }
-
-  // Заповнюємо dropdown шляхів для збереження
   populatePathSelect()
-
   await querySecrets(currentUrl, searchInput.value.length !== 0)
 }
 
-// НОВЕ: Заповнення dropdown шляхів з secretList
 function populatePathSelect() {
   const select = document.getElementById('save-path-select')
   if (!select) return
 
   select.innerHTML = ''
 
-  // 1. Очищаємо від trailing slashes
   const cleanPaths = secretList
     ? secretList.map((p) => p.replace(/\/+$/, ''))
     : []
-
-  // 2. Видаляємо дублі (Set зберігає тільки унікальні значення)
   const uniquePaths = [...new Set(cleanPaths)]
 
-  // 3. Якщо порожньо — додаємо 'main'
   if (uniquePaths.length === 0) {
     uniquePaths.push('main')
   }
 
-  // 4. Заповнюємо dropdown
   uniquePaths.forEach((path) => {
     const option = document.createElement('option')
     option.value = path
@@ -90,37 +87,11 @@ function populatePathSelect() {
   })
 }
 
-// НОВЕ: Заповнення dropdown шляхів з secretList
-function populatePathSelect() {
-  const select = document.getElementById('save-path-select');
-  if (!select) return;
-
-  select.innerHTML = '';
-
-  // 1. Очищаємо від trailing slashes
-  const cleanPaths = secretList ? secretList.map(p => p.replace(/\/+$/, '')) : [];
-
-  // 2. Видаляємо дублі (Set зберігає тільки унікальні значення)
-  const uniquePaths = [...new Set(cleanPaths)];
-
-  // 3. Якщо порожньо — додаємо 'main'
-  if (uniquePaths.length === 0) {
-    uniquePaths.push('main');
-  }
-
-  // 4. Заповнюємо dropdown
-  uniquePaths.forEach(path => {
-    const option = document.createElement('option');
-    option.value = path;
-    option.textContent = path;
-    select.appendChild(option);
-  });
-}
-
 async function querySecrets(searchString, manualSearch) {
-  if (searchString.length === 0) {
-    searchString = currentUrl
+  if (!searchString || searchString.length === 0) {
+    searchString = currentUrl || ''
   }
+  if (!searchString) return
 
   resultList.textContent = ''
   const promises = []
@@ -163,7 +134,6 @@ async function querySecrets(searchString, manualSearch) {
 
             for (const item of credentialsSets) {
               addCredentialsToList(item, element, resultList)
-
               matches++
             }
 
@@ -338,9 +308,10 @@ async function fillCredentialsInBrowser(username, password) {
 
 async function resetTimer() {
   clearTimeout(inactivityTimer)
+  const settings = await getSettings()
   inactivityTimer = setTimeout(() => {
     window.close()
-  }, 10000)
+  }, settings.popupTimeout)
 }
 
 async function copyStringToClipboard(string) {
@@ -357,7 +328,6 @@ async function copyStringToClipboard(string) {
   }
 }
 
-// ОНОВЛЕНО: приймає subPath параметр
 async function saveSecretToVault(title, username, password, subPath = 'main') {
   const vaultToken = (await browser.storage.local.get('vaultToken')).vaultToken
   const vaultAddress = (await browser.storage.sync.get('vaultAddress'))
@@ -372,29 +342,25 @@ async function saveSecretToVault(title, username, password, subPath = 'main') {
   const cleanSubPath = subPath.replace(/\/+$/, '')
   const secretPath = `${vaultAddress}/v1/${storeComponents.root}/data/${storeComponents.subPath}/${cleanSubPath}/${title}`
 
-  // 1. Отримуємо існуючі дані
   let existingData = {}
   try {
     const response = await fetch(secretPath, {
       headers: { 'X-Vault-Token': vaultToken },
     })
-
     if (response.ok) {
       const result = await response.json()
       existingData = result.data?.data || {}
     }
   } catch (err) {
-    // 404 або інша помилка — секрету ще немає
+    /* новий секрет */
   }
 
-  // 2. Визначаємо наступний індекс
   let newIndex = ''
   const hasBase =
     existingData.hasOwnProperty('username') &&
     existingData.hasOwnProperty('password')
 
   if (hasBase) {
-    // Шукаємо наступний вільний номер
     let counter = 1
     while (
       existingData.hasOwnProperty(`username.${counter}`) ||
@@ -405,7 +371,6 @@ async function saveSecretToVault(title, username, password, subPath = 'main') {
     newIndex = `.${counter}`
   }
 
-  // 3. Перевірка на дублікат username
   const allUsernames = extractAllUsernames(existingData)
   if (allUsernames.includes(username)) {
     const confirm = window.confirm(
@@ -416,11 +381,9 @@ async function saveSecretToVault(title, username, password, subPath = 'main') {
     }
   }
 
-  // 4. Формуємо ключі
   const usernameKey = newIndex ? `username${newIndex}` : 'username'
   const passwordKey = newIndex ? `password${newIndex}` : 'password'
 
-  // 5. Зберігаємо
   const newData = {
     ...existingData,
     [usernameKey]: username,
@@ -441,7 +404,6 @@ async function saveSecretToVault(title, username, password, subPath = 'main') {
     throw new Error(`Vault error: ${errorText}`)
   }
 
-  // 6. Оновлюємо локальний список секретів (додаємо subPath якщо його ще нема)
   if (!secretList.includes(subPath)) {
     secretList.push(subPath)
     await browser.storage.sync.set({ secrets: secretList })
@@ -455,7 +417,6 @@ async function saveSecretToVault(title, username, password, subPath = 'main') {
   }
 }
 
-// Допоміжна функція
 function extractAllUsernames(data) {
   const usernames = []
   for (const [key, value] of Object.entries(data)) {
@@ -518,9 +479,7 @@ function updateStrengthIndicator(password) {
   label.textContent = text
 }
 
-// Обробники для збереження секретів
 document.addEventListener('DOMContentLoaded', () => {
-  // Генерація пароля
   document.getElementById('generate-pass')?.addEventListener('click', () => {
     const pass = generatePassword(20)
     document.getElementById('new-password').value = pass
@@ -535,7 +494,6 @@ document.addEventListener('DOMContentLoaded', () => {
     updateStrengthIndicator(e.target.value)
   })
 
-  // Збереження — ОНОВЛЕНО: беремо path з select
   document
     .getElementById('save-secret')
     ?.addEventListener('click', async () => {
@@ -569,15 +527,10 @@ document.addEventListener('DOMContentLoaded', () => {
           password,
           subPath
         )
-
         notify.success(`Saved to ${subPath}! Index: ${result.index}`)
-
-        // Очистити форму
         document.getElementById('new-title').value = ''
         document.getElementById('new-username').value = ''
         document.getElementById('new-password').value = ''
-
-        // Оновити список
         await querySecrets(currentUrl, false)
       } catch (err) {
         if (err.message !== 'Cancelled by user') {
@@ -590,14 +543,12 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     })
 
-  // ОНОВЛЕНО: toggle з перенесеним всередину обробником
   const toggleBtn = document.getElementById('toggle-save')
   const container = document.getElementById('save-form-container')
 
   if (toggleBtn && container) {
     toggleBtn.addEventListener('click', function () {
       const isOpen = container.style.display === 'block'
-
       container.style.display = isOpen ? 'none' : 'block'
       this.classList.toggle('active', !isOpen)
     })

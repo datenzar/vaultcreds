@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>VaultCreds: Settings</title>
+    <script type="application/javascript" src="browser-polyfill.min.js"></script>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="header">
+      <div class="header__container">
+        <h1 class="h1 title">VaultCreds</h1>
+        <nav role="navigation" class="menu" aria-label="Main Menu">
+          <ul class="menu__links">
+            <li>
+              <a href="/popup.html" class="link link--alt">Keys</a>
+            </li>
+            <li>
+              <a href="/options.html" class="link link--alt">Options</a>
+            </li>
+            <li>
+              <a href="/settings.html" class="link link--alt link--current">Settings</a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main class="main">
+      <div id="notify"></div>
+
+      <!-- Behaviour -->
+      <div class="settings-section">
+        <h3>Behaviour</h3>
+
+        <div class="settings-row">
+          <div class="settings-label-group">
+            <strong>Popup auto-close</strong>
+            <span>Seconds of inactivity before popup closes</span>
+          </div>
+          <input type="number" class="input-small" id="setting-popup-timeout" min="5" max="300" value="10" />
+        </div>
+
+        <div class="settings-row">
+          <div class="settings-label-group">
+            <strong>Save banner duration</strong>
+            <span>Seconds before the save banner disappears</span>
+          </div>
+          <input type="number" class="input-small" id="setting-banner-timeout" min="5" max="60" value="10" />
+        </div>
+
+        <div class="settings-row">
+          <div class="settings-label-group">
+            <strong>Autofill delay</strong>
+            <span>Milliseconds before filling credentials</span>
+          </div>
+          <input type="number" class="input-small" id="setting-autofill-delay" min="0" max="3000" value="800" />
+        </div>
+
+        <div class="settings-row">
+          <div class="settings-label-group">
+            <strong>Default save path</strong>
+            <span>Default subPath when saving new credentials</span>
+          </div>
+          <input type="text" class="input-small" id="setting-default-subpath" value="main" style="width: 100px; text-align: left;" />
+        </div>
+      </div>
+
+      <!-- Security -->
+      <div class="settings-section">
+        <h3>Security</h3>
+
+        <div class="settings-row">
+          <div class="settings-label-group">
+            <strong>Auto-clear clipboard</strong>
+            <span>Clear copied password after N seconds</span>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="setting-clipboard-clear" checked />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div class="settings-row">
+          <div class="settings-label-group">
+            <strong>Clipboard clear delay</strong>
+            <span>Seconds before clipboard is cleared</span>
+          </div>
+          <input type="number" class="input-small" id="setting-clipboard-timeout" min="10" max="120" value="30" />
+        </div>
+
+        <div class="settings-row">
+          <div class="settings-label-group">
+            <strong>Show save banner</strong>
+            <span>Offer to save credentials on unknown sites</span>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="setting-save-banner" checked />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Quick fill -->
+      <div class="settings-section">
+        <h3>Quick fill</h3>
+
+        <div class="settings-row">
+          <div class="settings-label-group">
+            <strong>Show inline icon</strong>
+            <span>Show VaultCreds icon next to password fields</span>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="setting-quickfill-enabled" checked />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Export -->
+      <div class="settings-section">
+        <h3>Data</h3>
+
+        <div class="settings-row">
+          <div class="settings-label-group">
+            <strong>Export credentials</strong>
+            <span>Download all credentials as CSV. Passwords will be in plain text.</span>
+          </div>
+          <button class="button" id="export-csv-btn">Export CSV</button>
+        </div>
+      </div>
+
+      <span class="save-indicator" id="save-indicator">✓ Saved</span>
+
+    </main>
+
+    <script src="Notify.js"></script>
+    <script src="common.js"></script>
+    <script src="settings.js"></script>
+  </body>
+</html>

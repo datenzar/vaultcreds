@@ -2,11 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Vault for Chrome: Settings</title>
-    <script type="application/javascript" src="browser-polyfill.min.js" ></script>
+    <title>VaultCreds: Options</title>
+    <script type="application/javascript" src="browser-polyfill.min.js"></script>
     <link rel="stylesheet" href="style.css" />
   </head>
-
   <body>
     <header class="header">
       <div class="header__container">
@@ -14,14 +13,13 @@
         <nav role="navigation" class="menu" aria-label="Main Menu">
           <ul class="menu__links">
             <li>
-              <a href="/popup.html" class="link link--alt" aria-current="page"
-                >Keys
-              </a>
+              <a href="/popup.html" class="link link--alt">Keys</a>
             </li>
             <li>
-              <a href="/options.html" class="link link--alt link--current"
-                >Options</a
-              >
+              <a href="/options.html" class="link link--alt link--current">Options</a>
+            </li>
+            <li>
+              <a href="/settings.html" class="link link--alt">Settings</a>
             </li>
           </ul>
         </nav>
@@ -39,7 +37,6 @@
             <button type="button" class="auth-btn" data-value="ldap">LDAP</button>
             <button type="button" class="auth-btn" data-value="userpass">Userpass</button>
           </div>
-          <!-- Приховане поле для збереження значення -->
           <input type="hidden" name="authMount" id="authMount" value="ldap" />
         </label>
 
@@ -63,18 +60,8 @@
           <input type="text" class="input" name="store" id="storeBox" placeholder="Path to the KV store within Vault" value="secret/vaultCreds"/>
         </label>
 
-        <input
-          type="submit"
-          class="button button--primary"
-          value="Login to Vault"
-          id="authButton"
-        />
-        <input
-        type="submit"
-        class="button button--primary"
-        value="Get Token from Vault"
-        id="tokenGrabber"
-      />
+        <input type="submit" class="button button--primary" value="Login to Vault" id="authButton" />
+        <input type="submit" class="button button--primary" value="Get Token from Vault" id="tokenGrabber" />
       </div>
 
       <div>
