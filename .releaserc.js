@@ -75,7 +75,7 @@ if (!isPrereleaseBranch) {
           'CHANGELOG.md',
         ],
         message:
-          'chore(Release): ${nextRelease.version} \n\n${nextRelease.notes}',
+          'chore(Release): ${nextRelease.version} [skip ci]\n\n${nextRelease.notes}',
       },
     ]
   )
