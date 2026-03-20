@@ -1,0 +1,25 @@
+## 1.0.0 (2026-03-20)
+
+### :sparkles: Features
+
+* add auto-login checkbox with save state ([22c15c5](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/22c15c51921d546c5699e8da033b30aa64e8045a))
+* add auto-login feature ([cf64777](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/cf64777caa923ce24839429d976b013f67110474))
+* add ci/cd ([f4cc7ed](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/f4cc7edf27cf4c140f43108a7ada3718dcd7c646))
+* add inactivity timer ([9abfc70](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/9abfc70d898a1a1824dd6bc5aed64ffc1f079372))
+* add password strength indicator ([478d69e](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/478d69e9d7560da052e4c9ab057f18988199085b))
+* create secret via popup ([9d8e56b](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/9d8e56b600f88676c70e937923d5422d9f7ab273))
+* save password after login with modal ([4c4e50d](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/4c4e50df44a7ed83292b885258e0a245caf4dab4))
+
+### :fire: Bug Fixing
+
+* updating brackets ([744e784](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/744e78450bafc840b2a8c9d133074c495f3f2c54))
+
+### :zap: Refactoring of code
+
+* comment out unused fillForm function and its invocation ([e0843c9](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/e0843c9d9e99672bb8078ff995301f6739bb2c57))
+* remove blank lines ([1d829c2](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/1d829c209c83ddf646dc08b12fb7b739930172d6))
+* replace auth input with buttons ([76260b9](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/76260b92f8cf4a38fbdfea2d8156fc851c68d5bd))
+
+### :rocket: Style
+
+* remove newline ([8798962](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/879896248126c6a70c8ef899281581fb6a280948))
