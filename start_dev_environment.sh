@@ -5,7 +5,7 @@
 
 GIT_ROOT=$(git rev-parse --show-toplevel)
 
-docker pod rm -f vaultcreds-dev || true
+docker rm  vaultcreds-dev || true
 
 docker run \
     --cap-add=IPC_LOCK \
@@ -15,17 +15,16 @@ docker run \
     --publish 8200:8200/tcp \
     --publish 10389:10389 \
     --publish 10636:10636 \
-    --pod new:vaultcreds-dev \
     --rm \
-    vault
+    vault:1.13.3
 
 docker run \
     --rm \
     --detach \
     --name=dev-ldap \
-    --pod vaultcreds-dev \
     docker.io/rroemhild/test-openldap:latest
 
+exit 0
 VAULT_SETUP="
 # Login to Vault
 vault login myroot
