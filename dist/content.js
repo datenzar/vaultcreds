@@ -14,6 +14,7 @@ const SETTING_DEFAULTS = {
   clipboardClear: true,
   clipboardTimeout: 30,
   saveBanner: true,
+  quickfillEnabled: true,
 }
 
 async function getSettings() {
@@ -24,6 +25,7 @@ async function getSettings() {
     'clipboardClear',
     'clipboardTimeout',
     'saveBanner',
+    'quickfillEnabled',
   ])
   return {
     autofillDelay: result.autofillDelay ?? SETTING_DEFAULTS.autofillDelay,
@@ -33,6 +35,8 @@ async function getSettings() {
     clipboardTimeout:
       result.clipboardTimeout ?? SETTING_DEFAULTS.clipboardTimeout,
     saveBanner: result.saveBanner ?? SETTING_DEFAULTS.saveBanner,
+    quickfillEnabled:
+      result.quickfillEnabled ?? SETTING_DEFAULTS.quickfillEnabled,
   }
 }
 
@@ -114,7 +118,6 @@ function handleCopyToClipboard(request) {
   })
 }
 
-
 function findUsernameNodeIn(
   parentNode,
   checkVisibility,
@@ -185,7 +188,7 @@ function fillIn(node, value) {
   setTimeout(() => {
     node.style.border = originalBorder
     node.style.transition = originalTransition
-  }, 4000)  
+  }, 4000)
 }
 
 function isVisible(node) {
@@ -441,10 +444,176 @@ if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => {
     checkBadge()
     checkPendingSave()
+    injectQuickFillIcons()
   })
 } else {
   checkBadge()
   checkPendingSave()
+  injectQuickFillIcons()
+}
+
+
+async function injectQuickFillIcons() {
+  const settings = await getSettings()
+  if (!settings.quickfillEnabled) return
+
+  const passwordFields = [...document.querySelectorAll([
+    "input[type='password']",
+    "input[id*='password' i]",
+    "input[name*='password' i]",
+    "input[id*='pass' i]",
+    "input[name*='pass' i]",
+    "input[placeholder*='password' i]",
+    "input[placeholder*='пароль' i]",
+  ].join(','))].filter(el => el.tagName === 'INPUT')
+
+  const labelFields = [...document.querySelectorAll([
+    "label[for*='password' i]",
+    "label[for*='pass' i]",
+    "label[for*='пароль' i]",
+  ].join(','))].map(l => document.getElementById(l.htmlFor)).filter(Boolean)
+
+  const allFields = [...new Set([...passwordFields, ...labelFields])]
+    .filter(el => el && el.tagName === 'INPUT')
+
+  for (const field of allFields) {
+    if (field.dataset.vcInjected) continue
+    field.dataset.vcInjected = 'true'
+
+    const fieldHeight = field.offsetHeight
+    const iconSize = Math.max(14, Math.min(20, fieldHeight - 6))
+    const svgSize = Math.round(iconSize * 0.6)
+
+    const icon = document.createElement('div')
+    icon.style.cssText = `
+      position: fixed;
+      width: ${iconSize}px;
+      height: ${iconSize}px;
+      background: #1c96fc;
+      border-radius: 3px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2147483646;
+    `
+    icon.innerHTML = `
+      <svg width="${svgSize}" height="${svgSize}" viewBox="0 0 16 16" fill="none">
+        <rect x="2" y="7" width="12" height="8" rx="1.5" stroke="#fff" stroke-width="1.5"/>
+        <path d="M5 7V5a3 3 0 016 0v2" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="8" cy="11" r="1" fill="#fff"/>
+      </svg>
+    `
+
+    document.body.appendChild(icon)
+
+    const positionIcon = () => {
+      const rect = field.getBoundingClientRect()
+      if (rect.width === 0 && rect.height === 0) {
+        icon.style.display = 'none'
+        return
+      }
+      icon.style.display = 'flex'
+      icon.style.top = `${rect.top + rect.height / 2 - iconSize / 2}px`
+      icon.style.left = `${rect.right - iconSize - 3}px`
+    }
+
+    positionIcon()
+    window.addEventListener('scroll', positionIcon, { passive: true })
+    window.addEventListener('resize', positionIcon, { passive: true })
+
+    icon.addEventListener('click', async (e) => {
+      e.stopPropagation()
+      await showQuickFillDropdown(icon, field)
+    })
+  }
+}
+
+async function showQuickFillDropdown(anchor, passwordField) {
+  const existing = document.getElementById('vc-quickfill-dropdown')
+  if (existing) {
+    existing.remove()
+    return
+  }
+
+  const dropdown = document.createElement('div')
+  dropdown.id = 'vc-quickfill-dropdown'
+  dropdown.style.cssText = `
+    position: absolute;
+    z-index: 2147483647;
+    background: #fff;
+    border: 0.5px solid #bac1cc;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    min-width: 220px;
+    font-family: sans-serif;
+    overflow: hidden;
+  `
+
+  const rect = anchor.getBoundingClientRect()
+  dropdown.style.top = `${rect.bottom + window.scrollY + 6}px`
+  dropdown.style.left = `${rect.left + window.scrollX - 180}px`
+
+  const loading = document.createElement('div')
+  loading.style.cssText = 'padding:12px 14px;font-size:13px;color:#6f7682;'
+  loading.textContent = 'Loading...'
+  dropdown.appendChild(loading)
+  document.body.appendChild(dropdown)
+
+  // Отримуємо credentials з background
+  const response = await browser.runtime.sendMessage({
+    type: 'get_credentials_for_page',
+    hostname: window.location.hostname,
+  })
+
+  dropdown.innerHTML = ''
+
+  if (!response || response.length === 0) {
+    const empty = document.createElement('div')
+    empty.style.cssText = 'padding:12px 14px;font-size:13px;color:#6f7682;'
+    empty.textContent = 'No credentials found'
+    dropdown.appendChild(empty)
+  } else {
+    for (const cred of response) {
+      const item = document.createElement('div')
+      item.style.cssText = `
+        padding:10px 14px;
+        font-size:13px;
+        cursor:pointer;
+        border-bottom:0.5px solid #f0f2f5;
+        display:flex;
+        flex-direction:column;
+        gap:2px;
+      `
+      item.innerHTML = `
+        <span style="font-weight:600;color:#111;">${cred.username}</span>
+        <span style="color:#6f7682;font-size:11px;">${cred.hostname}</span>
+      `
+      item.addEventListener(
+        'mouseenter',
+        () => (item.style.background = '#f7f8fa')
+      )
+      item.addEventListener(
+        'mouseleave',
+        () => (item.style.background = '#fff')
+      )
+      item.addEventListener('click', () => {
+        handleFillCredits({
+          username: cred.username,
+          password: cred.password,
+          isUserTriggered: true,
+          autoLogin: false,
+        })
+        dropdown.remove()
+      })
+      dropdown.appendChild(item)
+    }
+  }
+
+  // Закриваємо при кліку поза dropdown
+  setTimeout(() => {
+    document.addEventListener('click', () => dropdown.remove(), { once: true })
+  }, 0)
 }
 
 detectFormSubmit()
