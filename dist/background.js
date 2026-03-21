@@ -230,6 +230,56 @@ async function newStateHandler(newState) {
   }
 }
 
+async function getCredentialsForPage(hostname, sender) {
+  const vaultToken = await storage.local.get('vaultToken')
+  const vaultAddress = await storage.sync.get('vaultAddress')
+  const secretList = await storage.sync.get('secrets', [])
+  const storePath = await storage.sync.get('storePath')
+
+  if (!vaultToken || !vaultAddress) return []
+
+  const storeComponents = storePathComponents(storePath)
+  const cleanHostname = clearHostname(hostname)
+  const vault = new Vault(vaultToken, vaultAddress)
+  const results = []
+
+  for (const secret of secretList) {
+    try {
+      const secretKeys = await vault.list(
+        `/${storeComponents.root}/metadata/${storeComponents.subPath}/${secret}`
+      )
+      for (const key of secretKeys.data.keys) {
+        const pattern = new RegExp(key)
+        if (
+          pattern.test(cleanHostname) ||
+          cleanHostname === clearHostname(key)
+        ) {
+          const credentials = await vault.get(
+            `/${storeComponents.root}/data/${storeComponents.subPath}/${secret}${key}`
+          )
+          const data = credentials.data.data
+          const usernameKeys = Object.keys(data).filter(
+            (k) => k === 'username' || k.startsWith('username.')
+          )
+          for (const uKey of usernameKeys) {
+            const suffix = uKey === 'username' ? '' : uKey.substring(8)
+            const pKey = suffix ? `password${suffix}` : 'password'
+            results.push({
+              username: data[uKey],
+              password: data[pKey],
+              hostname: key,
+            })
+          }
+        }
+      }
+    } catch {
+      continue
+    }
+  }
+
+  return results
+}
+
 chrome.alarms.onAlarm.addListener(async function (alarm) {
   if (alarm.name === tokenCheckAlarm) {
     await renewToken()
@@ -263,6 +313,11 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
     storage.sync.get('secrets', []).then((list) => {
       sendResponse(list || ['main'])
     })
+    return true
+  }
+
+  if (message.type === 'get_credentials_for_page') {
+    getCredentialsForPage(message.hostname, sender).then(sendResponse)
     return true
   }
 
