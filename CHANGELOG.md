@@ -1,3 +1,9 @@
+## [1.3.0](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.2.0...v1.3.0) (2026-03-21)
+
+### :sparkles: Features
+
+* **content:** add quick fill icon for password fields ([4f20e92](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/4f20e922ca1936d40005779cba7aa9f93c4c05b3))
+
 ## [1.2.0](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.1.0...v1.2.0) (2026-03-20)
 
 ### :sparkles: Features
