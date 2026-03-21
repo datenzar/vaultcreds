@@ -452,29 +452,39 @@ if (document.readyState === 'loading') {
   injectQuickFillIcons()
 }
 
-
 async function injectQuickFillIcons() {
   const settings = await getSettings()
   if (!settings.quickfillEnabled) return
 
-  const passwordFields = [...document.querySelectorAll([
-    "input[type='password']",
-    "input[id*='password' i]",
-    "input[name*='password' i]",
-    "input[id*='pass' i]",
-    "input[name*='pass' i]",
-    "input[placeholder*='password' i]",
-    "input[placeholder*='пароль' i]",
-  ].join(','))].filter(el => el.tagName === 'INPUT')
+  const passwordFields = [
+    ...document.querySelectorAll(
+      [
+        "input[type='password']",
+        "input[id*='password' i]",
+        "input[name*='password' i]",
+        "input[id*='pass' i]",
+        "input[name*='pass' i]",
+        "input[placeholder*='password' i]",
+        "input[placeholder*='пароль' i]",
+      ].join(',')
+    ),
+  ].filter((el) => el.tagName === 'INPUT')
 
-  const labelFields = [...document.querySelectorAll([
-    "label[for*='password' i]",
-    "label[for*='pass' i]",
-    "label[for*='пароль' i]",
-  ].join(','))].map(l => document.getElementById(l.htmlFor)).filter(Boolean)
+  const labelFields = [
+    ...document.querySelectorAll(
+      [
+        "label[for*='password' i]",
+        "label[for*='pass' i]",
+        "label[for*='пароль' i]",
+      ].join(',')
+    ),
+  ]
+    .map((l) => document.getElementById(l.htmlFor))
+    .filter(Boolean)
 
-  const allFields = [...new Set([...passwordFields, ...labelFields])]
-    .filter(el => el && el.tagName === 'INPUT')
+  const allFields = [...new Set([...passwordFields, ...labelFields])].filter(
+    (el) => el && el.tagName === 'INPUT'
+  )
 
   for (const field of allFields) {
     if (field.dataset.vcInjected) continue

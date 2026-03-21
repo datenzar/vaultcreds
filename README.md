@@ -17,10 +17,16 @@ Originally started as VaultPass on a Hackathon @ ironSource by [Dimitry1987](htt
 5. Auto-login option — automatically submits the form after filling credentials
 6. Copy username & password to clipboard
 7. Save new credentials directly from the popup
-8. **Offer to save credentials** — when you submit a login/registration form on an unknown site, VaultCreds detects it and offers to save the credentials to Vault via an animated banner
+8. Offer to save credentials — when you submit a login/registration form on an unknown site, VaultCreds detects it and offers to save the credentials to Vault via an animated banner
 9. Password generator with strength indicator
 10. Multiple credential sets per site (username, username.1, username.2...)
 11. Auto token renewal — keeps your Vault token alive in the background
+12. Quick fill — inline VaultCreds icon appears inside password fields, click to pick credentials without opening the popup
+13. Highlight filled fields — filled username and password fields are briefly highlighted in blue to confirm autofill
+14. Auto-clear clipboard — copied passwords are automatically cleared from clipboard after a configurable delay
+15. Export credentials to CSV — download all Vault credentials as a CSV file directly from Settings
+16. Settings page — configure popup timeout, autofill delay, clipboard clear delay, save banner behavior and more
+
 
 ### Token grabber
 
