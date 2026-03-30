@@ -21,6 +21,13 @@ const config = {
     '@semantic-release/npm',
     '@main/semantic-release-mattermost',
     [
+      'semantic-release-chrome',
+      {
+        'extensionId': 'ffinancpjakjcadlpiohnjncgleefmpj',
+        'asset': 'vaultcreds.zip',
+      },
+    ],
+    [
       '@semantic-release/commit-analyzer',
       {
         preset: 'conventionalcommits',

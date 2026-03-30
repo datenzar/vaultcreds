@@ -341,6 +341,38 @@ async function showSaveBanner(hostname, username, password) {
   if (existing) existing.remove()
 
   const settings = await getSettings()
+  const isDark =
+    (await browser.storage.sync.get('darkTheme')).darkTheme === true
+
+  const c = isDark
+    ? {
+        bg: '#1e2330',
+        border: '#3a3f4a',
+        text: '#e2e6ed',
+        subtext: '#9aa3b0',
+        infoBg: '#252c3a',
+        selectBg: '#1e2330',
+        selectColor: '#e2e6ed',
+        selectBorder: '#3a3f4a',
+        ignoreBorder: '#3a3f4a',
+        ignoreColor: '#9aa3b0',
+        shadow:
+          '0 8px 4px -4px rgba(0,0,0,0.3), 0 6px 8px -2px rgba(0,0,0,0.2)',
+      }
+    : {
+        bg: '#ffffff',
+        border: '#bac1cc',
+        text: '#111',
+        subtext: '#6f7682',
+        infoBg: '#f7f8fa',
+        selectBg: '#fff',
+        selectColor: '#111',
+        selectBorder: '#bac1cc',
+        ignoreBorder: '#bac1cc',
+        ignoreColor: '#6f7682',
+        shadow:
+          '0 8px 4px -4px rgba(10,10,10,0.1), 0 6px 8px -2px rgba(10,10,10,0.05)',
+      }
 
   const secretList = (await browser.runtime.sendMessage({
     type: 'get_secret_list',
@@ -362,15 +394,15 @@ async function showSaveBanner(hostname, username, password) {
     top: -200px;
     right: 20px;
     z-index: 2147483647;
-    background: #ffffff;
-    border: 0.5px solid #bac1cc;
+    background: ${c.bg};
+    border: 0.5px solid ${c.border};
     border-left: 3px solid #1c96fc;
     border-radius: 10px;
     padding: 14px 16px;
     max-width: 300px;
     font-family: sans-serif;
     font-size: 13px;
-    box-shadow: 0 8px 4px -4px rgba(10,10,10,0.1), 0 6px 8px -2px rgba(10,10,10,0.05);
+    box-shadow: ${c.shadow};
     transition: top 650ms cubic-bezier(0.34, 1.56, 0.64, 1);
   `
 
@@ -381,29 +413,29 @@ async function showSaveBanner(hostname, username, password) {
         <path d="M5 7V5a3 3 0 016 0v2" stroke="#1c96fc" stroke-width="1.5" stroke-linecap="round"/>
         <circle cx="8" cy="11" r="1" fill="#1c96fc"/>
       </svg>
-      <span style="font-size:13px;font-weight:600;color:#111;">VaultCreds — Save password?</span>
+      <span style="font-size:13px;font-weight:600;color:${c.text};">VaultCreds — Save password?</span>
     </div>
-    <div style="background:#f7f8fa;border-radius:6px;padding:8px 10px;margin-bottom:10px;">
-      <div style="color:#6f7682;font-size:12px;margin-bottom:2px;">${hostname}</div>
-      <div style="color:#111;font-weight:600;font-size:12px;">Login: ${username}</div>
+    <div style="background:${c.infoBg};border-radius:6px;padding:8px 10px;margin-bottom:10px;">
+      <div style="color:${c.subtext};font-size:12px;margin-bottom:2px;">${hostname}</div>
+      <div style="color:${c.text};font-weight:600;font-size:12px;">Login: ${username}</div>
     </div>
     <div style="margin-bottom:10px;">
-      <label style="font-size:11px;font-weight:600;color:#6f7682;display:block;margin-bottom:4px;">Save to:</label>
+      <label style="font-size:11px;font-weight:600;color:${c.subtext};display:block;margin-bottom:4px;">Save to:</label>
       <select id="vc-path-select" style="
         width:100%;
         height:32px;
-        border:1px solid #bac1cc;
+        border:1px solid ${c.selectBorder};
         border-radius:6px;
         padding:0 8px;
         font-size:12px;
-        color:#111;
-        background:#fff;
+        color:${c.selectColor};
+        background:${c.selectBg};
         cursor:pointer;
       ">${options}</select>
     </div>
     <div style="display:flex;gap:8px;">
-      <button id="vc-save-btn" style="flex:1;background:#1c96fc;color:#fff;border:none;border-radius:6px;padding:7px 0;font-size:13px;font-weight:600;cursor:pointer;">💾 Save</button>
-      <button id="vc-ignore-btn" style="flex:1;background:transparent;color:#6f7682;border:1px solid #bac1cc;border-radius:6px;padding:7px 0;font-size:13px;cursor:pointer;">❌ Ignore</button>
+      <button id="vc-save-btn" style="flex:1;background:#1c96fc;color:#fff;border:none;border-radius:6px;padding:7px 0;font-size:13px;font-weight:600;cursor:pointer;">Save</button>
+      <button id="vc-ignore-btn" style="flex:1;background:transparent;color:${c.ignoreColor};border:1px solid ${c.ignoreBorder};border-radius:6px;padding:7px 0;font-size:13px;cursor:pointer;">Ignore</button>
     </div>
   `
 
@@ -433,8 +465,24 @@ async function showSaveBanner(hostname, username, password) {
     closeBanner(banner)
   })
 
-  document.getElementById('vc-ignore-btn').addEventListener('click', () => {
-    closeBanner(banner)
+  banner.addEventListener('click', (e) => {
+    if (e.target.id === 'vc-save-btn' || e.target.closest('#vc-save-btn')) {
+      const subPath =
+        document.getElementById('vc-path-select').value ||
+        settings.defaultSubpath
+      browser.runtime.sendMessage({
+        type: 'save_credentials',
+        hostname,
+        username,
+        password,
+        subPath,
+      })
+      closeBanner(banner)
+    }
+
+    if (e.target.id === 'vc-ignore-btn' || e.target.closest('#vc-ignore-btn')) {
+      closeBanner(banner)
+    }
   })
 
   setTimeout(() => closeBanner(banner), settings.bannerTimeout * 1000)

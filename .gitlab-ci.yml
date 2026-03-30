@@ -1,24 +1,15 @@
+include:
+  - project: main/templates
+    ref: v1.2.1
+    file:
+      - release.yml
+
 stages:
   - release
 
 release:
-  stage: release
-  image: node:24-alpine
-  before_script:
-    - apk add --no-cache git
-    - npm ci
-  script:
-    - |
-      export  GITLAB_TOKEN=$GITLAB_TOKEN
-      export GOOGLE_REFRESH_TOKEN=$GOOGLE_REFRESH_TOKEN
-      export GOOGLE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET
-      export GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID
-    - npm run release
   rules:
-    - if: $CI_COMMIT_BRANCH == "main"
-    - if: $CI_COMMIT_BRANCH == "feat/ci-cd"
-  # variables:
-  #   GITLAB_TOKEN: $GITLAB_TOKEN
-  #   GOOGLE_REFRESH_TOKEN: $GOOGLE_REFRESH_TOKEN
-  #   GOOGLE_CLIENT_SECRET: $GOOGLE_CLIENT_SECRET
-  #   GOOGLE_CLIENT_ID: $GOOGLE_CLIENT_ID
+  - if: "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $GITLAB_USER_LOGIN != $GITLAB_TOKEN_USER"
+  - if: "$CI_COMMIT_BRANCH == 'dev' && $GITLAB_USER_LOGIN != $GITLAB_TOKEN_USER"
+  - if: "$CI_COMMIT_BRANCH =~ /^feat\// && $GITLAB_USER_LOGIN != $GITLAB_TOKEN_USER"
+  

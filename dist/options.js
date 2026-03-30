@@ -76,7 +76,6 @@ async function querySecrets(
   policies,
   storePath
 ) {
-  // Hide login prompt if we already have a Token
   document.getElementById('login').style.display = 'none'
   document.getElementById('logout').style.display = 'block'
   notify.clear()
@@ -88,7 +87,10 @@ async function querySecrets(
 
   const storeComponents = storePathComponents(storePath)
 
-  const fetchListOfSecretDirs = await fetch(
+  let allSecrets = []
+
+  // Спочатку пробуємо отримати всі шляхи
+  const fetchList = await fetch(
     `${vaultServerAddress}/v1/${storeComponents.root}/metadata/${storeComponents.subPath}`,
     {
       method: 'LIST',
@@ -98,25 +100,34 @@ async function querySecrets(
       },
     }
   )
-  if (!fetchListOfSecretDirs.ok) {
-    const apiResponse = await fetchListOfSecretDirs.json()
-    notify.error(
-      `Fetching secrets directories at "${storePath}" failed. ${apiResponse.errors.join(
-        '. '
-      )}`
+
+  if (fetchList.ok) {
+    allSecrets = (await fetchList.json()).data.keys
+  } else {
+    // Немає доступу до кореня — беремо збережені
+    allSecrets = (await browser.storage.sync.get('secrets')).secrets || []
+  }
+
+  // ЗАВЖДИ перевіряємо доступ до кожного шляху окремо
+  const availableSecrets = []
+  for (const secret of allSecrets) {
+    const check = await fetch(
+      `${vaultServerAddress}/v1/${storeComponents.root}/metadata/${storeComponents.subPath}/${secret}`,
+      {
+        method: 'LIST',
+        headers: {
+          'X-Vault-Token': vaultToken,
+          'Content-Type': 'application/json',
+        },
+      }
     )
-    return
+    if (check.ok) {
+      availableSecrets.push(secret)
+    }
   }
 
-  let activeSecrets = (await browser.storage.sync.get('secrets')).secrets
-  if (!activeSecrets) {
-    activeSecrets = []
-  }
-
-  const availableSecrets = (await fetchListOfSecretDirs.json()).data.keys
-  activeSecrets = activeSecrets.filter(
-    (x) => availableSecrets.indexOf(x) !== -1
-  )
+  let activeSecrets = (await browser.storage.sync.get('secrets')).secrets || []
+  activeSecrets = activeSecrets.filter((x) => availableSecrets.includes(x))
   await browser.storage.sync.set({ secrets: activeSecrets })
   await displaySecrets(availableSecrets, activeSecrets)
 }
