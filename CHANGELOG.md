@@ -1,3 +1,5 @@
+## [1.4.1](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.4.0...v1.4.1) (2026-03-30)
+
 ## [1.4.0](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.3.0...v1.4.0) (2026-03-30)
 
 ### :sparkles: Features
