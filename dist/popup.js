@@ -114,6 +114,7 @@ async function querySecrets(searchString, manualSearch) {
           }
         )
         if (!secretsInPath.ok) {
+          if (secretsInPath.status === 403) return
           if (secretsInPath.status !== 404) {
             notify.error(`Unable to read ${secret}... Try re-login`, {
               removeOption: true,

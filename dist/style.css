@@ -1,41 +1,121 @@
+/* ============================================
+   CSS Variables — Light Theme (default)
+   ============================================ */
 :root {
-  --grey: #6f7682;
+  /* Brand */
   --blue: #1c96fc;
   --blue-alt: #166efd;
-  --grey-light: #bac1cc;
-  --grey-subtle: #f7f8fa;
 
+  /* Status */
   --red: #dc3545;
   --red-alt: #8f1420;
   --green: #28a745;
   --green-alt: #0d5a1e;
 
-  --color-border: var(--grey-light);
-  --gradient-blue: linear-gradient(90deg, var(--blue), var(--blue-alt));
+  /* Text */
+  --text-primary: #111111;
+  --text-secondary: #6f7682;
+  --text-muted: #9aa3b0;
+
+  /* Backgrounds */
+  --bg-primary: #ffffff;
+  --bg-secondary: #f7f8fa;
+  --bg-tertiary: #f0f2f5;
+  --bg-hover: #e8eaed;
+
+  /* Borders */
+  --color-border: #bac1cc;
+  --color-border-light: #e8eaed;
+
+  /* Shadows */
+  --shadow-button: 0 5px 1px -2px rgba(10, 10, 10, 0.12);
+  --shadow-button-hover: 0 7px 3px -2px rgba(0, 0, 0, 0.1);
+  --shadow-input: 0 4px 1px rgba(10, 10, 10, 0.06) inset;
   --shadow-list-hover:
-    0 2px 0 -1px var(--grey-light), 0 -2px 0 -1px var(--grey-light),
-    0 0 0 1px var(--grey-light), 0 8px 4px -4px rgba(10, 10, 10, 0.1),
+    0 2px 0 -1px var(--color-border), 0 -2px 0 -1px var(--color-border),
+    0 0 0 1px var(--color-border), 0 8px 4px -4px rgba(10, 10, 10, 0.1),
     0 6px 8px -2px rgba(10, 10, 10, 0.05);
+
+  /* Misc */
+  --gradient-blue: linear-gradient(90deg, var(--blue), var(--blue-alt));
+  --toggle-bg: #bac1cc;
+  --toggle-knob: #ffffff;
 }
 
-/* Buttons */
+/* ============================================
+   Dark Theme
+   ============================================ */
+body.dark-theme {
+  --gradient-blue: linear-gradient(90deg, #1a2540, #1e3a6e);
+  --blue: #1e3a6e;
+  --blue-alt: #1a2540;
 
+  --text-primary: #e2e6ed;
+  --text-secondary: #9aa3b0;
+  --text-muted: #6f7682;
+
+  --bg-primary: #141920;
+  --bg-secondary: #666768;
+  --bg-tertiary: #252c3a;
+  --bg-hover: #2a3244;
+
+  --color-border: #3a3f4a;
+  --color-border-light: #2a3040;
+
+  --shadow-button: 0 5px 1px -2px rgba(0, 0, 0, 0.3);
+  --shadow-button-hover: 0 7px 3px -2px rgba(0, 0, 0, 0.3);
+  --shadow-input: 0 4px 1px rgba(0, 0, 0, 0.2) inset;
+  --shadow-list-hover:
+    0 2px 0 -1px var(--color-border), 0 -2px 0 -1px var(--color-border),
+    0 0 0 1px var(--color-border), 0 8px 4px -4px rgba(0, 0, 0, 0.3),
+    0 6px 8px -2px rgba(0, 0, 0, 0.2);
+
+  --toggle-bg: #3a3f4a;
+  --toggle-knob: #9aa3b0;
+}
+
+/* ============================================
+   Base
+   ============================================ */
+html,
+body {
+  min-width: 400px;
+  font-family: sans-serif;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  transition:
+    background 200ms ease,
+    color 200ms ease;
+}
+
+.main {
+  padding: 15px;
+}
+
+/* ============================================
+   Buttons
+   ============================================ */
 .button {
-  background-color: var(--grey-subtle);
+  background-color: var(--bg-secondary);
   border: 1px solid var(--color-border);
-  box-shadow: 0 5px 1px -2px rgba(10, 10, 10, 0.12);
+  box-shadow: var(--shadow-button);
+  color: var(--text-primary);
   cursor: pointer;
   font-weight: 600;
   padding: 0 0.8rem;
   transition:
     box-shadow 150ms ease-in-out,
-    transform 150ms ease-in-out;
+    transform 150ms ease-in-out,
+    background 200ms ease;
   height: 40px;
 }
 
 .button:focus,
 .button:hover {
-  box-shadow: 0 7px 3px -2px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--shadow-button-hover);
   text-decoration: underline;
   transform: translateY(-1px);
 }
@@ -51,28 +131,32 @@
   color: white;
 }
 
+.button--primary:hover {
+  background-color: var(--blue-alt);
+}
+
 .nobutton {
   all: unset;
   font-size: 1rem;
 }
 
-/* Layout */
-
-html,
-body {
-  min-width: 400px;
-  font-family: sans-serif;
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.4;
+.button-export {
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-button);
+  color: var(--text-primary);
+  cursor: pointer;
+  font-weight: 600;
+  padding: 0 0.4rem;
+  transition:
+    box-shadow 150ms ease-in-out,
+    transform 150ms ease-in-out;
+  height: 40px;
 }
 
-.main {
-  padding: 15px;
-}
-
-/* Header */
-
+/* ============================================
+   Header
+   ============================================ */
 .header {
   color: white;
   margin-top: 10px;
@@ -103,8 +187,18 @@ body {
   justify-content: space-between;
 }
 
-/* Menu */
+.header .title {
+  margin: 0;
+}
 
+.h1 {
+  font-size: 1.5rem;
+  font-weight: 100;
+}
+
+/* ============================================
+   Navigation
+   ============================================ */
 .menu__links {
   display: flex;
   padding: 0;
@@ -116,8 +210,9 @@ body {
   margin: 5px;
 }
 
-/* Notifier */
-
+/* ============================================
+   Notifications
+   ============================================ */
 .notify {
   color: white;
   margin-bottom: 10px;
@@ -154,46 +249,67 @@ body {
   border-left: 5px solid var(--blue-alt);
 }
 
-/* Form Fields */
-
+/* ============================================
+   Form Fields
+   ============================================ */
 .label {
   display: block;
   font-size: 0.8rem;
   font-weight: 700;
   line-height: 2;
   margin-bottom: 15px;
+  color: var(--text-primary);
 }
 
 .input {
-  border: 1px solid var(--grey);
-  border-color: var(--color-border);
+  background: var(--bg-primary);
+  border: 1px solid var(--color-border);
   border-radius: 2px;
-  box-shadow: 0 4px 1px rgba(10, 10, 10, 0.06) inset;
+  box-shadow: var(--shadow-input);
   box-sizing: border-box;
-  color: var(--grey);
+  color: var(--text-secondary);
   font-size: 1rem;
   height: 40px;
   padding: 0 0.75rem;
   width: 100%;
+  transition:
+    background 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease;
 }
 
 .input:focus {
-  color: inherit;
+  color: var(--text-primary);
+  border-color: var(--blue);
+  outline: none;
 }
 
-/* Type */
-
-.header .title {
-  margin: 0;
+.input-small {
+  background: var(--bg-primary);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  box-shadow: var(--shadow-input);
+  box-sizing: border-box;
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  height: 32px;
+  padding: 0 8px;
+  text-align: center;
+  width: 72px;
+  transition:
+    background 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease;
 }
 
-.h1 {
-  font-size: 1.5rem;
-  font-weight: 100;
+select.input {
+  background: var(--bg-primary);
+  color: var(--text-primary);
 }
 
-/* Lists */
-
+/* ============================================
+   Lists
+   ============================================ */
 .list {
   margin: 0;
   padding: 0;
@@ -217,6 +333,8 @@ body {
   display: block;
   box-sizing: border-box;
   width: 100%;
+  background: transparent;
+  color: var(--text-primary);
 }
 
 .list__item-button:focus,
@@ -233,6 +351,7 @@ body {
 
 .list__item-text-title {
   text-transform: none;
+  color: var(--text-primary);
 }
 
 .list__item-text-title::before {
@@ -250,7 +369,7 @@ body {
 
 .list__item-text-body {
   display: block;
-  color: var(--grey);
+  color: var(--text-secondary);
 }
 
 .list__item-actions {
@@ -265,8 +384,9 @@ body {
   height: auto;
 }
 
-/* Links */
-
+/* ============================================
+   Links
+   ============================================ */
 a {
   text-decoration: none;
   color: inherit;
@@ -294,8 +414,9 @@ a {
   cursor: inherit;
 }
 
-/* Icons */
-
+/* ============================================
+   Icons
+   ============================================ */
 .icon {
   width: 20px;
   height: 20px;
@@ -306,12 +427,16 @@ a {
   vertical-align: middle;
 }
 
-/* OOCSS */
-
+/* ============================================
+   Misc
+   ============================================ */
 .gutter {
   margin-bottom: 1rem;
 }
 
+/* ============================================
+   Auth methods
+   ============================================ */
 .auth-methods {
   display: flex;
   gap: 8px;
@@ -321,10 +446,10 @@ a {
 
 .auth-btn {
   padding: 8px 16px;
-  border: 2px solid #166efd;
+  border: 2px solid var(--blue-alt);
   border-radius: 6px;
-  background: white;
-  color: #166efd;
+  background: var(--bg-primary);
+  color: var(--blue-alt);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
@@ -332,35 +457,37 @@ a {
 }
 
 .auth-btn:hover {
-  background: #f0f4ff;
+  background: var(--bg-tertiary);
 }
 
 .auth-btn.active {
-  background: #166efd;
+  background: var(--blue-alt);
   color: white;
 }
 
-/* Details for save secret */
+/* ============================================
+   Save section
+   ============================================ */
 .save-toggle {
   width: 100%;
   padding: 12px 15px;
   text-align: left;
-  background: #f5f5f5;
+  background: var(--bg-secondary);
   border: none;
+  color: var(--text-primary);
   cursor: pointer;
   font-weight: 600;
   display: flex;
   align-items: center;
   gap: 8px;
-  transition: background 0.2s;
+  transition: background 0.2s ease;
 }
 
 .save-toggle:hover {
-  background: #e8e8e8;
+  background: var(--bg-hover);
 }
 
 .save-toggle.active {
-  /* background: #166efd; */
   background-color: var(--blue);
   color: white;
 }
@@ -375,101 +502,104 @@ a {
 }
 
 #save-form-container {
-  background: white;
+  background: var(--bg-primary);
 }
 
-/* Settings page */
+/* ============================================
+   Settings page
+   ============================================ */
 .settings-section {
   margin-bottom: 24px;
   border-bottom: 1px solid var(--color-border);
   padding-bottom: 16px;
 }
+
 .settings-section:last-child {
   border-bottom: none;
 }
+
 .settings-section h3 {
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--grey);
+  color: var(--text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   margin: 0 0 12px 0;
 }
+
 .settings-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 12px;
 }
+
 .settings-row label {
   font-size: 0.875rem;
-  color: #111;
+  color: var(--text-primary);
   margin: 0;
   font-weight: 500;
 }
+
 .settings-row span {
   font-size: 0.75rem;
-  color: var(--grey);
+  color: var(--text-secondary);
   display: block;
   margin-top: 2px;
   font-weight: 400;
 }
+
 .settings-row .input-small {
   width: 80px;
-  height: 32px;
-  text-align: center;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  font-size: 0.875rem;
-  color: #111;
-  padding: 0 8px;
-}
-.input-small {
-  width: 72px;
-  height: 32px;
-  text-align: center;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  font-size: 0.875rem;
-  color: #111;
-  padding: 0 8px;
-  box-shadow: 0 4px 1px rgba(10, 10, 10, 0.06) inset;
 }
 
 .settings-label-group {
   display: flex;
   flex-direction: column;
 }
+
 .settings-label-group strong {
   font-size: 0.875rem;
-  color: #111;
+  color: var(--text-primary);
   font-weight: 500;
 }
+
 .settings-label-group span {
   font-size: 0.75rem;
-  color: var(--grey);
+  color: var(--text-secondary);
   margin-top: 2px;
 }
 
+.export-btn {
+  width: 100%;
+  margin-top: 4px;
+}
+
+/* ============================================
+   Toggle switch
+   ============================================ */
 .toggle {
   position: relative;
   width: 40px;
   height: 22px;
   flex-shrink: 0;
 }
+
 .toggle input {
   opacity: 0;
   width: 0;
   height: 0;
 }
+
 .toggle-slider {
   position: absolute;
   cursor: pointer;
   inset: 0;
-  background: #bac1cc;
+  background: var(--toggle-bg);
   border-radius: 22px;
   transition: background 200ms;
 }
+
 .toggle-slider:before {
   content: '';
   position: absolute;
@@ -477,37 +607,23 @@ a {
   height: 16px;
   left: 3px;
   top: 3px;
-  background: #fff;
+  background: var(--toggle-knob);
   border-radius: 50%;
   transition: transform 200ms;
 }
+
 .toggle input:checked + .toggle-slider {
   background: var(--blue);
 }
+
 .toggle input:checked + .toggle-slider:before {
   transform: translateX(18px);
-}
-.settings-label-group {
-  display: flex;
-  flex-direction: column;
-}
-.export-btn {
-  width: 100%;
-  margin-top: 4px;
+  background: white;
 }
 
-.button-export {
-  background-color: var(--grey-subtle);
-  border: 1px solid var(--color-border);
-  box-shadow: 0 5px 1px -2px rgba(10, 10, 10, 0.12);
-  cursor: pointer;
-  font-weight: 600;
-  padding: 0 0.4rem;
-  transition:
-    box-shadow 150ms ease-in-out,
-    transform 150ms ease-in-out;
-  height: 40px;
-}
+/* ============================================
+   Save indicator
+   ============================================ */
 .save-indicator {
   font-size: 0.75rem;
   color: var(--green);
@@ -515,8 +631,103 @@ a {
   opacity: 0;
   transition: opacity 300ms;
 }
+
 .save-indicator.visible {
   opacity: 1;
 }
 
-/* end of settings page */
+/* ============================================
+   Password strength indicator
+   ============================================ */
+#password-strength {
+  margin-top: 6px;
+}
+
+#strength-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-border);
+  overflow: hidden;
+}
+
+#strength-fill {
+  height: 100%;
+  width: 0%;
+  transition:
+    width 300ms ease,
+    background 300ms ease;
+}
+
+#strength-label {
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 3px;
+  display: block;
+  text-align: center;
+}
+
+/* Checkbox в dark mode */
+body.dark-theme input[type='checkbox'] {
+  accent-color: var(--blue);
+}
+
+/* Input поля в dark mode */
+body.dark-theme .input-small {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border-color: var(--color-border);
+}
+
+body.dark-theme .input {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+/* Іконка ключа в dark mode */
+body.dark-theme .list__item-text-title::before {
+  filter: invert(1);
+}
+
+/* Autologin checkbox */
+body.dark-theme input[type='checkbox'] {
+  accent-color: var(--blue);
+  background: var(--bg-secondary);
+}
+
+/* Search Secrets label */
+body.dark-theme label {
+  color: var(--text-primary);
+}
+
+/* Save New Secret toggle button */
+body.dark-theme .save-toggle {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  border-color: var(--color-border);
+}
+
+body.dark-theme .save-toggle.active {
+  background: var(--blue);
+  color: white;
+}
+
+body.dark-theme input[type='checkbox'] {
+  accent-color: var(--blue);
+  color-scheme: dark;
+}
+
+body.dark-theme input[type='search'] {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--color-border);
+  border-radius: 2px;
+  /* padding: 0 0.75rem;
+  height: 40px; */
+  box-sizing: border-box;
+  /* width: 100%; */
+}
+
+body.dark-theme input[type='search']:focus {
+  outline: none;
+  border-color: var(--blue);
+}

@@ -12,6 +12,7 @@ const SETTINGS_KEYS = [
   'clipboardTimeout',
   'saveBanner',
   'quickfillEnabled',
+  'darkTheme',
 ]
 
 const DEFAULTS = {
@@ -23,6 +24,7 @@ const DEFAULTS = {
   clipboardTimeout: 30,
   saveBanner: true,
   quickfillEnabled: true,
+  darkTheme: false,
 }
 
 const fields = {
@@ -34,6 +36,7 @@ const fields = {
   clipboardTimeout: document.getElementById('setting-clipboard-timeout'),
   saveBanner: document.getElementById('setting-save-banner'),
   quickfillEnabled: document.getElementById('setting-quickfill-enabled'),
+  darkTheme: document.getElementById('setting-dark-theme'),
 }
 
 async function loadSettings() {
@@ -66,6 +69,13 @@ function showSaveIndicator() {
 function bindFields() {
   for (const [key, field] of Object.entries(fields)) {
     if (!field) continue
+    if (key === 'darkTheme') {
+      field.addEventListener('change', () => {
+        applyTheme(field.checked)
+        saveSetting(key, field.checked)
+      })
+      continue
+    }
 
     if (field.type === 'checkbox') {
       field.addEventListener('change', () => {

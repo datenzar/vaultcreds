@@ -21,3 +21,14 @@ function storePathComponents(storePath) {
 if (!browser.browserAction) {
   browser.browserAction = chrome.browserAction ?? chrome.action
 }
+
+function applyTheme(isDark) {
+  document.body.classList.toggle('dark-theme', isDark)
+}
+
+async function initTheme() {
+  const result = await browser.storage.sync.get('darkTheme')
+  applyTheme(result.darkTheme === true)
+}
+
+initTheme()
