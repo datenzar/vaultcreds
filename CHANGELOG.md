@@ -1,3 +1,9 @@
+## [1.4.0](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.3.0...v1.4.0) (2026-03-30)
+
+### :sparkles: Features
+
+* added dark theme ([e7fe9d4](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/e7fe9d453fbb3173b52aea4f00911a40cbd7398e))
+
 ## [1.3.0](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.2.0...v1.3.0) (2026-03-21)
 
 ### :sparkles: Features
