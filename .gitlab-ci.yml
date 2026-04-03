@@ -1,6 +1,6 @@
 include:
   - project: main/templates
-    ref: v1.2.1
+    ref: v1.2.2
     file:
       - release.yml
 
