@@ -124,18 +124,6 @@ async function autoFillSecrets(message, sender) {
     for (const key of secretKeys.data.keys) {
       const pattern = new RegExp(key)
       const patternMatches = pattern.test(hostname)
-      // If the key is an exact match to the current hostname --> autofill
-      // if (hostname === clearHostname(key)) {
-      //   const credentials = await vault.get(
-      //     `/${storeComponents.root}/data/${storeComponents.subPath}/${secret}${key}`
-      //   );
-
-      //   chrome.tabs.sendMessage(sender.tab.id, {
-      //     message: 'fill_creds',
-      //     username: credentials.data.data.username,
-      //     password: credentials.data.data.password,
-      //   });
-      // }
       if (patternMatches) {
         loginCount++
       }
@@ -290,7 +278,6 @@ chrome.alarms.onAlarm.addListener(async function (alarm) {
   }
 })
 
-// --- ЗМІНЕНО: додано sendResponse і нові обробники ---
 chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   if (message.type === 'auto_fill_secrets') {
     setupIdleListener()
@@ -306,7 +293,17 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   }
 
   if (message.type === 'save_credentials') {
-    saveCredentials(message).catch(console.error)
+    saveCredentials(message)
+      .then(() => {
+        chrome.runtime.sendMessage({ message: 'credentials_saved' })
+      })
+      .catch((error) => {
+        console.error('Failed to save credentials:', error)
+        chrome.runtime.sendMessage({
+          message: 'credentials_save_failed',
+          error: error.message,
+        })
+      })
   }
 
   if (message.type === 'get_secret_list') {
@@ -331,11 +328,10 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
         sendResponse(null)
       }
     })
-    return true // обов'язково для async sendResponse
+    return true
   }
 })
 
-// --- НОВЕ: перевірка чи існують credentials в Vault ---
 async function checkCredentialsExist(message, sender) {
   const vaultToken = await storage.local.get('vaultToken')
   const vaultAddress = await storage.sync.get('vaultAddress')
@@ -362,7 +358,7 @@ async function checkCredentialsExist(message, sender) {
           const usernames = Object.entries(data)
             .filter(([k]) => k === 'username' || k.startsWith('username.'))
             .map(([, v]) => v)
-          if (usernames.includes(message.username)) return // вже є
+          if (usernames.includes(message.username)) return
         }
       }
     } catch {
@@ -370,7 +366,6 @@ async function checkCredentialsExist(message, sender) {
     }
   }
 
-  // Зберігаємо в session для показу після редіректу
   await chrome.storage.session.set({
     pendingSave: {
       hostname: message.hostname,
@@ -380,7 +375,6 @@ async function checkCredentialsExist(message, sender) {
     },
   })
 
-  // Показуємо одразу якщо редіректу немає
   chrome.tabs
     .sendMessage(sender.tab.id, {
       message: 'offer_save',
@@ -388,16 +382,17 @@ async function checkCredentialsExist(message, sender) {
       username: message.username,
       password: message.password,
     })
-    .catch(() => {}) // ігноруємо якщо вкладка вже змінилась
+    .catch(() => {})
 }
 
-// --- НОВЕ: збереження credentials в Vault ---
 async function saveCredentials(message) {
   const vaultToken = await storage.local.get('vaultToken')
   const vaultAddress = await storage.sync.get('vaultAddress')
   const storePath = await storage.sync.get('storePath')
 
-  if (!vaultToken || !vaultAddress) return
+  if (!vaultToken || !vaultAddress) {
+    throw new Error('Vault not configured')
+  }
 
   const storeComponents = storePathComponents(storePath)
   const hostname = clearHostname(message.hostname)
@@ -408,12 +403,21 @@ async function saveCredentials(message) {
     const res = await fetch(secretPath, {
       headers: { 'X-Vault-Token': vaultToken },
     })
+
     if (res.ok) {
       const result = await res.json()
       existingData = result.data?.data || {}
+    } else if (res.status === 404) {
+      existingData = {}
+    } else {
+      const errorText = await res.text()
+      throw new Error(`Failed to read existing secret: HTTP ${res.status} - ${errorText}`)
     }
-  } catch {
-    /* новий секрет */
+  } catch (error) {
+    if (error.message.includes('Failed to read')) {
+      throw error
+    }
+    existingData = {}
   }
 
   const hasBase = Object.prototype.hasOwnProperty.call(existingData, 'username')
@@ -428,7 +432,7 @@ async function saveCredentials(message) {
     newIndex = `.${counter}`
   }
 
-  await fetch(secretPath, {
+  const saveRes = await fetch(secretPath, {
     method: 'POST',
     headers: {
       'X-Vault-Token': vaultToken,
@@ -442,4 +446,14 @@ async function saveCredentials(message) {
       },
     }),
   })
+
+  if (!saveRes.ok) {
+    const errorBody = await saveRes.json().catch(() => ({}))
+    const errorMessage = errorBody.errors
+      ? errorBody.errors.join(', ')
+      : saveRes.statusText
+    throw new Error(`Failed to save credentials: HTTP ${saveRes.status} - ${errorMessage}`)
+  }
+
+  return true
 }
