@@ -39,7 +39,7 @@ const config = {
     [
       '@semantic-release/git',
       {
-        assets: ['package.json', 'package-lock.json', 'manifest.json'],
+        assets: ['package.json', 'package-lock.json'],
         message:
           'chore(Release): ${nextRelease.version} \n\n${nextRelease.notes}',
       },
@@ -71,7 +71,7 @@ if (!isPrereleaseBranch) {
         assets: [
           'package.json',
           'package-lock.json',
-          'manifest.json',
+          'dist/manifest.json',
           'CHANGELOG.md',
         ],
         message:
