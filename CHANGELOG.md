@@ -1,3 +1,9 @@
+## [1.4.3](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.4.2...v1.4.3) (2026-04-17)
+
+### :fire: General Fixes and Stability Improvements
+
+* **.releaserc:** update assets ([ee5c179](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/ee5c179f95b4153311b0469e1e26daa54895322f))
+
 ## [1.4.2](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.4.1...v1.4.2) (2026-04-17)
 
 ### :tada: CI/CD
