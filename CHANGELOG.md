@@ -1,3 +1,9 @@
+## [1.4.2](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.4.1...v1.4.2) (2026-04-17)
+
+### :tada: CI/CD
+
+* update configs ([9181213](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/9181213a6ea66c588df7113d793775e9ea0336e8))
+
 ## [1.4.1](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.4.0...v1.4.1) (2026-03-30)
 
 ## [1.4.0](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.3.0...v1.4.0) (2026-03-30)
