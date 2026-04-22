@@ -293,16 +293,18 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   }
 
   if (message.type === 'save_credentials') {
-    saveCredentials(message)
+    saveCredentials(message, sender)
       .then(() => {
-        chrome.runtime.sendMessage({ message: 'credentials_saved' })
+        chrome.tabs.sendMessage(sender.tab.id, { 
+          message: 'credentials_saved' 
+        }).catch(() => {})
       })
       .catch((error) => {
         console.error('Failed to save credentials:', error)
-        chrome.runtime.sendMessage({
+        chrome.tabs.sendMessage(sender.tab.id, {
           message: 'credentials_save_failed',
           error: error.message,
-        })
+        }).catch(() => {})
       })
   }
 
@@ -385,7 +387,7 @@ async function checkCredentialsExist(message, sender) {
     .catch(() => {})
 }
 
-async function saveCredentials(message) {
+async function saveCredentials(message, sender) {
   const vaultToken = await storage.local.get('vaultToken')
   const vaultAddress = await storage.sync.get('vaultAddress')
   const storePath = await storage.sync.get('storePath')
