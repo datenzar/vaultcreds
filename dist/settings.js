@@ -169,11 +169,206 @@ async function exportCSV() {
     )
 }
 
+function parseCSV(text) {
+  const lines = []
+  let currentLine = []
+  let currentField = ''
+  let inQuotes = false
+
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i]
+    const nextChar = text[i + 1]
+
+    if (char === '"') {
+      if (inQuotes && nextChar === '"') {
+        currentField += '"'
+        i++
+      } else {
+        inQuotes = !inQuotes
+      }
+    } else if (char === ',' && !inQuotes) {
+      currentLine.push(currentField)
+      currentField = ''
+    } else if ((char === '\n' || char === '\r') && !inQuotes) {
+      if (char === '\r' && nextChar === '\n') {
+        i++
+      }
+      if (currentField || currentLine.length > 0) {
+        currentLine.push(currentField)
+        lines.push(currentLine)
+        currentLine = []
+        currentField = ''
+      }
+    } else {
+      currentField += char
+    }
+  }
+
+  if (currentField || currentLine.length > 0) {
+    currentLine.push(currentField)
+    lines.push(currentLine)
+  }
+
+  return lines
+}
+
+async function importCSV(file) {
+  const vaultToken = (await browser.storage.local.get('vaultToken')).vaultToken
+  const vaultAddress = (await browser.storage.sync.get('vaultAddress'))
+    .vaultAddress
+  const storePath = (await browser.storage.sync.get('storePath')).storePath
+
+  if (!vaultToken || !vaultAddress) {
+    notify.error('Not logged in to Vault')
+    return
+  }
+
+  const btn = document.getElementById('import-csv-btn')
+  const statusEl = document.getElementById('import-status')
+  btn.textContent = 'Importing...'
+  btn.disabled = true
+  statusEl.textContent = ''
+
+  try {
+    const text = await file.text()
+    const rows = parseCSV(text)
+
+    if (rows.length < 2) {
+      throw new Error('CSV file is empty or invalid')
+    }
+
+    const header = rows[0].map((h) => h.toLowerCase().trim())
+    const pathIdx = header.indexOf('path')
+    const usernameIdx = header.indexOf('username')
+    const passwordIdx = header.indexOf('password')
+    const urlIdx = header.indexOf('url')
+
+    if (pathIdx === -1 || usernameIdx === -1 || passwordIdx === -1 || urlIdx === -1) {
+      throw new Error('CSV must have columns: path, username, password, url')
+    }
+
+    const storeComponents = storePathComponents(storePath)
+    const credentialsByPath = {}
+
+    for (let i = 1; i < rows.length; i++) {
+      const row = rows[i]
+      if (row.length < 4) continue
+
+      const path = row[pathIdx]?.trim()
+      const username = row[usernameIdx]?.trim()
+      const password = row[passwordIdx]?.trim()
+      const url = row[urlIdx]?.trim()
+
+      if (!path || !username || !password || !url) continue
+
+      if (!credentialsByPath[path]) {
+        credentialsByPath[path] = []
+      }
+      credentialsByPath[path].push({ username, password, url })
+    }
+
+    let imported = 0
+    let failed = 0
+
+    for (const [path, credentials] of Object.entries(credentialsByPath)) {
+      try {
+        const secretPath = `${vaultAddress}/v1/${storeComponents.root}/data/${storeComponents.subPath}/${path}`
+
+        let existingData = {}
+        try {
+          const res = await fetch(secretPath, {
+            headers: { 'X-Vault-Token': vaultToken },
+          })
+          if (res.ok) {
+            const result = await res.json()
+            existingData = result.data?.data || {}
+          }
+        } catch {
+          /* новий секрет */
+        }
+
+        const newData = { ...existingData }
+
+        for (const cred of credentials) {
+          const hasBase = Object.prototype.hasOwnProperty.call(newData, 'username')
+          let newIndex = ''
+          if (hasBase) {
+            let counter = 1
+            while (
+              Object.prototype.hasOwnProperty.call(newData, `username.${counter}`)
+            ) {
+              counter++
+            }
+            newIndex = `.${counter}`
+          }
+
+          newData[`username${newIndex}`] = cred.username
+          newData[`password${newIndex}`] = cred.password
+        }
+
+        const saveRes = await fetch(secretPath, {
+          method: 'POST',
+          headers: {
+            'X-Vault-Token': vaultToken,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ data: newData }),
+        })
+
+        if (saveRes.ok) {
+          imported += credentials.length
+        } else {
+          failed += credentials.length
+        }
+      } catch (e) {
+        console.error(`Failed to import ${path}:`, e)
+        failed += credentials.length
+      }
+    }
+
+    btn.textContent = 'Import CSV'
+    btn.disabled = false
+    statusEl.textContent = `Imported: ${imported}, Failed: ${failed}`
+    statusEl.style.color = failed > 0 ? '#ff6b6b' : '#51cf66'
+
+    notify
+      .clear()
+      .success(
+        `Import completed! ${imported} credentials imported${failed > 0 ? `, ${failed} failed` : ''}.`,
+        { removeOption: true }
+      )
+  } catch (e) {
+    console.error(e)
+    btn.textContent = 'Import CSV'
+    btn.disabled = false
+    statusEl.textContent = 'Import failed'
+    statusEl.style.color = '#ff6b6b'
+    notify.error(`Import failed: ${e.message}`)
+  }
+}
+
 document.getElementById('export-csv-btn').addEventListener('click', () => {
   const confirmed = window.confirm(
     'This will export all credentials as a CSV file.\n\nPasswords will be stored in plain text.\n\nContinue?'
   )
   if (confirmed) exportCSV().catch(console.error)
+})
+
+document.getElementById('import-csv-btn').addEventListener('click', () => {
+  document.getElementById('import-csv-input').click()
+})
+
+document.getElementById('import-csv-input').addEventListener('change', (e) => {
+  const file = e.target.files[0]
+  if (!file) return
+
+  const confirmed = window.confirm(
+    `Import credentials from ${file.name}?\n\nThis will add credentials to your Vault.\n\nContinue?`
+  )
+  if (confirmed) {
+    importCSV(file).catch(console.error)
+  }
+  e.target.value = ''
 })
 
 document.addEventListener('DOMContentLoaded', () => {

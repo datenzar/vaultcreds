@@ -532,6 +532,7 @@ a {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 12px;
+  gap: 16px;
 }
 
 .settings-row label {
@@ -556,6 +557,8 @@ a {
 .settings-label-group {
   display: flex;
   flex-direction: column;
+  flex: 1;
+  max-width: 350px;
 }
 
 .settings-label-group strong {
