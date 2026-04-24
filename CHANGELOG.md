@@ -1,3 +1,9 @@
+## [1.5.0](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.4.3...v1.5.0) (2026-04-24)
+
+### :sparkles: Features
+
+* add CSV import functionality ([06c2395](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/06c23958989db601a10b6a55f0e5c51da96ce793))
+
 ## [1.4.3](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.4.2...v1.4.3) (2026-04-17)
 
 ### :fire: General Fixes and Stability Improvements
