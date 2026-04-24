@@ -2,11 +2,7 @@
 
 A Browser extension to leverage HashiCorp Vault as Credential Storage for teams.
 
-Originally started as VaultPass on a Hackathon @ ironSource by [Dimitry1987](https://github.com/Dmitry1987) and continued by [Chris Blum](https://github.com/zeichenanonym). Rebranded and extended as VaultCreds.
-
-**Get it:**\
-&nbsp;&nbsp; [Chrome Store](https://chrome.google.com/webstore/detail/vaultpass/kbndeonibamcpiibocdhlagccdlmefco)\
-&nbsp;&nbsp; [Firefox AMO](https://addons.mozilla.org/en-GB/firefox/addon/vaultpass/)
+&nbsp;&nbsp; [Chrome Store](https://chrome.google.com/webstore/detail/vaultcreds/ffinancpjakjcadlpiohnjncgleefmpj)\
 
 ## Current features
 
