@@ -2,7 +2,10 @@
 
 A Browser extension to leverage HashiCorp Vault as Credential Storage for teams.
 
-&nbsp;&nbsp; [Chrome Store](https://chrome.google.com/webstore/detail/vaultcreds/ffinancpjakjcadlpiohnjncgleefmpj)
+
+
+**Get it:**\
+&nbsp;&nbsp; [VaultCreds - Chrome Store](https://chrome.google.com/webstore/detail/vaultcreds/ffinancpjakjcadlpiohnjncgleefmpj)
 
 ## Current features
 
@@ -64,9 +67,9 @@ admin/gitlab.com,admin@company.com,secretpass456,gitlab.com
    - `url` is a RegEx used to match the website URL that the credentials are for
      - Be aware that `*`, `?`, `.`, `\\`, `^`, `$` have special meaning in regular expressions. Use a tool like [regex101.com](https://regex101.com) if in doubt.
 
-Examples:
-`/secret/vaultCreds/marketing/github.com` — credentials for any URL containing `github.com`
-`/secret/vaultCreds/accounting/api.*.github.com(.au){0,1}` — credentials for URLs matching `api.*github.com` or `github.com.au`
+      Examples:\
+      `/secret/vaultCreds/marketing/github.com` — credentials for any URL containing `github.com`\
+      `/secret/vaultCreds/accounting/api.*.github.com(.au){0,1}` — credentials for URLs matching `api.*github.com` or `github.com.au`
 
 3. Each secret should have at least one `username` key and one `password` key.
 
