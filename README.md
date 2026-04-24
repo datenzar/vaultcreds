@@ -2,7 +2,7 @@
 
 A Browser extension to leverage HashiCorp Vault as Credential Storage for teams.
 
-&nbsp;&nbsp; [Chrome Store](https://chrome.google.com/webstore/detail/vaultcreds/ffinancpjakjcadlpiohnjncgleefmpj)\
+&nbsp;&nbsp; [Chrome Store](https://chrome.google.com/webstore/detail/vaultcreds/ffinancpjakjcadlpiohnjncgleefmpj)
 
 ## Current features
 
