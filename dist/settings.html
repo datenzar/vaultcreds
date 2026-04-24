@@ -128,7 +128,7 @@
         </div>
       </div>
 
-      <!-- Export -->
+      <!-- Export/Import -->
       <div class="settings-section">
         <h3>Data</h3>
 
@@ -137,7 +137,17 @@
             <strong>Export credentials</strong>
             <span>Download all credentials as CSV. Passwords will be in plain text.</span>
           </div>
-          <button class="button" id="export-csv-btn">Export CSV</button>
+          <button class="button" id="export-csv-btn" >Export CSV</button>
+        </div>
+
+        <div class="settings-row">
+          <div class="settings-label-group">
+            <strong>Import credentials</strong>
+            <span>Upload CSV file to import credentials into Vault. Format: path, username, password, url</span>
+          </div>
+            <input type="file" id="import-csv-input" accept=".csv" style="display: none;" />
+            <button class="button" id="import-csv-btn">Import CSV</button>
+          </div>
         </div>
       </div>
 

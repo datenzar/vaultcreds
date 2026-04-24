@@ -25,7 +25,8 @@ Originally started as VaultPass on a Hackathon @ ironSource by [Dimitry1987](htt
 13. Highlight filled fields — filled username and password fields are briefly highlighted in blue to confirm autofill
 14. Auto-clear clipboard — copied passwords are automatically cleared from clipboard after a configurable delay
 15. Export credentials to CSV — download all Vault credentials as a CSV file directly from Settings
-16. Settings page — configure popup timeout, autofill delay, clipboard clear delay, save banner behavior and more
+16. Import credentials from CSV — upload a CSV file to bulk import credentials into Vault
+17. Settings page — configure popup timeout, autofill delay, clipboard clear delay, save banner behavior and more
 
 
 ### Token grabber
@@ -35,6 +36,23 @@ The token grabber feature allows this plugin to effectively use any Vault authen
 ### Save credentials banner
 
 When you submit a login or registration form on a site that is not yet in your Vault, VaultCreds will show a banner in the top-right corner of the page offering to save the credentials. The banner persists across redirects (e.g. after a successful login). You can choose which Vault path (subPath) to save to directly from the banner.
+
+### Export/Import credentials
+
+**Export:** Download all your Vault credentials as a CSV file from the Settings page. The CSV contains paths, usernames, passwords, and URLs in plain text — keep it secure.
+
+**Import:** Upload a CSV file to bulk import credentials into Vault. The import function:
+- Validates CSV format (requires columns: path, username, password, url)
+- Merges with existing credentials (doesn't overwrite)
+- Automatically numbers multiple credentials per site
+- Shows detailed import results (success/failure counts)
+
+**CSV Format:**
+```csv
+path,username,password,url
+main/github.com,user@example.com,mypassword123,github.com
+admin/gitlab.com,admin@company.com,secretpass456,gitlab.com
+```
 
 ## Requirements
 
