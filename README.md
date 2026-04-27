@@ -10,22 +10,23 @@ A Browser extension to leverage HashiCorp Vault as Credential Storage for teams.
 ## Current features
 
 1. Connect to Vault via multiple authentication methods: LDAP, Userpass, Web Login, or Token Grabber
-2. Automatic badge on extension icon when credentials exist for current page
-3. Search and select credentials from popup
-4. Fill credentials into login forms with one click
-5. Auto-login option — automatically submits the form after filling credentials
-6. Copy username & password to clipboard
-7. Save new credentials directly from the popup
-8. Offer to save credentials — when you submit a login/registration form on an unknown site, VaultCreds detects it and offers to save the credentials to Vault via an animated banner
-9. Password generator with strength indicator
-10. Multiple credential sets per site (username, username.1, username.2...)
-11. Auto token renewal — keeps your Vault token alive in the background
-12. Quick fill — inline VaultCreds icon appears inside password fields, click to pick credentials without opening the popup
-13. Highlight filled fields — filled username and password fields are briefly highlighted in blue to confirm autofill
-14. Auto-clear clipboard — copied passwords are automatically cleared from clipboard after a configurable delay
-15. Export credentials to CSV — download all Vault credentials as a CSV file directly from Settings
-16. Import credentials from CSV — upload a CSV file to bulk import credentials into Vault
-17. Settings page — configure popup timeout, autofill delay, clipboard clear delay, save banner behavior and more
+2. Visual status indicators — green checkmark badge on successful login, red dot on logout
+3. Automatic badge on extension icon when credentials exist for current page
+4. Search and select credentials from popup
+5. Fill credentials into login forms with one click
+6. Auto-login option — automatically submits the form after filling credentials
+7. Copy username & password to clipboard
+8. Save new credentials directly from the popup
+9. Offer to save credentials — when you submit a login/registration form on an unknown site, VaultCreds detects it and offers to save the credentials to Vault via an animated banner
+10. Password generator with strength indicator
+11. Multiple credential sets per site (username, username.1, username.2...)
+12. Auto token renewal — keeps your Vault token alive in the background
+13. Quick fill — inline VaultCreds icon appears inside password fields, click to pick credentials without opening the popup
+14. Highlight filled fields — filled username and password fields are briefly highlighted in blue to confirm autofill
+15. Auto-clear clipboard — copied passwords are automatically cleared from clipboard after a configurable delay
+16. Export credentials to CSV — download all Vault credentials as a CSV file directly from Settings
+17. Import credentials from CSV — upload a CSV file to bulk import credentials into Vault
+18. Settings page — configure popup timeout, autofill delay, clipboard clear delay, save banner behavior and more
 
 
 ## Authentication Methods
