@@ -165,6 +165,9 @@ async function logout() {
   document.getElementById('logout').style.display = 'none'
   document.getElementById('secretList').innerHTML = ''
 
+  await chrome.action.setBadgeText({ text: '●' })
+  await chrome.action.setBadgeBackgroundColor({ color: '#e9003a' })
+
   const vaultServerAddress = (await browser.storage.sync.get('vaultAddress'))
     .vaultAddress
   const vaultToken = (await browser.storage.local.get('vaultToken')).vaultToken
