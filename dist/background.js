@@ -529,6 +529,10 @@ async function startWebLogin(message) {
           await chrome.tabs.sendMessage(tab.id, {
             message: 'fetch_token',
           })
+
+          setTimeout(() => {
+            chrome.tabs.remove(tab.id).catch(() => {})
+          }, 1200)
         } catch (e) {
           console.log('[Vault] token fetch failed', e)
         }
