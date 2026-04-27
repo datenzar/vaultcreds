@@ -895,10 +895,6 @@ body.dark-theme input[type='search']:focus {
   border-bottom: none;
 }
 
-.about-list-item:hover {
-  background: var(--bg-secondary);
-}
-
 .about-list-item-left {
   display: flex;
   align-items: center;
