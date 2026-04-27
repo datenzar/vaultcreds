@@ -2,14 +2,13 @@
 /* global browser Notify storePathComponents */
 
 const notify = new Notify(document.querySelector('#notify'))
+
 async function mainLoaded() {
-  // get inputs from form elements, server URL, login and password
   const vaultServer = document.getElementById('serverBox')
   const login = document.getElementById('loginBox')
   const auth = document.getElementById('authMount')
   const store = document.getElementById('storeBox')
 
-  // put listener on login button
   document
     .getElementById('authButton')
     .addEventListener('click', authButtonClick, false)
@@ -39,6 +38,15 @@ async function mainLoaded() {
     auth.value = authMethod
     auth.parentNode.classList.add('is-dirty')
     updateAuthUI(authMethod)
+
+    // Встановити активну кнопку
+    document.querySelectorAll('.auth-btn').forEach((btn) => {
+      if (btn.dataset.value === authMethod) {
+        btn.classList.add('active')
+      } else {
+        btn.classList.remove('active')
+      }
+    })
   }
   const storePath = (await browser.storage.sync.get('storePath')).storePath
   if (storePath) {
@@ -63,14 +71,12 @@ function updateAuthUI(authMethod) {
   const webLoginButton = document.getElementById('webLoginButton')
 
   if (authMethod === 'web') {
-    // Hide username/password fields for web login
     usernameLabel.style.display = 'none'
     passwordLabel.style.display = 'none'
     authButton.style.display = 'none'
     tokenGrabber.style.display = 'none'
     webLoginButton.style.display = 'inline-block'
   } else {
-    // Show username/password fields for ldap/userpass
     usernameLabel.style.display = 'block'
     passwordLabel.style.display = 'block'
     authButton.style.display = 'inline-block'
@@ -83,18 +89,13 @@ document.addEventListener('DOMContentLoaded', function () {
   const authButtons = document.querySelectorAll('.auth-btn')
   const authInput = document.getElementById('authMount')
 
-  // Встановити перший варіант активним за замовчуванням
   authButtons[0].classList.add('active')
 
   authButtons.forEach((btn) => {
     btn.addEventListener('click', function () {
-      // Зняти активність з усіх кнопок
       authButtons.forEach((b) => b.classList.remove('active'))
-      // Додати активність натиснутій
       this.classList.add('active')
-      // Зберегти значення у приховане поле
       authInput.value = this.dataset.value
-      // Update UI based on auth method
       updateAuthUI(this.dataset.value)
     })
   })
@@ -119,7 +120,6 @@ async function querySecrets(
 
   let allSecrets = []
 
-  // Спочатку пробуємо отримати всі шляхи
   const fetchList = await fetch(
     `${vaultServerAddress}/v1/${storeComponents.root}/metadata/${storeComponents.subPath}`,
     {
@@ -134,73 +134,94 @@ async function querySecrets(
   if (fetchList.ok) {
     allSecrets = (await fetchList.json()).data.keys
   } else {
-    // Немає доступу до кореня — беремо збережені
     allSecrets = (await browser.storage.sync.get('secrets')).secrets || []
   }
 
-  // ЗАВЖДИ перевіряємо доступ до кожного шляху окремо
-  const activeSecrets = (await browser.storage.sync.get('secrets')).secrets || []
-  const secretList = document.getElementById('secretList')
-  secretList.innerHTML = ''
-
+  const availableSecrets = []
   for (const secret of allSecrets) {
+    const check = await fetch(
+      `${vaultServerAddress}/v1/${storeComponents.root}/metadata/${storeComponents.subPath}/${secret}`,
+      {
+        method: 'LIST',
+        headers: {
+          'X-Vault-Token': vaultToken,
+          'Content-Type': 'application/json',
+        },
+      }
+    )
+    if (check.ok) {
+      availableSecrets.push(secret)
+    }
+  }
+
+  let activeSecrets = (await browser.storage.sync.get('secrets')).secrets || []
+  activeSecrets = activeSecrets.filter((x) => availableSecrets.includes(x))
+  await browser.storage.sync.set({ secrets: activeSecrets })
+  await displaySecrets(availableSecrets, activeSecrets)
+}
+
+async function logout() {
+  document.getElementById('login').style.display = 'block'
+  document.getElementById('logout').style.display = 'none'
+  document.getElementById('secretList').innerHTML = ''
+
+  const vaultServerAddress = (await browser.storage.sync.get('vaultAddress'))
+    .vaultAddress
+  const vaultToken = (await browser.storage.local.get('vaultToken')).vaultToken
+  if (vaultToken) {
+    try {
+      await fetch(`${vaultServerAddress}/v1/auth/token/revoke-self`, {
+        method: 'POST',
+        'X-Vault-Token': vaultToken,
+        'Content-Type': 'application/json',
+      })
+    } catch (err) {
+      notify.clear().error(err.message)
+    }
+  }
+
+  notify.clear().success('logged out', { time: 1000, removeOption: false })
+  await browser.storage.local.set({ vaultToken: null })
+}
+
+async function displaySecrets(secrets, activeSecrets) {
+  const list = document.getElementById('secretList')
+
+  for (const secret of secrets) {
     const item = document.createElement('li')
     item.classList.add('list__item')
 
+    const label = document.createElement('label')
+    label.classList.add('list__item-button-options')
+    item.appendChild(label)
+
+    const primaryContent = document.createElement('span')
+    primaryContent.classList.add('list__item-text-title')
+    label.appendChild(primaryContent)
+    primaryContent.innerText = secret
+
+    const secondaryContent = document.createElement('span')
+    secondaryContent.classList.add('list__item-text-body')
+    secondaryContent.innerText = 'Active '
+    label.appendChild(secondaryContent)
+
     const checkbox = document.createElement('input')
     checkbox.type = 'checkbox'
+    checkbox.value = 1
     checkbox.name = secret
-    checkbox.id = `secret-${secret}`
-    checkbox.classList.add('checkbox')
+    checkbox.checked = activeSecrets.indexOf(secret) > -1
+    checkbox.addEventListener('change', (event) =>
+      secretChanged({ event, checkbox, item })
+    )
+    secondaryContent.appendChild(checkbox)
 
-    const label = document.createElement('label')
-    label.htmlFor = `secret-${secret}`
-    label.textContent = secret
-    label.classList.add('label', 'label--checkbox')
-
-    // Перевіряємо доступ
-    try {
-      const testAccess = await fetch(
-        `${vaultServerAddress}/v1/${storeComponents.root}/metadata/${storeComponents.subPath}/${secret}`,
-        {
-          method: 'LIST',
-          headers: {
-            'X-Vault-Token': vaultToken,
-            'Content-Type': 'application/json',
-          },
-        }
-      )
-
-      if (testAccess.ok) {
-        // Є доступ
-        if (activeSecrets.includes(secret)) {
-          checkbox.checked = true
-        }
-        checkbox.addEventListener('change', secretChanged, false)
-      } else {
-        // Немає доступу
-        checkbox.disabled = true
-        item.classList.add('disabled')
-        label.textContent += ' (no access)'
-      }
-    } catch (err) {
-      checkbox.disabled = true
-      item.classList.add('disabled')
-      label.textContent += ' (error)'
-    }
-
-    item.appendChild(checkbox)
-    item.appendChild(label)
-    secretList.appendChild(item)
+    list.appendChild(item)
   }
 }
 
-async function secretChanged(event) {
-  const checkbox = event.target
-  const item = checkbox.parentElement
-  let activeSecrets = (await browser.storage.sync.get('secrets')).secrets || []
-
-  if (!Array.isArray(activeSecrets)) {
+async function secretChanged({ checkbox, item }) {
+  let activeSecrets = (await browser.storage.sync.get('secrets')).secrets
+  if (!activeSecrets) {
     activeSecrets = []
   }
 
@@ -249,7 +270,6 @@ async function secretChanged(event) {
   }
 }
 
-// invoked after user clicks "login to vault" button, if all fields filled in, and URL passed regexp check.
 async function authToVault(
   vaultServer,
   username,
@@ -257,97 +277,77 @@ async function authToVault(
   authMethod,
   storePath
 ) {
-  const authUrl = `${vaultServer}/v1/auth/${authMethod}/login/${username}`
-  const authFetch = await fetch(authUrl, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ password }),
-  })
-
-  if (!authFetch.ok) {
-    throw new Error(
-      `Login failed: ${authFetch.status} ${authFetch.statusText}`
-    )
+  const apiResponse = await fetch(
+    `${vaultServer}/v1/auth/${authMethod}/login/${username}`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ password: password }),
+    }
+  )
+  if (!apiResponse.ok) {
+    notify.error(`
+      There was an error while calling<br>
+      ${vaultServer}/v1/auth/${authMethod}/login/${username}<br>
+      Please check if your username, password and authentication method are correct.
+    `)
+    return
   }
+  const authInfo = (await apiResponse.json()).auth
+  const token = authInfo.client_token
+  await browser.storage.local.set({ vaultToken: token })
+  await querySecrets(vaultServer, token, authInfo.policies, storePath)
 
-  const authResponse = await authFetch.json()
-  const vaultToken = authResponse.auth.client_token
-  const policies = authResponse.auth.policies
+  browser.runtime.sendMessage({ type: 'auto_renew_token' })
 
-  await browser.storage.local.set({ vaultToken })
-  await browser.storage.sync.set({
-    vaultAddress: vaultServer,
-    username,
-    authMethod,
-    storePath,
-  })
-
-  // Try to extend token TTL to 24h
-  try {
+  if (authInfo.lease_duration < 86400) {
     await fetch(`${vaultServer}/v1/auth/token/renew-self`, {
       method: 'POST',
       headers: {
-        'X-Vault-Token': vaultToken,
         'Content-Type': 'application/json',
+        'X-Vault-Token': token,
       },
       body: JSON.stringify({ increment: '24h' }),
     })
-  } catch (err) {
-    console.warn('Failed to extend token TTL:', err)
   }
-
-  await querySecrets(vaultServer, vaultToken, policies, storePath)
 }
 
 async function authButtonClick() {
-  const vaultServer = document.getElementById('serverBox').value
-  const username = document.getElementById('loginBox').value
-  const password = document.getElementById('passBox').value
-  const authMethod = document.getElementById('authMount').value
-  const storePath = document.getElementById('storeBox').value
+  const vaultServer = document.getElementById('serverBox')
+  const login = document.getElementById('loginBox')
+  const authMount = document.getElementById('authMount')
+  const pass = document.getElementById('passBox')
+  const storePath = document.getElementById('storeBox')
 
-  if (!vaultServer || !username || !password) {
-    notify.error('Please fill in all fields')
-    return
-  }
-
-  if (!/^https?:\/\/.+/.test(vaultServer)) {
-    notify.error('Vault server URL must start with http:// or https://')
-    return
-  }
-
-  try {
-    await authToVault(vaultServer, username, password, authMethod, storePath)
-  } catch (err) {
-    notify.error(err.message)
-  }
-}
-
-async function logout() {
-  const vaultToken = (await browser.storage.local.get('vaultToken')).vaultToken
-  const vaultAddress = (await browser.storage.sync.get('vaultAddress'))
-    .vaultAddress
-
-  if (vaultToken && vaultAddress) {
-    try {
-      await fetch(`${vaultAddress}/v1/auth/token/revoke-self`, {
-        method: 'POST',
-        headers: {
-          'X-Vault-Token': vaultToken,
-        },
-      })
-    } catch (err) {
-      console.warn('Failed to revoke token:', err)
+  if (
+    vaultServer.value.length > 0 &&
+    login.value.length > 0 &&
+    pass.value.length > 0
+  ) {
+    if (storePath.value.length > 0 && storePath.value[0] === '/') {
+      storePath.value = storePath.value.substring(1)
     }
-  }
 
-  await browser.storage.local.remove('vaultToken')
-  document.getElementById('login').style.display = 'block'
-  document.getElementById('logout').style.display = 'none'
-  document.getElementById('secretList').innerHTML = ''
-  notify.clear().info('Logged out successfully')
+    await browser.storage.sync.set({ vaultAddress: vaultServer.value })
+    await browser.storage.sync.set({ username: login.value })
+    await browser.storage.sync.set({ authMethod: authMount.value })
+    await browser.storage.sync.set({ storePath: storePath.value })
+    try {
+      await authToVault(
+        vaultServer.value,
+        login.value,
+        pass.value,
+        authMount.value,
+        storePath.value
+      )
+    } catch (err) {
+      notify.clear().error(err.message)
+    }
+  } else {
+    notify.error('Bad input, must fill in all 3 fields.')
+  }
 }
 
 async function tokenGrabberClick() {
@@ -355,17 +355,15 @@ async function tokenGrabberClick() {
   for (let tabIndex = 0; tabIndex < tabs.length; tabIndex++) {
     const tab = tabs[tabIndex]
     if (tab.url) {
-      browser.tabs.sendMessage(tab.id, {
-        message: 'fetch_token',
-      })
+      browser.tabs.sendMessage(tab.id, { message: 'fetch_token' })
       break
     }
   }
 }
 
 async function webLoginClick() {
-  const vaultServer = document.getElementById('serverBox').value
-  const storePath = document.getElementById('storeBox').value
+  const vaultServer = document.getElementById('serverBox').value.trim()
+  const storePath = document.getElementById('storeBox').value.trim()
 
   if (!vaultServer) {
     notify.error('Please enter Vault server URL')
@@ -377,77 +375,86 @@ async function webLoginClick() {
     return
   }
 
-  // Save vault address and store path
   await browser.storage.sync.set({
     vaultAddress: vaultServer,
     storePath,
     authMethod: 'web',
   })
 
-  // Open Vault UI in new tab
+  // Відкриваємо Vault UI в новій вкладці
   const vaultTab = await browser.tabs.create({
     url: `${vaultServer}/ui/vault/auth`,
     active: true,
   })
 
-  notify.info('Please log in to Vault in the new tab. After login, click "Get Token from Vault" button or close the Vault tab to auto-grab the token.')
+  notify.info(
+    'Please log in to Vault in the new tab. The extension will automatically grab the token after login.',
+    { removeOption: false }
+  )
 
   let hasCheckedOnce = false
-  let lastUrl = vaultTab.url
+  let lastUrl = null
 
-  // Set up a listener to check when user completes login
   const checkInterval = setInterval(async () => {
     try {
       const tab = await browser.tabs.get(vaultTab.id)
-      
-      console.log('[WebLogin] Checking tab URL:', tab.url)
-      console.log('[WebLogin] Last URL:', lastUrl)
-      console.log('[WebLogin] Has checked once:', hasCheckedOnce)
-      
-      // Skip first check to avoid immediate trigger if already logged in
-      if (!hasCheckedOnce) {
-        hasCheckedOnce = true
-        lastUrl = tab.url
-        console.log('[WebLogin] First check skipped, waiting for URL change')
+
+      // tab.url може бути undefined якщо немає дозволу tabs
+      if (!tab || !tab.url) {
+        console.log('[WebLogin] tab URL not available yet')
         return
       }
 
-      // Check if URL changed and user is no longer on auth page
+      console.log('[WebLogin] Checking tab URL:', tab.url)
+
+      // Пропускаємо перший чек
+      if (!hasCheckedOnce) {
+        hasCheckedOnce = true
+        lastUrl = tab.url
+        return
+      }
+
       const urlChanged = tab.url !== lastUrl
-      const isVaultUrl = tab.url && tab.url.includes(vaultServer)
+      const isVaultUrl = tab.url.includes(
+        vaultServer.replace(/^https?:\/\//, '')
+      )
       const notAuthPage = !tab.url.includes('/auth')
-      
-      console.log('[WebLogin] URL changed:', urlChanged)
-      console.log('[WebLogin] Is Vault URL:', isVaultUrl)
-      console.log('[WebLogin] Not auth page:', notAuthPage)
-      
+
       if (urlChanged && isVaultUrl && notAuthPage) {
-        console.log('[WebLogin] Conditions met! Grabbing token...')
+        console.log('[WebLogin] Login detected! Grabbing token...')
         clearInterval(checkInterval)
-        // Wait a bit for token to be stored in localStorage
+
+        // Чекаємо щоб Vault встиг записати токен в localStorage
         setTimeout(async () => {
           try {
             await browser.tabs.sendMessage(vaultTab.id, {
               message: 'fetch_token',
             })
-            notify.success('Token grabbed successfully!')
           } catch (err) {
             console.error('[WebLogin] Failed to grab token:', err)
-            notify.warning('Please click "Get Token from Vault" button to complete login.')
+            notify
+              .clear()
+              .error(
+                'Could not grab token automatically. Please use "Get Token from Vault" button while on the Vault tab.'
+              )
           }
         }, 1500)
       }
-      
+
       lastUrl = tab.url
     } catch (err) {
-      // Tab was closed
-      console.log('[WebLogin] Tab closed or error:', err)
+      // Вкладка закрита
+      console.log('[WebLogin] Tab closed:', err.message)
       clearInterval(checkInterval)
-      notify.info('Vault tab closed. If you completed login, the token should be available.')
+      notify
+        .clear()
+        .info(
+          'Vault tab closed. If you completed login, click "Get Token from Vault" while on the Vault page.'
+        )
     }
   }, 1000)
 
-  // Stop checking after 5 minutes
+  // Зупиняємо моніторинг через 5 хвилин
   setTimeout(() => {
     clearInterval(checkInterval)
   }, 300000)
