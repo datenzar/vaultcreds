@@ -471,10 +471,7 @@ async function saveCredentials(message, sender) {
 }
 
 async function handleFetchedToken(message) {
-  if (!message.token) {
-    console.log('[Vault] token missing')
-    return
-  }
+  if (!message.token) return
 
   await chrome.storage.local.set({
     vaultToken: message.token,
@@ -486,13 +483,19 @@ async function handleFetchedToken(message) {
     })
   }
 
-  console.log('[Vault] token saved')
+  await chrome.action.setBadgeBackgroundColor({
+    color: '#16a34a',
+  })
 
-  chrome.action.setBadgeText({ text: 'OK' })
+  await chrome.action.setBadgeText({
+    text: '✔',
+  })
 
-  setTimeout(() => {
-    chrome.action.setBadgeText({ text: '' })
-  }, 3000)
+  setTimeout(async () => {
+    await chrome.action.setBadgeText({
+      text: '',
+    })
+  }, 5000)
 
   refreshTokenTimer()
 }
