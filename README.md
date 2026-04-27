@@ -9,7 +9,7 @@ A Browser extension to leverage HashiCorp Vault as Credential Storage for teams.
 
 ## Current features
 
-1. Connect to Vault and get Token via username/password or Token Grabber
+1. Connect to Vault via multiple authentication methods: LDAP, Userpass, Web Login, or Token Grabber
 2. Automatic badge on extension icon when credentials exist for current page
 3. Search and select credentials from popup
 4. Fill credentials into login forms with one click
@@ -27,6 +27,34 @@ A Browser extension to leverage HashiCorp Vault as Credential Storage for teams.
 16. Import credentials from CSV — upload a CSV file to bulk import credentials into Vault
 17. Settings page — configure popup timeout, autofill delay, clipboard clear delay, save banner behavior and more
 
+
+## Authentication Methods
+
+VaultCreds supports multiple ways to authenticate with Vault:
+
+### 1. LDAP / Userpass
+Traditional username/password authentication using Vault's LDAP or Userpass auth methods. Enter your credentials directly in the extension.
+
+### 2. Web Login
+**New!** Authenticate using any Vault auth method through the Vault web UI:
+1. Select "Web Login" as your auth method
+2. Enter your Vault server URL
+3. Click "Login via Web"
+4. The extension opens Vault UI in a new tab
+5. Log in using any available method (OIDC, GitHub, SAML, etc.)
+6. The extension automatically grabs your token after successful login
+
+This method supports **all Vault authentication backends** including:
+- OIDC / OAuth2
+- GitHub
+- SAML
+- Okta
+- JWT
+- Kubernetes
+- And any other auth method configured in your Vault
+
+### 3. Token Grabber
+Manually grab an existing token from an open Vault tab. Useful if you're already logged into Vault in your browser.
 
 ### Token grabber
 
@@ -67,9 +95,9 @@ admin/gitlab.com,admin@company.com,secretpass456,gitlab.com
    - `url` is a RegEx used to match the website URL that the credentials are for
      - Be aware that `*`, `?`, `.`, `\\`, `^`, `$` have special meaning in regular expressions. Use a tool like [regex101.com](https://regex101.com) if in doubt.
 
-      Examples:\
-      `/secret/vaultCreds/marketing/github.com` — credentials for any URL containing `github.com`\
-      `/secret/vaultCreds/accounting/api.*.github.com(.au){0,1}` — credentials for URLs matching `api.*github.com` or `github.com.au`
+Examples:
+`/secret/vaultCreds/marketing/github.com` — credentials for any URL containing `github.com`
+`/secret/vaultCreds/accounting/api.*.github.com(.au){0,1}` — credentials for URLs matching `api.*github.com` or `github.com.au`
 
 3. Each secret should have at least one `username` key and one `password` key.
 
