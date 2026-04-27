@@ -39,6 +39,7 @@
           <div class="auth-methods" id="authMethods">
             <button type="button" class="auth-btn" data-value="ldap">LDAP</button>
             <button type="button" class="auth-btn" data-value="userpass">Userpass</button>
+            <button type="button" class="auth-btn" data-value="web">Web Login</button>
           </div>
           <input type="hidden" name="authMount" id="authMount" value="ldap" />
         </label>
@@ -48,12 +49,12 @@
           <input type="text" class="input" name="server" id="serverBox" />
         </label>
 
-        <label class="label">
+        <label class="label" id="usernameLabel">
           Username:
           <input type="text" class="input" name="login" id="loginBox" />
         </label>
 
-        <label class="label">
+        <label class="label" id="passwordLabel">
           Password:
           <input type="password" class="input" name="pass" id="passBox" />
         </label>
@@ -65,6 +66,7 @@
 
         <input type="submit" class="button button--primary" value="Login to Vault" id="authButton" />
         <input type="submit" class="button button--primary" value="Get Token from Vault" id="tokenGrabber" />
+        <input type="submit" class="button button--primary" value="Login via Web" id="webLoginButton" style="display: none;" />
       </div>
 
       <div>
