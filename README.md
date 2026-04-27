@@ -184,8 +184,15 @@ docker exec -it --env 'VAULT_ADDR=http://127.0.0.1:8200' dev-vault sh -c 'vault 
 
 To stop and delete the dev Vault instance:
 
+**For Docker:**
 ```bash
-docker pod rm -f vaultcreds-dev
+docker stop dev-vault dev-ldap
+docker rm dev-vault dev-ldap
+```
+
+**For Podman:**
+```bash
+podman pod rm -f vaultcreds-dev
 ```
 
 Afterwards it can be recreated with the [start_dev_environment.sh](start_dev_environment.sh) script.
