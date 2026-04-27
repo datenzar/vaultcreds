@@ -390,14 +390,25 @@ async function webLoginClick() {
     active: true,
   })
 
-  notify.info('Please log in to Vault in the new tab. The extension will automatically grab your token after successful login.')
+  notify.info('Please log in to Vault in the new tab. After login, click "Get Token from Vault" button or close the Vault tab to auto-grab the token.')
+
+  let hasCheckedOnce = false
+  let lastUrl = vaultTab.url
 
   // Set up a listener to check when user completes login
   const checkInterval = setInterval(async () => {
     try {
       const tab = await browser.tabs.get(vaultTab.id)
-      // Check if user is on a Vault page (not auth page anymore)
-      if (tab.url && tab.url.includes(vaultServer) && !tab.url.includes('/auth')) {
+      
+      // Skip first check to avoid immediate trigger if already logged in
+      if (!hasCheckedOnce) {
+        hasCheckedOnce = true
+        lastUrl = tab.url
+        return
+      }
+
+      // Check if URL changed and user is no longer on auth page
+      if (tab.url && tab.url !== lastUrl && tab.url.includes(vaultServer) && !tab.url.includes('/auth')) {
         clearInterval(checkInterval)
         // Wait a bit for token to be stored in localStorage
         setTimeout(async () => {
@@ -405,14 +416,19 @@ async function webLoginClick() {
             await browser.tabs.sendMessage(vaultTab.id, {
               message: 'fetch_token',
             })
+            notify.success('Token grabbed successfully!')
           } catch (err) {
-            notify.error('Failed to grab token. Please use "Get Token from Vault" button manually.')
+            console.error('Failed to grab token:', err)
+            notify.warning('Please click "Get Token from Vault" button to complete login.')
           }
-        }, 1000)
+        }, 1500)
       }
+      
+      lastUrl = tab.url
     } catch (err) {
-      // Tab was closed
+      // Tab was closed - try to grab token one last time
       clearInterval(checkInterval)
+      notify.info('Vault tab closed. If you completed login, the token should be available.')
     }
   }, 1000)
 
