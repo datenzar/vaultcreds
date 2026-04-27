@@ -400,15 +400,29 @@ async function webLoginClick() {
     try {
       const tab = await browser.tabs.get(vaultTab.id)
       
+      console.log('[WebLogin] Checking tab URL:', tab.url)
+      console.log('[WebLogin] Last URL:', lastUrl)
+      console.log('[WebLogin] Has checked once:', hasCheckedOnce)
+      
       // Skip first check to avoid immediate trigger if already logged in
       if (!hasCheckedOnce) {
         hasCheckedOnce = true
         lastUrl = tab.url
+        console.log('[WebLogin] First check skipped, waiting for URL change')
         return
       }
 
       // Check if URL changed and user is no longer on auth page
-      if (tab.url && tab.url !== lastUrl && tab.url.includes(vaultServer) && !tab.url.includes('/auth')) {
+      const urlChanged = tab.url !== lastUrl
+      const isVaultUrl = tab.url && tab.url.includes(vaultServer)
+      const notAuthPage = !tab.url.includes('/auth')
+      
+      console.log('[WebLogin] URL changed:', urlChanged)
+      console.log('[WebLogin] Is Vault URL:', isVaultUrl)
+      console.log('[WebLogin] Not auth page:', notAuthPage)
+      
+      if (urlChanged && isVaultUrl && notAuthPage) {
+        console.log('[WebLogin] Conditions met! Grabbing token...')
         clearInterval(checkInterval)
         // Wait a bit for token to be stored in localStorage
         setTimeout(async () => {
@@ -418,7 +432,7 @@ async function webLoginClick() {
             })
             notify.success('Token grabbed successfully!')
           } catch (err) {
-            console.error('Failed to grab token:', err)
+            console.error('[WebLogin] Failed to grab token:', err)
             notify.warning('Please click "Get Token from Vault" button to complete login.')
           }
         }, 1500)
@@ -426,7 +440,8 @@ async function webLoginClick() {
       
       lastUrl = tab.url
     } catch (err) {
-      // Tab was closed - try to grab token one last time
+      // Tab was closed
+      console.log('[WebLogin] Tab closed or error:', err)
       clearInterval(checkInterval)
       notify.info('Vault tab closed. If you completed login, the token should be available.')
     }
