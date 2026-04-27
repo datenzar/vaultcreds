@@ -370,94 +370,19 @@ async function webLoginClick() {
     return
   }
 
-  if (!/^https?:\/\/.+/.test(vaultServer)) {
-    notify.error('Vault server URL must start with http:// or https://')
-    return
-  }
-
   await browser.storage.sync.set({
-    vaultAddress: vaultServer,
     storePath,
     authMethod: 'web',
   })
 
-  // Відкриваємо Vault UI в новій вкладці
-  const vaultTab = await browser.tabs.create({
-    url: `${vaultServer}/ui/vault/auth`,
-    active: true,
+  await browser.runtime.sendMessage({
+    type: 'start_web_login',
+    vaultServer,
   })
 
-  notify.info(
-    'Please log in to Vault in the new tab. The extension will automatically grab the token after login.',
-    { removeOption: false }
-  )
-
-  let hasCheckedOnce = false
-  let lastUrl = null
-
-  const checkInterval = setInterval(async () => {
-    try {
-      const tab = await browser.tabs.get(vaultTab.id)
-
-      // tab.url може бути undefined якщо немає дозволу tabs
-      if (!tab || !tab.url) {
-        console.log('[WebLogin] tab URL not available yet')
-        return
-      }
-
-      console.log('[WebLogin] Checking tab URL:', tab.url)
-
-      // Пропускаємо перший чек
-      if (!hasCheckedOnce) {
-        hasCheckedOnce = true
-        lastUrl = tab.url
-        return
-      }
-
-      const urlChanged = tab.url !== lastUrl
-      const isVaultUrl = tab.url.includes(
-        vaultServer.replace(/^https?:\/\//, '')
-      )
-      const notAuthPage = !tab.url.includes('/auth')
-
-      if (urlChanged && isVaultUrl && notAuthPage) {
-        console.log('[WebLogin] Login detected! Grabbing token...')
-        clearInterval(checkInterval)
-
-        // Чекаємо щоб Vault встиг записати токен в localStorage
-        setTimeout(async () => {
-          try {
-            await browser.tabs.sendMessage(vaultTab.id, {
-              message: 'fetch_token',
-            })
-          } catch (err) {
-            console.error('[WebLogin] Failed to grab token:', err)
-            notify
-              .clear()
-              .error(
-                'Could not grab token automatically. Please use "Get Token from Vault" button while on the Vault tab.'
-              )
-          }
-        }, 1500)
-      }
-
-      lastUrl = tab.url
-    } catch (err) {
-      // Вкладка закрита
-      console.log('[WebLogin] Tab closed:', err.message)
-      clearInterval(checkInterval)
-      notify
-        .clear()
-        .info(
-          'Vault tab closed. If you completed login, click "Get Token from Vault" while on the Vault page.'
-        )
-    }
-  }, 1000)
-
-  // Зупиняємо моніторинг через 5 хвилин
-  setTimeout(() => {
-    clearInterval(checkInterval)
-  }, 300000)
+  notify.info('Vault login page opened. Complete login in new tab.', {
+    removeOption: false,
+  })
 }
 
 document.addEventListener('DOMContentLoaded', mainLoaded, false)
@@ -465,7 +390,6 @@ document.addEventListener('DOMContentLoaded', mainLoaded, false)
 browser.runtime.onMessage.addListener(async function (message) {
   switch (message.type) {
     case 'fetch_token': {
-      const vaultServer = document.getElementById('serverBox')
       const Path = document.getElementById('storeBox')
 
       try {

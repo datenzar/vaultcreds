@@ -284,6 +284,16 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
     autoFillSecrets(message, sender).catch(console.error)
   }
 
+  if (message.type === 'start_web_login') {
+    startWebLogin(message).catch(console.error)
+    return true
+  }
+
+  if (message.type === 'fetch_token') {
+    handleFetchedToken(message).catch(console.error)
+    return true
+  }
+
   if (message.type === 'auto_renew_token') {
     refreshTokenTimer()
   }
@@ -458,4 +468,77 @@ async function saveCredentials(message, sender) {
   }
 
   return true
+}
+
+async function handleFetchedToken(message) {
+  if (!message.token) {
+    console.log('[Vault] token missing')
+    return
+  }
+
+  await chrome.storage.local.set({
+    vaultToken: message.token,
+  })
+
+  if (message.address) {
+    await chrome.storage.sync.set({
+      vaultAddress: message.address,
+    })
+  }
+
+  console.log('[Vault] token saved')
+
+  chrome.action.setBadgeText({ text: 'OK' })
+
+  setTimeout(() => {
+    chrome.action.setBadgeText({ text: '' })
+  }, 3000)
+
+  refreshTokenTimer()
+}
+
+async function startWebLogin(message) {
+  const vaultServer = message.vaultServer
+
+  await chrome.storage.sync.set({
+    vaultAddress: vaultServer,
+    authMethod: 'web',
+  })
+
+  const tab = await chrome.tabs.create({
+    url: `${vaultServer}/ui/vault/auth`,
+    active: true,
+  })
+
+  const listener = async (tabId, changeInfo, tabInfo) => {
+    if (tabId !== tab.id) return
+    if (changeInfo.status !== 'complete') return
+    if (!tabInfo.url) return
+
+    const isVault = tabInfo.url.includes(
+      vaultServer.replace(/^https?:\/\//, '')
+    )
+
+    const loggedIn = !tabInfo.url.includes('/auth')
+
+    if (isVault && loggedIn) {
+      chrome.tabs.onUpdated.removeListener(listener)
+
+      setTimeout(async () => {
+        try {
+          await chrome.tabs.sendMessage(tab.id, {
+            message: 'fetch_token',
+          })
+        } catch (e) {
+          console.log('[Vault] token fetch failed', e)
+        }
+      }, 1500)
+    }
+  }
+
+  chrome.tabs.onUpdated.addListener(listener)
+
+  setTimeout(() => {
+    chrome.tabs.onUpdated.removeListener(listener)
+  }, 300000)
 }
