@@ -40,6 +40,9 @@
   --gradient-blue: linear-gradient(90deg, var(--blue), var(--blue-alt));
   --toggle-bg: #bac1cc;
   --toggle-knob: #ffffff;
+
+  /* About */
+  --gold-hover: #d4af37;
 }
 
 /* ============================================
@@ -920,4 +923,30 @@ body.dark-theme input[type='search']:focus {
 
 .chevron {
   color: var(--text-secondary);
+}
+
+.about-list-item:hover {
+  background: rgba(212, 175, 55, 0.08);
+  color: var(--gold-hover);
+  border-color: rgba(212, 175, 55, 0.35);
+}
+
+.about-list-item:hover .about-list-item-left {
+  color: var(--gold-hover);
+}
+
+.about-list-item:hover svg {
+  color: var(--gold-hover);
+}
+
+.about-list-item:hover .chevron {
+  color: var(--gold-hover);
+  transform: translateX(2px);
+}
+
+.about-list-item,
+.about-list-item svg,
+.about-list-item .chevron,
+.about-list-item .about-list-item-left {
+  transition: all 160ms ease;
 }
