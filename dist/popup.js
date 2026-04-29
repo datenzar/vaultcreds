@@ -323,12 +323,17 @@ async function fillCredentialsInBrowser(username, password) {
   }
 }
 
-async function resetTimer() {
-  clearTimeout(inactivityTimer)
+async function initTimerSettings() {
   const settings = await getSettings()
+  popupTimeoutMs = settings.popupTimeout
+}
+
+function resetTimer() {
+  clearTimeout(inactivityTimer)
+
   inactivityTimer = setTimeout(() => {
     window.close()
-  }, settings.popupTimeout)
+  }, popupTimeoutMs)
 }
 
 async function copyStringToClipboard(string) {
@@ -544,7 +549,9 @@ document.addEventListener('DOMContentLoaded', () => {
           password,
           subPath
         )
-        notify.success(`Saved to ${subPath}! Index: ${result.index}`, { time: 3000 });
+        notify.success(`Saved to ${subPath}! Index: ${result.index}`, {
+          time: 3000,
+        })
         document.getElementById('new-title').value = ''
         document.getElementById('new-username').value = ''
         document.getElementById('new-password').value = ''
@@ -576,5 +583,7 @@ document.addEventListener('DOMContentLoaded', mainLoaded, false)
 document.addEventListener('mousemove', resetTimer)
 document.addEventListener('keydown', resetTimer)
 document.addEventListener('click', resetTimer)
-
-resetTimer()
+document.addEventListener('DOMContentLoaded', async () => {
+  await initTimerSettings()
+  resetTimer()
+})

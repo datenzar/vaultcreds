@@ -285,10 +285,7 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   }
 
   if (message.type === 'start_web_login') {
-    console.log('[WebLogin] Received start_web_login message:', message)
-    startWebLogin(message).catch((err) => {
-      console.error('[WebLogin] Error in startWebLogin:', err)
-    })
+    startWebLogin(message).catch(console.error)
     return true
   }
 
@@ -497,34 +494,31 @@ async function handleFetchedToken(message) {
   setTimeout(async () => {
     await chrome.action.setBadgeText({
       text: '',
+      color: '#1c98ed',
     })
+    await chrome.browserAction.setBadgeBackgroundColor({ color: '#1c98ed' })
   }, 5000)
 
   refreshTokenTimer()
 }
 
 async function startWebLogin(message) {
-  console.log('[WebLogin] startWebLogin called with:', message)
   const vaultServer = message.vaultServer
-
-  if (!vaultServer) {
-    console.error('[WebLogin] No vaultServer provided!')
-    return
-  }
-
-  console.log('[WebLogin] Opening tab for:', vaultServer)
 
   await chrome.storage.sync.set({
     vaultAddress: vaultServer,
     authMethod: 'web',
   })
 
+  if (!vaultServer) {
+    console.error('[WebLogin] No vaultServer provided!')
+    return
+  }
+
   const tab = await chrome.tabs.create({
     url: `${vaultServer}/ui/vault/auth`,
     active: true,
   })
-
-  console.log('[WebLogin] Tab created:', tab.id)
 
   const listener = async (tabId, changeInfo, tabInfo) => {
     if (tabId !== tab.id) return
