@@ -950,3 +950,7 @@ body.dark-theme input[type='search']:focus {
 .about-list-item .about-list-item-left {
   transition: all 160ms ease;
 }
+
+.about-list-item:hover svg path {
+  opacity: 1;
+}
