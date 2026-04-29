@@ -169,9 +169,9 @@ async function displaySecrets(secrets, activeSecrets) {
     item.appendChild(label)
 
     const primaryContent = document.createElement('span')
-    primaryContent.classList.add('list__item-text-title')
+    primaryContent.classList.add('list__item-text-title-options')
     label.appendChild(primaryContent)
-    primaryContent.innerText = secret
+    primaryContent.innerText = secret.slice(0, -1)
 
     const secondaryContent = document.createElement('span')
     secondaryContent.classList.add('list__item-text-body')

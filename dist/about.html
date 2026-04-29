@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>VaultCreds: About</title>
+    <script type="application/javascript" src="browser-polyfill.min.js"></script>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="header">
+      <div class="header__container">
+        <h1 class="h1 title">VaultCreds</h1>
+        <nav role="navigation" class="menu" aria-label="Main Menu">
+          <ul class="menu__links">
+            <li><a href="/popup.html" class="link link--alt">Keys</a></li>
+            <li><a href="/options.html" class="link link--alt">Options</a></li>
+            <li><a href="/settings.html" class="link link--alt">Settings</a></li>
+            <li><a href="/about.html" class="link link--alt link--current">About</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main class="main">
+      <div class="about-wrap">
+
+        <!-- Hero -->
+        <div class="about-hero">
+          <div class="about-logo">
+            <svg width="38" height="38" viewBox="0 0 48 48" fill="none">
+              <path d="M24 2L44 13v10Q44 38 24 46Q4 38 4 23V13Z" fill="rgba(255,255,255,0.15)"/>
+              <path d="M24 2L44 13v10Q44 38 24 46Q4 38 4 23V13Z" stroke="white" stroke-width="2" fill="none"/>
+              <rect x="16" y="22" width="16" height="12" rx="3" fill="white"/>
+              <path d="M19 22v-5a5 5 0 0110 0v5" stroke="white" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+              <circle cx="24" cy="29" r="2" fill="#1c96fc"/>
+            </svg>
+          </div>
+          <h2 class="about-title">VaultCreds</h2>
+          <p class="about-desc">HashiCorp Vault credential manager for teams</p>
+          <span class="about-badge">v<span id="version">...</span></span>
+        </div>
+
+        <!-- Stats -->
+        <!-- <div class="about-stats">
+          <div class="about-stat">
+            <div class="about-stat-value">3</div>
+            <div class="about-stat-label">Auth methods</div>
+          </div>
+          <div class="about-stat">
+            <div class="about-stat-value">KV v2</div>
+            <div class="about-stat-label">Vault engine</div>
+          </div>
+        </div> -->
+
+        <!-- Links -->
+        <div class="about-list">
+          <a href="https://git.afteroot.info/main/programming/javascript/vaultcreds" target="_blank" class="about-list-item">
+            <div class="about-list-item-left">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" fill="currentColor" opacity="0.6"/>
+              </svg>
+              Source Code
+            </div>
+            <svg class="chevron" width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </a>
+          <a href="https://git.afteroot.info/main/programming/javascript/vaultcreds/-/blob/main/README.md" target="_blank" class="about-list-item">
+            <div class="about-list-item-left">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <path d="M2 2.5A1.5 1.5 0 013.5 1h8A1.5 1.5 0 0113 2.5v11a1.5 1.5 0 01-1.5 1.5h-8A1.5 1.5 0 012 13.5v-11zm3 1v1h6v-1H5zm0 3v1h6v-1H5zm0 3v1h4v-1H5z" fill="currentColor" opacity="0.6"/>
+              </svg>
+              Documentation
+            </div>
+            <svg class="chevron" width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </a>
+          <a href="https://git.afteroot.info/main/programming/javascript/vaultcreds/-/blob/main/CHANGELOG.md" target="_blank" class="about-list-item">
+            <div class="about-list-item-left">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <circle cx="8" cy="8" r="7" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+                <path d="M8 5v3.5l2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
+              </svg>
+              Changelog
+            </div>
+            <svg class="chevron" width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </a>
+          <a href="https://git.afteroot.info/main/programming/javascript/vaultcreds/-/issues" target="_blank" class="about-list-item">
+            <div class="about-list-item-left">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <circle cx="8" cy="8" r="7" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+                <path d="M8 5v4M8 11v1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
+              </svg>
+              Report Issue
+            </div>
+            <svg class="chevron" width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </a>
+          <a href="https://chrome.google.com/webstore/detail/vaultcreds/ffinancpjakjcadlpiohnjncgleefmpj" target="_blank" class="about-list-item">
+            <div class="about-list-item-left">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <path d="M8 1l1.9 3.85L14 5.57l-3 2.92.71 4.13L8 10.5l-3.71 2.12L5 8.49 2 5.57l4.1-.72L8 1z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" opacity="0.6"/>
+              </svg>
+              Rate on Chrome Web Store
+            </div>
+            <svg class="chevron" width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </a>
+        </div>
+
+        <!-- Meta -->
+        <div class="about-meta">
+          <div class="about-meta-row">
+            <span class="about-meta-label">License</span>
+            <span class="about-meta-value">MIT</span>
+          </div>
+          <div class="about-meta-row">
+            <span class="about-meta-label">Contributors</span>
+            <span class="about-meta-value">Open Source</span>
+          </div>
+        </div>
+
+        <p class="about-footer">&copy; 2026 VaultCreds Contributors</p>
+      </div>
+    </main>
+
+    <script src="theme.js"></script>
+    <script src="about.js"></script>
+  </body>
+</html>
