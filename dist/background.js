@@ -285,7 +285,10 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   }
 
   if (message.type === 'start_web_login') {
-    startWebLogin(message).catch(console.error)
+    console.log('[WebLogin] Received start_web_login message:', message)
+    startWebLogin(message).catch((err) => {
+      console.error('[WebLogin] Error in startWebLogin:', err)
+    })
     return true
   }
 
@@ -501,7 +504,15 @@ async function handleFetchedToken(message) {
 }
 
 async function startWebLogin(message) {
+  console.log('[WebLogin] startWebLogin called with:', message)
   const vaultServer = message.vaultServer
+
+  if (!vaultServer) {
+    console.error('[WebLogin] No vaultServer provided!')
+    return
+  }
+
+  console.log('[WebLogin] Opening tab for:', vaultServer)
 
   await chrome.storage.sync.set({
     vaultAddress: vaultServer,
@@ -512,6 +523,8 @@ async function startWebLogin(message) {
     url: `${vaultServer}/ui/vault/auth`,
     active: true,
   })
+
+  console.log('[WebLogin] Tab created:', tab.id)
 
   const listener = async (tabId, changeInfo, tabInfo) => {
     if (tabId !== tab.id) return
