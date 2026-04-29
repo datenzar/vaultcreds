@@ -25,9 +25,13 @@ autoLoginCheckbox.addEventListener('change', () => {
 })
 
 async function getSettings() {
-  const result = await browser.storage.sync.get(['popupTimeout'])
+  const result = await browser.storage.sync.get([
+    'popupTimeout',
+    'defaultSubpath',
+  ])
   return {
     popupTimeout: (result.popupTimeout ?? SETTING_DEFAULTS.popupTimeout) * 1000,
+    defaultSubpath: result.defaultSubpath ?? SETTING_DEFAULTS.defaultSubpath,
   }
 }
 
@@ -60,14 +64,15 @@ async function mainLoaded() {
   storePath = (await browser.storage.sync.get('storePath')).storePath
   secretList = (await browser.storage.sync.get('secrets')).secrets || []
 
-  populatePathSelect()
+  await populatePathSelect()
   await querySecrets(currentUrl, searchInput.value.length !== 0)
 }
 
-function populatePathSelect() {
+async function populatePathSelect() {
   const select = document.getElementById('save-path-select')
   if (!select) return
 
+  const settings = await getSettings()
   select.innerHTML = ''
 
   const cleanPaths = secretList
@@ -76,13 +81,16 @@ function populatePathSelect() {
   const uniquePaths = [...new Set(cleanPaths)]
 
   if (uniquePaths.length === 0) {
-    uniquePaths.push('main')
+    uniquePaths.push(settings.defaultSubpath)
   }
 
   uniquePaths.forEach((path) => {
     const option = document.createElement('option')
     option.value = path
     option.textContent = path
+    if (path === settings.defaultSubpath) {
+      option.selected = true
+    }
     select.appendChild(option)
   })
 }

@@ -45,12 +45,18 @@ async function loadSettings() {
   for (const key of SETTINGS_KEYS) {
     const value = result[key] !== undefined ? result[key] : DEFAULTS[key]
     const field = fields[key]
+
     if (!field) continue
 
     if (field.type === 'checkbox') {
       field.checked = value
     } else {
       field.value = value
+    }
+
+    if (result[key] === undefined) {
+      await browser.storage.sync.set({ [key]: DEFAULTS[key] })
+      //console.log(`⚙️ Initialized setting: ${key} = ${DEFAULTS[key]}`)
     }
   }
 }
