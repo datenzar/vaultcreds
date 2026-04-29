@@ -1,3 +1,13 @@
+## [1.5.1](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.5.0...v1.5.1) (2026-04-29)
+
+### :fire: General Fixes and Stability Improvements
+
+* update styles and get token from vault [skip ci] ([6e74f88](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/6e74f88d2e26ec49115998e2924c2af7b6d46f8c))
+
+### :gift: Performance Improvements
+
+* added about page ([ec44710](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/ec4471057205f94433b3f20b37f65b2c362b5c58))
+
 ## [1.5.0](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.4.3...v1.5.0) (2026-04-24)
 
 ### :sparkles: Features
