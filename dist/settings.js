@@ -243,7 +243,12 @@ async function importCSV(file) {
     const passwordIdx = header.indexOf('password')
     const urlIdx = header.indexOf('url')
 
-    if (pathIdx === -1 || usernameIdx === -1 || passwordIdx === -1 || urlIdx === -1) {
+    if (
+      pathIdx === -1 ||
+      usernameIdx === -1 ||
+      passwordIdx === -1 ||
+      urlIdx === -1
+    ) {
       throw new Error('CSV must have columns: path, username, password, url')
     }
 
@@ -290,12 +295,18 @@ async function importCSV(file) {
         const newData = { ...existingData }
 
         for (const cred of credentials) {
-          const hasBase = Object.prototype.hasOwnProperty.call(newData, 'username')
+          const hasBase = Object.prototype.hasOwnProperty.call(
+            newData,
+            'username'
+          )
           let newIndex = ''
           if (hasBase) {
             let counter = 1
             while (
-              Object.prototype.hasOwnProperty.call(newData, `username.${counter}`)
+              Object.prototype.hasOwnProperty.call(
+                newData,
+                `username.${counter}`
+              )
             ) {
               counter++
             }

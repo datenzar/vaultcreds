@@ -349,6 +349,32 @@ select.input {
   box-shadow: none;
 }
 
+.list__item-button-options {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  border-bottom: 1px solid var(--color-border);
+  padding: 10px 15px;
+  transition: box-shadow 250ms ease-in-out;
+  cursor: pointer;
+  box-sizing: border-box;
+  background: transparent;
+  color: var(--text-primary);
+}
+
+.list__item-button-options:focus,
+.list__item-button-options:active,
+.list__item-button-options:hover {
+  box-shadow: var(--shadow-list-hover);
+}
+
+.list__item.disabled .list__item-button-options:focus,
+.list__item.disabled .list__item-button-options:active,
+.list__item.disabled .list__item-button-options:hover {
+  box-shadow: none;
+}
+
 .list__item-text-title {
   text-transform: none;
   color: var(--text-primary);

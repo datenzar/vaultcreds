@@ -165,7 +165,7 @@ async function displaySecrets(secrets, activeSecrets) {
     item.classList.add('list__item')
 
     const label = document.createElement('label')
-    label.classList.add('list__item-button')
+    label.classList.add('list__item-button-options')
     item.appendChild(label)
 
     const primaryContent = document.createElement('span')
@@ -348,8 +348,19 @@ document.addEventListener('DOMContentLoaded', mainLoaded, false)
 browser.runtime.onMessage.addListener(async function (message) {
   switch (message.type) {
     case 'fetch_token': {
+      const vaultServer = document.getElementById('serverBox')
+      const Path = document.getElementById('storeBox')
+
+      try {
+        await browser.storage.sync.set({ storePath: Path.value })
+      } catch (err) {
+        await browser.storage.local.set({ storePath: Path.value })
+      }
+
       await browser.storage.local.set({ vaultToken: message.token })
+      await browser.storage.local.set({ vaultAddress: message.address })
       await browser.storage.sync.set({ vaultAddress: message.address })
+
       const storePath = (await browser.storage.sync.get('storePath')).storePath
       await querySecrets(
         message.address,
