@@ -373,6 +373,11 @@ async function webLoginClick() {
     return
   }
 
+  if (!/^https?:\/\/.+/.test(vaultServer)) {
+    notify.error('Vault server URL must start with http:// or https://')
+    return
+  }
+
   await browser.storage.sync.set({
     storePath,
     authMethod: 'web',
