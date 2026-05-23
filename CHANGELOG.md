@@ -1,3 +1,10 @@
+## [1.5.2](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.5.1...v1.5.2) (2026-05-23)
+
+### :rocket: Style
+
+* **about box:** add hover effect [skip ci] ([a74a4c8](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/a74a4c874e09402dc9b7607a6a32d3088481b4a5))
+* **about box:** update about page styles [skip ci] ([189454a](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/189454a99e8bd499ac89c9f835a66cb02ee37f37))
+
 ## [1.5.1](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.5.0...v1.5.1) (2026-04-29)
 
 ### :fire: General Fixes and Stability Improvements
