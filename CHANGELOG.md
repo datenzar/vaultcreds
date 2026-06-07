@@ -1,3 +1,9 @@
+## [1.5.3](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.5.2...v1.5.3) (2026-06-07)
+
+### :fire: General Fixes and Stability Improvements
+
+* removing trailing slashes ([921d556](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/921d5566d2ab78ad47ba30267931c09c2831db6e))
+
 ## [1.5.2](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.5.1...v1.5.2) (2026-05-23)
 
 ### :rocket: Style
