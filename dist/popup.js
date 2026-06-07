@@ -135,7 +135,7 @@ async function querySecrets(searchString, manualSearch) {
           const patternMatches =
             pattern.test(searchString) || element.includes(searchString)
           if (patternMatches) {
-            const urlPath = `${vaultServerAddress}/v1/${storeComponents.root}/data/${storeComponents.subPath}/${secret}${element}`
+            const urlPath = `${vaultServerAddress}/v1/${storeComponents.root}/data/${storeComponents.subPath}/${secret.replace(/\/+$/, '')}/${element}`
             const credentials = await getCredentials(urlPath)
             const credentialsSets = extractCredentialsSets(
               credentials.data.data
@@ -289,7 +289,7 @@ async function getCredentials(urlPath) {
     },
   })
   if (!result.ok) {
-    throw new Error(`getCredentials: ${await result.text}`)
+    throw new Error(`getCredentials: ${await result.text()}`)
   }
   return await result.json()
 }
