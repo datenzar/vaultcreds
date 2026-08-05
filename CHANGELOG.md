@@ -1,3 +1,10 @@
+## [1.5.4](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.5.3...v1.5.4) (2026-08-05)
+
+### :fire: General Fixes and Stability Improvements
+
+* improve saveCredentials error handling and reporting ([8d69d1c](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/8d69d1caecf68a06c8819761f0169944ea6066e8))
+* use chrome.tabs.sendMessage for credential save feedback ([c27db6d](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/c27db6d3643168f632397313e24ca76aa75e6729))
+
 ## [1.5.3](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.5.2...v1.5.3) (2026-06-07)
 
 ### :fire: General Fixes and Stability Improvements
