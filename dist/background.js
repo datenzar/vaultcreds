@@ -492,11 +492,8 @@ async function handleFetchedToken(message) {
   })
 
   setTimeout(async () => {
-    await chrome.action.setBadgeText({
-      text: '',
-      color: '#1c98ed',
-    })
-    await chrome.browserAction.setBadgeBackgroundColor({ color: '#1c98ed' })
+    await chrome.action.setBadgeText({ text: '' })
+    await chrome.action.setBadgeBackgroundColor({ color: '#1c98ed' })
   }, 5000)
 
   refreshTokenTimer()
@@ -505,15 +502,15 @@ async function handleFetchedToken(message) {
 async function startWebLogin(message) {
   const vaultServer = message.vaultServer
 
-  await chrome.storage.sync.set({
-    vaultAddress: vaultServer,
-    authMethod: 'web',
-  })
-
   if (!vaultServer) {
     console.error('[WebLogin] No vaultServer provided!')
     return
   }
+
+  await chrome.storage.sync.set({
+    vaultAddress: vaultServer,
+    authMethod: 'web',
+  })
 
   const tab = await chrome.tabs.create({
     url: `${vaultServer}/ui/vault/auth`,
