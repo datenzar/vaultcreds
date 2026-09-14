@@ -5,7 +5,7 @@
 function storePathComponents(storePath) {
   let path = 'secret/vaultCreds'
   if (storePath && storePath.length > 0) {
-    path = storePath
+    path = storePath.replace(/\/+$/, '')
   }
   const pathComponents = path.split('/')
   const storeRoot = pathComponents[0]

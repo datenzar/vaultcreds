@@ -59,8 +59,9 @@ async function mainLoaded() {
     )
   }
 
-  vaultServerAddress = (await browser.storage.sync.get('vaultAddress'))
-    .vaultAddress
+  vaultServerAddress = (
+    (await browser.storage.sync.get('vaultAddress')).vaultAddress || ''
+  ).replace(/\/+$/, '')
   storePath = (await browser.storage.sync.get('storePath')).storePath
   secretList = (await browser.storage.sync.get('secrets')).secrets || []
 
@@ -131,6 +132,7 @@ async function querySecrets(searchString, manualSearch) {
           return
         }
         for (const element of (await secretsInPath.json()).data.keys) {
+          if (element.endsWith('/')) continue
           const pattern = new RegExp(element)
           const patternMatches =
             pattern.test(searchString) || element.includes(searchString)
@@ -352,8 +354,9 @@ async function copyStringToClipboard(string) {
 
 async function saveSecretToVault(title, username, password, subPath = 'main') {
   const vaultToken = (await browser.storage.local.get('vaultToken')).vaultToken
-  const vaultAddress = (await browser.storage.sync.get('vaultAddress'))
-    .vaultAddress
+  const vaultAddress = (
+    (await browser.storage.sync.get('vaultAddress')).vaultAddress || ''
+  ).replace(/\/+$/, '')
   const storePath = (await browser.storage.sync.get('storePath')).storePath
 
   if (!vaultToken || !vaultAddress || !storePath) {
