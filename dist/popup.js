@@ -293,13 +293,9 @@ async function getCredentials(urlPath) {
   })
   if (!result.ok) {
     const errorText = await result.text()
-<<<<<<< HEAD
-    throw new Error(`getCredentials: HTTP ${result.status} ${result.statusText} | URL: ${urlPath} | ${errorText}`)
-=======
     throw new Error(
       `getCredentials: HTTP ${result.status} ${result.statusText} | URL: ${urlPath} | ${errorText}`
     )
->>>>>>> 35f55ab (feat: add theme support)
   }
   return await result.json()
 }
