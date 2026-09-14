@@ -1,3 +1,9 @@
+## [1.5.5](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.5.4...v1.5.5) (2026-09-14)
+
+### :fire: General Fixes and Stability Improvements
+
+* **about:** remove dead theme.js script reference ([087974f](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/087974f12e863c970cf3e4a8cf70175c53e29745))
+
 ## [1.5.4](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.5.3...v1.5.4) (2026-08-05)
 
 ### :fire: General Fixes and Stability Improvements
