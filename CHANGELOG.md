@@ -1,3 +1,43 @@
+## [1.6.0](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.5.5...v1.6.0) (2026-10-02)
+
+### :sparkles: Features
+
+* add tabs permission ([8a74b42](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/8a74b42ff4382648260b69adafb2b9775a33170b))
+* add theme support ([9eab972](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/9eab97283bf5a207d0b5a8b8da929c6ea17bdee7))
+* **auth:** add Web Login button to options page ([848a6b4](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/848a6b4b0b6e1ea79035b0c756d50e563ff4ce94))
+* **auth:** implement Web Login functionality ([5fefb58](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/5fefb5865e68ceccbe8204dafc1fb602d22ff59c))
+* **ui:** add About page with version and useful links ([95be7d7](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/95be7d740e32c1a1bffc638bc80e54d675197d43))
+
+### :fire: General Fixes and Stability Improvements
+
+* add web login handling ([1398dcc](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/1398dccab73a33335c0e3fd1f9f07fbf96cac660))
+* **auth:** add URL validation to webLoginClick ([69391d9](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/69391d9f00600deafe27aa2faacc8621df7a8d78))
+* **auth:** fix web login bugs in background and popup scripts ([6418e2c](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/6418e2cb7eba860c21389d59d870f9605c3b46ec))
+* **auth:** improve Web Login token detection logic ([55a8fe9](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/55a8fe90a9ffc3b485508886558bc43fc61b50d4))
+* **auth:** improve Web Login with working implementation ([0bcfade](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/0bcfade0e948a59dc09a5bbccb439f6d9043028b))
+* **docs:** correct docker commands for stopping dev environment ([83f0618](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/83f061851c4f0de4cfb15c2cad37e85556aba86d))
+* **manifest:** fix icon paths, remove missing content.css, add common.js to content_scripts ([cb9dc0e](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/cb9dc0edd8a8b8bbc39a6dc4b8e007cdae8318c8))
+* **popup:** prevent double slashes in Vault API URLs ([3073fea](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/3073fea1aa72f88d1cb67e4bb0d4650e20ea34c4))
+* **popup:** resolve leftover conflict marker in getCredentials error ([ff07679](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/ff076790d05a12e3fd513a6b5bd138b9ded718cb))
+* updating urlPath and error handling ([f68406f](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/f68406fb35e8e4a8cd173b3324272fddd43f0f5c))
+* **url:** strip trailing slashes from vault URLs and store paths ([e24e57e](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/e24e57e0751558461dd29b58d96e9c2395930b40))
+
+### :zap: Refactoring of code
+
+* simplify auth and secrets handling ([94d3acc](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/94d3acc4bde0669f87de6c1ed0a347f6bf77da85))
+* simplify error handling ([e4b0fb0](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/e4b0fb015d8cfce32f5f5550897301a2a55b7c9c))
+* simplify handleFetchedToken ([6762d33](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/6762d3376236cacbeffb8beec94bfa523d906c43))
+
+### :gift: Performance Improvements
+
+* remove tab after login ([3e2c830](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/3e2c8303bc2601df94c5227173f1eca1a11a9fc7))
+* update logout badge ([cad17f0](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/cad17f0e936a60c34d1fda19794b4e489c9811e0))
+
+### :book: Documentation
+
+* **readme:** add visual status indicators feature description ([cdeb3a3](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/cdeb3a32b212d30f55f7e6d436f9d1877886b0b5))
+* **readme:** add Web Login authentication method documentation ([fd49fdb](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/fd49fdb2bb9351827b5ca3d1a5d40ef1414b0ee8))
+
 ## [1.5.5](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.5.4...v1.5.5) (2026-09-14)
 
 ### :fire: General Fixes and Stability Improvements
