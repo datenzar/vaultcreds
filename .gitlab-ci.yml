@@ -1,10 +1,11 @@
 include:
   - project: main/templates
-    ref: v2.0.1
+    ref: v3.0.0
     file:
       - release.yml
 
 stages:
+  - test
   - release
 
 release:
