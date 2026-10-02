@@ -4,6 +4,9 @@ include:
     file:
       - release.yml
 
+variables:        
+  RELEASE_ENABLED: "true"
+
 stages:
   - test
   - release
