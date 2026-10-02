@@ -5,6 +5,7 @@ include:
       - release.yml
 
 stages:
+  - test
   - release
 
 release:
