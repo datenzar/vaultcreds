@@ -1,3 +1,11 @@
+//import envCi from "env-ci";
+//const branch = "dev"
+//import commitTypes from "./.releaserc-commits.cjs";
+//const commitTypes = require("./.releaserc-commits.json");
+
+// Works
+//const commitTypes = await import("./.releaserc-commits.cjs").then(m => m.default);
+
 import commitTypes from './.releaserc-commits.cjs'
 const branch = process.env.CI_COMMIT_BRANCH
 
@@ -28,6 +36,14 @@ const config = {
         },
       },
     ],
+    [
+      '@semantic-release/git',
+      {
+        assets: ['package.json', 'package-lock.json'],
+        message:
+          'chore(Release): ${nextRelease.version} \n\n${nextRelease.notes}',
+      },
+    ],
   ],
 }
 
@@ -38,16 +54,7 @@ const isPrereleaseBranch = config.branches.some(
     b.prerelease
 )
 
-if (isPrereleaseBranch) {
-  config.plugins.push([
-    '@semantic-release/git',
-    {
-      assets: ['package.json', 'package-lock.json'],
-      message:
-        'chore(Release): ${nextRelease.version} \n\n${nextRelease.notes}',
-    },
-  ])
-} else {
+if (!isPrereleaseBranch) {
   config.plugins.push(
     '@semantic-release/changelog',
     [
