@@ -2,20 +2,22 @@
 /* global browser Notify storePathComponents */
 
 const notify = new Notify(document.querySelector('#notify'))
+
 async function mainLoaded() {
-  // get inputs from form elements, server URL, login and password
   const vaultServer = document.getElementById('serverBox')
   const login = document.getElementById('loginBox')
   const auth = document.getElementById('authMount')
   const store = document.getElementById('storeBox')
 
-  // put listener on login button
   document
     .getElementById('authButton')
     .addEventListener('click', authButtonClick, false)
   document
     .getElementById('tokenGrabber')
     .addEventListener('click', tokenGrabberClick, false)
+  document
+    .getElementById('webLoginButton')
+    .addEventListener('click', webLoginClick, false)
   document
     .getElementById('logoutButton')
     .addEventListener('click', logout, false)
@@ -35,6 +37,16 @@ async function mainLoaded() {
   if (authMethod) {
     auth.value = authMethod
     auth.parentNode.classList.add('is-dirty')
+    updateAuthUI(authMethod)
+
+    // Встановити активну кнопку
+    document.querySelectorAll('.auth-btn').forEach((btn) => {
+      if (btn.dataset.value === authMethod) {
+        btn.classList.add('active')
+      } else {
+        btn.classList.remove('active')
+      }
+    })
   }
   const storePath = (await browser.storage.sync.get('storePath')).storePath
   if (storePath) {
@@ -51,21 +63,40 @@ async function mainLoaded() {
   }
 }
 
+function updateAuthUI(authMethod) {
+  const usernameLabel = document.getElementById('usernameLabel')
+  const passwordLabel = document.getElementById('passwordLabel')
+  const authButton = document.getElementById('authButton')
+  const tokenGrabber = document.getElementById('tokenGrabber')
+  const webLoginButton = document.getElementById('webLoginButton')
+
+  if (authMethod === 'web') {
+    usernameLabel.style.display = 'none'
+    passwordLabel.style.display = 'none'
+    authButton.style.display = 'none'
+    tokenGrabber.style.display = 'none'
+    webLoginButton.style.display = 'inline-block'
+  } else {
+    usernameLabel.style.display = 'block'
+    passwordLabel.style.display = 'block'
+    authButton.style.display = 'inline-block'
+    tokenGrabber.style.display = 'inline-block'
+    webLoginButton.style.display = 'none'
+  }
+}
+
 document.addEventListener('DOMContentLoaded', function () {
   const authButtons = document.querySelectorAll('.auth-btn')
   const authInput = document.getElementById('authMount')
 
-  // Встановити перший варіант активним за замовчуванням
   authButtons[0].classList.add('active')
 
   authButtons.forEach((btn) => {
     btn.addEventListener('click', function () {
-      // Зняти активність з усіх кнопок
       authButtons.forEach((b) => b.classList.remove('active'))
-      // Додати активність натиснутій
       this.classList.add('active')
-      // Зберегти значення у приховане поле
       authInput.value = this.dataset.value
+      updateAuthUI(this.dataset.value)
     })
   })
 })
@@ -89,7 +120,6 @@ async function querySecrets(
 
   let allSecrets = []
 
-  // Спочатку пробуємо отримати всі шляхи
   const fetchList = await fetch(
     `${vaultServerAddress}/v1/${storeComponents.root}/metadata/${storeComponents.subPath}`,
     {
@@ -104,11 +134,9 @@ async function querySecrets(
   if (fetchList.ok) {
     allSecrets = (await fetchList.json()).data.keys
   } else {
-    // Немає доступу до кореня — беремо збережені
     allSecrets = (await browser.storage.sync.get('secrets')).secrets || []
   }
 
-  // ЗАВЖДИ перевіряємо доступ до кожного шляху окремо
   const availableSecrets = []
   for (const secret of allSecrets) {
     const check = await fetch(
@@ -137,6 +165,9 @@ async function logout() {
   document.getElementById('logout').style.display = 'none'
   document.getElementById('secretList').innerHTML = ''
 
+  await chrome.action.setBadgeText({ text: '●' })
+  await chrome.action.setBadgeBackgroundColor({ color: '#e9003a' })
+
   const vaultServerAddress = (await browser.storage.sync.get('vaultAddress'))
     .vaultAddress
   const vaultToken = (await browser.storage.local.get('vaultToken')).vaultToken
@@ -160,7 +191,6 @@ async function displaySecrets(secrets, activeSecrets) {
   const list = document.getElementById('secretList')
 
   for (const secret of secrets) {
-    // Create the list item:
     const item = document.createElement('li')
     item.classList.add('list__item')
 
@@ -169,9 +199,9 @@ async function displaySecrets(secrets, activeSecrets) {
     item.appendChild(label)
 
     const primaryContent = document.createElement('span')
-    primaryContent.classList.add('list__item-text-title-options')
+    primaryContent.classList.add('list__item-text-title')
     label.appendChild(primaryContent)
-    primaryContent.innerText = secret.slice(0, -1)
+    primaryContent.innerText = secret
 
     const secondaryContent = document.createElement('span')
     secondaryContent.classList.add('list__item-text-body')
@@ -188,7 +218,6 @@ async function displaySecrets(secrets, activeSecrets) {
     )
     secondaryContent.appendChild(checkbox)
 
-    // Add it to the list:
     list.appendChild(item)
   }
 }
@@ -244,7 +273,6 @@ async function secretChanged({ checkbox, item }) {
   }
 }
 
-// invoked after user clicks "login to vault" button, if all fields filled in, and URL passed regexp check.
 async function authToVault(
   vaultServer,
   username,
@@ -275,11 +303,8 @@ async function authToVault(
   await browser.storage.local.set({ vaultToken: token })
   await querySecrets(vaultServer, token, authInfo.policies, storePath)
 
-  browser.runtime.sendMessage({
-    type: 'auto_renew_token',
-  })
+  browser.runtime.sendMessage({ type: 'auto_renew_token' })
 
-  // If token expires in less than 24 hour, try to extend it to avoid having to re-logon too often
   if (authInfo.lease_duration < 86400) {
     await fetch(`${vaultServer}/v1/auth/token/renew-self`, {
       method: 'POST',
@@ -293,13 +318,12 @@ async function authToVault(
 }
 
 async function authButtonClick() {
-  // get inputs from form elements, server URL, login and password
   const vaultServer = document.getElementById('serverBox')
   const login = document.getElementById('loginBox')
   const authMount = document.getElementById('authMount')
   const pass = document.getElementById('passBox')
   const storePath = document.getElementById('storeBox')
-  // verify input not empty. TODO: verify correct URL format.
+
   if (
     vaultServer.value.length > 0 &&
     login.value.length > 0 &&
@@ -309,7 +333,6 @@ async function authButtonClick() {
       storePath.value = storePath.value.substring(1)
     }
 
-    // if input fields are not empty, attempt authorization to specified vault server URL.
     await browser.storage.sync.set({ vaultAddress: vaultServer.value })
     await browser.storage.sync.set({ username: login.value })
     await browser.storage.sync.set({ authMethod: authMount.value })
@@ -335,12 +358,39 @@ async function tokenGrabberClick() {
   for (let tabIndex = 0; tabIndex < tabs.length; tabIndex++) {
     const tab = tabs[tabIndex]
     if (tab.url) {
-      browser.tabs.sendMessage(tab.id, {
-        message: 'fetch_token',
-      })
+      browser.tabs.sendMessage(tab.id, { message: 'fetch_token' })
       break
     }
   }
+}
+
+async function webLoginClick() {
+  const vaultServer = document.getElementById('serverBox').value.trim()
+  const storePath = document.getElementById('storeBox').value.trim()
+
+  if (!vaultServer) {
+    notify.error('Please enter Vault server URL')
+    return
+  }
+
+  if (!/^https?:\/\/.+/.test(vaultServer)) {
+    notify.error('Vault server URL must start with http:// or https://')
+    return
+  }
+
+  await browser.storage.sync.set({
+    storePath,
+    authMethod: 'web',
+  })
+
+  await browser.runtime.sendMessage({
+    type: 'start_web_login',
+    vaultServer,
+  })
+
+  notify.info('Vault login page opened. Complete login in new tab.', {
+    removeOption: false,
+  })
 }
 
 document.addEventListener('DOMContentLoaded', mainLoaded, false)
@@ -348,7 +398,6 @@ document.addEventListener('DOMContentLoaded', mainLoaded, false)
 browser.runtime.onMessage.addListener(async function (message) {
   switch (message.type) {
     case 'fetch_token': {
-      const vaultServer = document.getElementById('serverBox')
       const Path = document.getElementById('storeBox')
 
       try {

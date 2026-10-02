@@ -59,8 +59,9 @@ async function mainLoaded() {
     )
   }
 
-  vaultServerAddress = (await browser.storage.sync.get('vaultAddress'))
-    .vaultAddress
+  vaultServerAddress = (
+    (await browser.storage.sync.get('vaultAddress')).vaultAddress || ''
+  ).replace(/\/+$/, '')
   storePath = (await browser.storage.sync.get('storePath')).storePath
   secretList = (await browser.storage.sync.get('secrets')).secrets || []
 
@@ -131,11 +132,13 @@ async function querySecrets(searchString, manualSearch) {
           return
         }
         for (const element of (await secretsInPath.json()).data.keys) {
+          if (element.endsWith('/')) continue
           const pattern = new RegExp(element)
           const patternMatches =
             pattern.test(searchString) || element.includes(searchString)
           if (patternMatches) {
-            const urlPath = `${vaultServerAddress}/v1/${storeComponents.root}/data/${storeComponents.subPath}/${secret.replace(/\/+$/, '')}/${element}`
+            const elementPath = element ? `/${element}` : ''
+            const urlPath = `${vaultServerAddress}/v1/${storeComponents.root}/data/${storeComponents.subPath}/${secret.replace(/\/+$/, '')}${elementPath}`
             const credentials = await getCredentials(urlPath)
             const credentialsSets = extractCredentialsSets(
               credentials.data.data
@@ -289,7 +292,10 @@ async function getCredentials(urlPath) {
     },
   })
   if (!result.ok) {
-    throw new Error(`getCredentials: ${await result.text()}`)
+    const errorText = await result.text()
+    throw new Error(
+      `getCredentials: HTTP ${result.status} ${result.statusText} | URL: ${urlPath} | ${errorText}`
+    )
   }
   return await result.json()
 }
@@ -315,12 +321,17 @@ async function fillCredentialsInBrowser(username, password) {
   }
 }
 
-async function resetTimer() {
-  clearTimeout(inactivityTimer)
+async function initTimerSettings() {
   const settings = await getSettings()
+  popupTimeoutMs = settings.popupTimeout
+}
+
+function resetTimer() {
+  clearTimeout(inactivityTimer)
+
   inactivityTimer = setTimeout(() => {
     window.close()
-  }, settings.popupTimeout)
+  }, popupTimeoutMs)
 }
 
 async function copyStringToClipboard(string) {
@@ -339,8 +350,9 @@ async function copyStringToClipboard(string) {
 
 async function saveSecretToVault(title, username, password, subPath = 'main') {
   const vaultToken = (await browser.storage.local.get('vaultToken')).vaultToken
-  const vaultAddress = (await browser.storage.sync.get('vaultAddress'))
-    .vaultAddress
+  const vaultAddress = (
+    (await browser.storage.sync.get('vaultAddress')).vaultAddress || ''
+  ).replace(/\/+$/, '')
   const storePath = (await browser.storage.sync.get('storePath')).storePath
 
   if (!vaultToken || !vaultAddress || !storePath) {
@@ -536,7 +548,9 @@ document.addEventListener('DOMContentLoaded', () => {
           password,
           subPath
         )
-        notify.success(`Saved to ${subPath}! Index: ${result.index}`)
+        notify.success(`Saved to ${subPath}! Index: ${result.index}`, {
+          time: 3000,
+        })
         document.getElementById('new-title').value = ''
         document.getElementById('new-username').value = ''
         document.getElementById('new-password').value = ''
@@ -568,5 +582,7 @@ document.addEventListener('DOMContentLoaded', mainLoaded, false)
 document.addEventListener('mousemove', resetTimer)
 document.addEventListener('keydown', resetTimer)
 document.addEventListener('click', resetTimer)
-
-resetTimer()
+document.addEventListener('DOMContentLoaded', async () => {
+  await initTimerSettings()
+  resetTimer()
+})

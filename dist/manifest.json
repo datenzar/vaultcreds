@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "VaultCreds",
-  "description": "A Chrome extension to leverage Hashicorp Vault as Credential Storage for teams",
+  "description": "A Browser extension to leverage HashiCorp Vault as Credential Storage for teams",
   "version": "1.5.5",
   "action": {
     "default_icon": "icons/logo128.png",
@@ -15,6 +15,20 @@
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'self'"
   },
+  "permissions": [
+    "activeTab",
+    "storage",
+    "clipboardWrite",
+    "idle",
+    "alarms",
+    "tabs"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
   "content_scripts": [
     {
       "matches": [
@@ -24,17 +38,14 @@
         "browser-polyfill.min.js",
         "content.js",
         "common.js"
-      ]
+      ],
+      "run_at": "document_idle"
     }
   ],
-  "background": {
-    "service_worker": "background.js"
-  },
-  "permissions": [
-    "activeTab",
-    "storage",
-    "clipboardWrite",
-    "idle",
-    "alarms"
+  "web_accessible_resources": [
+    {
+      "resources": ["icons/*.png"],
+      "matches": ["<all_urls>"]
+    }
   ]
 }
