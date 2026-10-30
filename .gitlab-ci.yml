@@ -11,3 +11,11 @@ stages:
   - test
   - release
 
+
+release:
+  rules:
+  - if: $RELEASE_ENABLED != "true"
+    when: never
+  - if: "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $GITLAB_USER_LOGIN != $GITLAB_TOKEN_USER"
+    when: manual
+  - if: "$CI_COMMIT_BRANCH == 'dev' && $GITLAB_USER_LOGIN != $GITLAB_TOKEN_USER"
