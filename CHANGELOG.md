@@ -1,3 +1,9 @@
+## [1.6.1](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.6.0...v1.6.1) (2026-10-30)
+
+### :fire: General Fixes and Stability Improvements
+
+* **release:** move semantic-release-chrome to last publish step [skip ci] ([71bccdd](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/71bccdd6dd15c38546aec9a27048e6f8e82b3155))
+
 ## [1.6.0](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.5.5...v1.6.0) (2026-10-02)
 
 ### :sparkles: Features
