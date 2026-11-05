@@ -10,6 +10,28 @@ import commitTypes from './.releaserc-commits.cjs'
 import semanticReleaseChrome from 'semantic-release-chrome'
 const branch = process.env.CI_COMMIT_BRANCH
 
+// RELEASE_MILESTONE: exported from the release_milestone job input ("Run job"
+// dialog) to link the release to that milestone; several titles separated by
+// ";". Titles must match exactly, otherwise GitLab rejects the release.
+const milestones = (process.env.RELEASE_MILESTONE || '')
+  .split(';')
+  .map((title) => title.trim())
+  .filter(Boolean)
+// Plain titles only: no template markers, should a plugin ever render its options
+for (const title of milestones) {
+  if (/<%|\$\{/.test(title)) {
+    throw new Error(
+      `RELEASE_MILESTONE: template markers are not allowed in "${title}"`
+    )
+  }
+  // The GitLab releases API splits the milestones parameter by comma
+  if (title.includes(',')) {
+    throw new Error(
+      `RELEASE_MILESTONE: commas are not allowed in "${title}", rename the milestone`
+    )
+  }
+}
+
 const releaseCommitMessage =
   'chore(Release): ${nextRelease.version} \n\n${nextRelease.notes}'
 const chromeOptions = {
@@ -91,7 +113,7 @@ if (isPrereleaseBranch) {
         message: releaseCommitMessage,
       },
     ],
-    '@semantic-release/gitlab',
+    ['@semantic-release/gitlab', milestones.length ? { milestones } : {}],
     [{ publish: semanticReleaseChrome.publish }, chromeOptions]
   )
 }

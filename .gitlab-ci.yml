@@ -12,10 +12,27 @@ stages:
   - release
 
 
+# Override of the template job: releases from main are started by hand so the
+# release can be linked to a milestone (fill the release_milestone input in the
+# "Run job" dialog). Releases from dev stay automatic.
 release:
+  inputs:
+    release_milestone:
+      type: string
+      default: ""
+      description: "Milestone titles to link the release to, separated by ';'. Must match exactly, no commas."
+      # The value is pasted into a single-quoted shell string: no quotes, no template markers.
+      # No commas either: the GitLab releases API splits milestone titles by comma
+      regex: "^[^',<$]*$"
+  # Job inputs are not available in variables, so export it before the template script
+  script:
+    - "export RELEASE_MILESTONE='${{ job.inputs.release_milestone }}'"
+    - git tag -l | xargs git tag -d && git fetch --tags
+    - npm run release
   rules:
   - if: $RELEASE_ENABLED != "true"
     when: never
   - if: "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $GITLAB_USER_LOGIN != $GITLAB_TOKEN_USER"
     when: manual
+    allow_failure: true
   - if: "$CI_COMMIT_BRANCH == 'dev' && $GITLAB_USER_LOGIN != $GITLAB_TOKEN_USER"
