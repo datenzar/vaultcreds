@@ -1,6 +1,6 @@
 {
   "name": "vaultcreds",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "description": "A Chrome extension to leverage HashiCorp Vault as Credential Storage for teams",
   "scripts": {
     "release:dry": "semantic-release --dry-run",

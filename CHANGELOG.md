@@ -1,3 +1,16 @@
+## [1.6.2](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.6.1...v1.6.2) (2026-11-05)
+
+### :fire: General Fixes and Stability Improvements
+
+* **content:** isolate save banner in a shadow root and show it once ([099b088](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/099b08819c4357239a79222ee080873fbbb6b414)), closes [#25](https://git.afteroot.info/main/programming/javascript/vaultcreds/issues/25)
+* **deps:** update lockfile to resolve npm audit findings ([75e7757](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/75e77575197df9a913c5620bf0fb49f96f58bc2e)), closes [#20](https://git.afteroot.info/main/programming/javascript/vaultcreds/issues/20)
+* **release:** create one release commit that includes the bumped manifest ([5038b75](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/5038b75624d6655d0f06712f11c142aabd2aae2a)), closes [#16](https://git.afteroot.info/main/programming/javascript/vaultcreds/issues/16) [#17](https://git.afteroot.info/main/programming/javascript/vaultcreds/issues/17)
+* **security:** build content script UI without untrusted innerHTML ([7046ff0](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/7046ff0b9fbbb9e57e29382f34ae5b793ebc22a4)), closes [#21](https://git.afteroot.info/main/programming/javascript/vaultcreds/issues/21)
+
+### :tada: CI/CD
+
+* **release:** link the release to a milestone via the release_milestone job input ([6395e8a](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/6395e8a0ef587185e63639df7648c74ab6eee32f)), closes [#26](https://git.afteroot.info/main/programming/javascript/vaultcreds/issues/26)
+
 ## [1.6.1](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.6.0...v1.6.1) (2026-10-30)
 
 ### :fire: General Fixes and Stability Improvements
