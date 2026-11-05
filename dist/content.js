@@ -378,14 +378,9 @@ async function showSaveBanner(hostname, username, password) {
     type: 'get_secret_list',
   })) || [settings.defaultSubpath]
 
-  const options = secretList
+  const secretPaths = secretList
     .map((p) => p.replace(/\/+$/, ''))
     .filter((v, i, a) => a.indexOf(v) === i)
-    .map(
-      (p) =>
-        `<option value="${p}"${p === settings.defaultSubpath ? ' selected' : ''}>${p}</option>`
-    )
-    .join('')
 
   const banner = document.createElement('div')
   banner.id = 'vaultcreds-banner'
@@ -416,8 +411,8 @@ async function showSaveBanner(hostname, username, password) {
       <span style="font-size:13px;font-weight:600;color:${c.text};">VaultCreds — Save password?</span>
     </div>
     <div style="background:${c.infoBg};border-radius:6px;padding:8px 10px;margin-bottom:10px;">
-      <div style="color:${c.subtext};font-size:12px;margin-bottom:2px;">${hostname}</div>
-      <div style="color:${c.text};font-weight:600;font-size:12px;">Login: ${username}</div>
+      <div id="vc-hostname" style="color:${c.subtext};font-size:12px;margin-bottom:2px;"></div>
+      <div id="vc-username" style="color:${c.text};font-weight:600;font-size:12px;"></div>
     </div>
     <div style="margin-bottom:10px;">
       <label style="font-size:11px;font-weight:600;color:${c.subtext};display:block;margin-bottom:4px;">Save to:</label>
@@ -431,13 +426,24 @@ async function showSaveBanner(hostname, username, password) {
         color:${c.selectColor};
         background:${c.selectBg};
         cursor:pointer;
-      ">${options}</select>
+      "></select>
     </div>
     <div style="display:flex;gap:8px;">
       <button id="vc-save-btn" style="flex:1;background:#1c96fc;color:#fff;border:none;border-radius:6px;padding:7px 0;font-size:13px;font-weight:600;cursor:pointer;">Save</button>
       <button id="vc-ignore-btn" style="flex:1;background:transparent;color:${c.ignoreColor};border:1px solid ${c.ignoreBorder};border-radius:6px;padding:7px 0;font-size:13px;cursor:pointer;">Ignore</button>
     </div>
   `
+
+  // Untrusted values (page hostname, typed login, Vault paths) are only set
+  // through textContent/Option so they are never parsed as HTML.
+  banner.querySelector('#vc-hostname').textContent = hostname
+  banner.querySelector('#vc-username').textContent = `Login: ${username}`
+  const pathSelect = banner.querySelector('#vc-path-select')
+  for (const path of secretPaths) {
+    pathSelect.add(
+      new Option(path, path, false, path === settings.defaultSubpath)
+    )
+  }
 
   document.body.appendChild(banner)
 
@@ -643,10 +649,13 @@ async function showQuickFillDropdown(anchor, passwordField) {
         flex-direction:column;
         gap:2px;
       `
-      item.innerHTML = `
-        <span style="font-weight:600;color:#111;">${cred.username}</span>
-        <span style="color:#6f7682;font-size:11px;">${cred.hostname}</span>
-      `
+      const usernameLabel = document.createElement('span')
+      usernameLabel.style.cssText = 'font-weight:600;color:#111;'
+      usernameLabel.textContent = cred.username
+      const hostnameLabel = document.createElement('span')
+      hostnameLabel.style.cssText = 'color:#6f7682;font-size:11px;'
+      hostnameLabel.textContent = cred.hostname
+      item.append(usernameLabel, hostnameLabel)
       item.addEventListener(
         'mouseenter',
         () => (item.style.background = '#f7f8fa')
