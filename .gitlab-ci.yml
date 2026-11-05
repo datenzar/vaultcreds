@@ -11,11 +11,24 @@ stages:
   - test
   - release
 
-# ESLint + Prettier check. Reuses the template's Node image and the npm
-# registry setup (.npmrc with the job token) of the release job.
+# ESLint + Prettier check. Deliberately NOT based on the template's release job:
+# merge request pipelines run code from the branch, so this job gets its own
+# minimal setup (no git identity, no release job config) and installs with
+# `npm ci --ignore-scripts` so no dependency lifecycle script is executed.
+# The release credentials (GOOGLE_*) must be protected CI/CD variables.
 lint:
-  extends: .base_release
+  image: node:${NODE_VERSION}
   stage: test
+  before_script:
+    # Registry auth with the job token, needed for the private @main package
+    # (same lines as in the template's release job). The token is read from the
+    # environment at install time and is not written to .npmrc.
+    - |
+      {
+        echo "@${CI_PROJECT_ROOT_NAMESPACE}:registry=${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/npm/"
+        echo "${CI_API_V4_URL#https?}/projects/${CI_PROJECT_ID}/packages/npm/:_authToken=\${CI_JOB_TOKEN}"
+      } >> .npmrc
+    - npm ci --ignore-scripts
   script:
     - npm run lint
   rules:
