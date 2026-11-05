@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 /* eslint-disable no-prototype-builtins */
 /* global browser Notify storePathComponents */
 
@@ -7,6 +6,7 @@ const resultList = document.getElementById('resultList')
 const searchInput = document.getElementById('vault-search')
 const autoLoginCheckbox = document.getElementById('auto-login')
 let inactivityTimer
+let popupTimeoutMs
 var currentUrl, currentTabId
 var vaultServerAddress, vaultToken, storePath, secretList
 let saveInProgress = false
@@ -372,7 +372,7 @@ async function saveSecretToVault(title, username, password, subPath = 'main') {
       const result = await response.json()
       existingData = result.data?.data || {}
     }
-  } catch (err) {
+  } catch {
     /* новий секрет */
   }
 

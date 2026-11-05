@@ -1,5 +1,4 @@
-/* eslint-disable no-console */
-/* global browser Notify storePathComponents */
+/* global browser chrome Notify storePathComponents */
 
 const notify = new Notify(document.querySelector('#notify'))
 
@@ -118,8 +117,6 @@ async function querySecrets(
 
   const storeComponents = storePathComponents(storePath)
 
-  let allSecrets = []
-
   const fetchList = await fetch(
     `${vaultServerAddress}/v1/${storeComponents.root}/metadata/${storeComponents.subPath}`,
     {
@@ -131,11 +128,9 @@ async function querySecrets(
     }
   )
 
-  if (fetchList.ok) {
-    allSecrets = (await fetchList.json()).data.keys
-  } else {
-    allSecrets = (await browser.storage.sync.get('secrets')).secrets || []
-  }
+  const allSecrets = fetchList.ok
+    ? (await fetchList.json()).data.keys
+    : (await browser.storage.sync.get('secrets')).secrets || []
 
   const availableSecrets = []
   for (const secret of allSecrets) {
@@ -402,7 +397,7 @@ browser.runtime.onMessage.addListener(async function (message) {
 
       try {
         await browser.storage.sync.set({ storePath: Path.value })
-      } catch (err) {
+      } catch {
         await browser.storage.local.set({ storePath: Path.value })
       }
 

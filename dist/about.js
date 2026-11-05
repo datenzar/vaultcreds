@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 /* global browser */
 
 async function applyTheme(isDark) {
