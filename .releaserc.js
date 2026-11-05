@@ -7,7 +7,15 @@
 //const commitTypes = await import("./.releaserc-commits.cjs").then(m => m.default);
 
 import commitTypes from './.releaserc-commits.cjs'
+import semanticReleaseChrome from 'semantic-release-chrome'
 const branch = process.env.CI_COMMIT_BRANCH
+
+const releaseCommitMessage =
+  'chore(Release): ${nextRelease.version} \n\n${nextRelease.notes}'
+const chromeOptions = {
+  extensionId: 'ffinancpjakjcadlpiohnjncgleefmpj',
+  asset: 'vaultcreds.zip',
+}
 
 const config = {
   branches: [
@@ -36,14 +44,6 @@ const config = {
         },
       },
     ],
-    [
-      '@semantic-release/git',
-      {
-        assets: ['package.json', 'package-lock.json'],
-        message:
-          'chore(Release): ${nextRelease.version} \n\n${nextRelease.notes}',
-      },
-    ],
   ],
 }
 
@@ -54,10 +54,31 @@ const isPrereleaseBranch = config.branches.some(
     b.prerelease
 )
 
-if (!isPrereleaseBranch) {
+if (isPrereleaseBranch) {
+  config.plugins.push([
+    '@semantic-release/git',
+    {
+      assets: ['package.json', 'package-lock.json'],
+      message: releaseCommitMessage,
+    },
+  ])
+} else {
+  // Plugins run in this order within every step. semantic-release-chrome is
+  // used as two inline plugins so that each of its steps sits where it belongs:
+  // - prepare (writes the version into dist/manifest.json and zips the
+  //   extension) runs BEFORE the git plugin, so the bumped manifest is part of
+  //   the single release commit
+  // - publish (Chrome Web Store upload, the step that can fail) runs LAST,
+  //   after the tag is pushed and the GitLab release exists
   config.plugins.push(
     '@semantic-release/changelog',
-    '@semantic-release/gitlab',
+    [
+      {
+        verifyConditions: semanticReleaseChrome.verifyConditions,
+        prepare: semanticReleaseChrome.prepare,
+      },
+      chromeOptions,
+    ],
     [
       '@semantic-release/git',
       {
@@ -67,17 +88,11 @@ if (!isPrereleaseBranch) {
           'dist/manifest.json',
           'CHANGELOG.md',
         ],
-        message:
-          'chore(Release): ${nextRelease.version} \n\n${nextRelease.notes}',
+        message: releaseCommitMessage,
       },
     ],
-    [
-      'semantic-release-chrome',
-      {
-        extensionId: 'ffinancpjakjcadlpiohnjncgleefmpj',
-        asset: 'vaultcreds.zip',
-      },
-    ]
+    '@semantic-release/gitlab',
+    [{ publish: semanticReleaseChrome.publish }, chromeOptions]
   )
 }
 
