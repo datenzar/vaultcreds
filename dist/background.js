@@ -4,6 +4,7 @@
 const idealTokenTTL = '24h'
 const tokenCheckAlarm = 'tokenCheck'
 const tokenRenewAlarm = 'tokenRenew'
+const PENDING_SAVE_TTL_MS = 30000
 
 if (!chrome.browserAction) {
   chrome.browserAction = chrome.action
@@ -335,12 +336,23 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
       const pending = result?.pendingSave
       if (pending && pending.tabId === sender.tab.id) {
         chrome.storage.session.remove('pendingSave')
-        sendResponse(pending)
+        // A stale offer (e.g. banner shown earlier and never navigated) must
+        // not pop up on some unrelated later page load
+        const isFresh = Date.now() - pending.createdAt <= PENDING_SAVE_TTL_MS
+        sendResponse(isFresh ? pending : null)
       } else {
         sendResponse(null)
       }
     })
     return true
+  }
+
+  if (message.type === 'clear_pending_save') {
+    chrome.storage.session.get('pendingSave').then((result) => {
+      if (result?.pendingSave?.tabId === sender.tab.id) {
+        chrome.storage.session.remove('pendingSave')
+      }
+    })
   }
 })
 
@@ -384,6 +396,7 @@ async function checkCredentialsExist(message, sender) {
       username: message.username,
       password: message.password,
       tabId: sender.tab.id,
+      createdAt: Date.now(),
     },
   })
 

@@ -6,6 +6,22 @@
 
 let justAutoFilled = false
 let clipboardClearTimer = null
+let pageIsNavigating = false
+const NAVIGATION_FLAG_RESET_MS = 5000
+
+// beforeunload fires as soon as a form submit starts a navigation, long before
+// the Vault lookup that triggers `offer_save` has finished.
+window.addEventListener(
+  'beforeunload',
+  () => {
+    pageIsNavigating = true
+    // The navigation may be cancelled; do not suppress the banner forever
+    setTimeout(() => {
+      pageIsNavigating = false
+    }, NAVIGATION_FLAG_RESET_MS)
+  },
+  true
+)
 
 const SETTING_DEFAULTS = {
   autofillDelay: 800,
@@ -63,7 +79,10 @@ browser.runtime.onMessage.addListener((request) => {
       break
     case 'offer_save':
       getSettings().then((s) => {
-        if (s.saveBanner) {
+        // A normal form submit navigates away: skip the banner here, the next
+        // page shows it from the pending save. Showing it on both pages made
+        // it pop up, vanish and pop up again.
+        if (s.saveBanner && !pageIsNavigating) {
           showSaveBanner(request.hostname, request.username, request.password)
         }
       })
@@ -382,13 +401,23 @@ async function showSaveBanner(hostname, username, password) {
     .map((p) => p.replace(/\/+$/, ''))
     .filter((v, i, a) => a.indexOf(v) === i)
 
+  // The banner lives in a closed shadow root: page CSS (e.g. a global
+  // `button { height: ... }`) cannot restyle it and page scripts cannot read it.
+  // `all: initial` on the host stops inherited page styles from leaking in.
   const banner = document.createElement('div')
   banner.id = 'vaultcreds-banner'
   banner.style.cssText = `
+    all: initial;
     position: fixed;
     top: -200px;
     right: 20px;
     z-index: 2147483647;
+    transition: top 650ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  `
+  const shadowRoot = banner.attachShadow({ mode: 'closed' })
+
+  const card = document.createElement('div')
+  card.style.cssText = `
     background: ${c.bg};
     border: 0.5px solid ${c.border};
     border-left: 3px solid #1c96fc;
@@ -398,10 +427,9 @@ async function showSaveBanner(hostname, username, password) {
     font-family: sans-serif;
     font-size: 13px;
     box-shadow: ${c.shadow};
-    transition: top 650ms cubic-bezier(0.34, 1.56, 0.64, 1);
   `
 
-  banner.innerHTML = `
+  card.innerHTML = `
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
         <rect x="2" y="7" width="12" height="8" rx="1.5" stroke="#1c96fc" stroke-width="1.5"/>
@@ -429,22 +457,23 @@ async function showSaveBanner(hostname, username, password) {
       "></select>
     </div>
     <div style="display:flex;gap:8px;">
-      <button id="vc-save-btn" style="flex:1;background:#1c96fc;color:#fff;border:none;border-radius:6px;padding:7px 0;font-size:13px;font-weight:600;cursor:pointer;">Save</button>
-      <button id="vc-ignore-btn" style="flex:1;background:transparent;color:${c.ignoreColor};border:1px solid ${c.ignoreBorder};border-radius:6px;padding:7px 0;font-size:13px;cursor:pointer;">Ignore</button>
+      <button id="vc-save-btn" style="flex:1;box-sizing:border-box;height:32px;background:#1c96fc;color:#fff;border:none;border-radius:6px;padding:0;font-size:13px;font-weight:600;line-height:1;cursor:pointer;">Save</button>
+      <button id="vc-ignore-btn" style="flex:1;box-sizing:border-box;height:32px;background:transparent;color:${c.ignoreColor};border:1px solid ${c.ignoreBorder};border-radius:6px;padding:0;font-size:13px;line-height:1;cursor:pointer;">Ignore</button>
     </div>
   `
 
   // Untrusted values (page hostname, typed login, Vault paths) are only set
   // through textContent/Option so they are never parsed as HTML.
-  banner.querySelector('#vc-hostname').textContent = hostname
-  banner.querySelector('#vc-username').textContent = `Login: ${username}`
-  const pathSelect = banner.querySelector('#vc-path-select')
+  card.querySelector('#vc-hostname').textContent = hostname
+  card.querySelector('#vc-username').textContent = `Login: ${username}`
+  const pathSelect = card.querySelector('#vc-path-select')
   for (const path of secretPaths) {
     pathSelect.add(
       new Option(path, path, false, path === settings.defaultSubpath)
     )
   }
 
+  shadowRoot.append(card)
   document.body.appendChild(banner)
 
   requestAnimationFrame(() => {
@@ -456,11 +485,12 @@ async function showSaveBanner(hostname, username, password) {
   function closeBanner(b) {
     b.style.top = '-200px'
     setTimeout(() => b?.remove(), 600)
+    // The user has dealt with this offer: do not show it again on the next page
+    browser.runtime.sendMessage({ type: 'clear_pending_save' })
   }
 
-  document.getElementById('vc-save-btn').addEventListener('click', () => {
-    const subPath =
-      document.getElementById('vc-path-select').value || settings.defaultSubpath
+  card.querySelector('#vc-save-btn').addEventListener('click', () => {
+    const subPath = pathSelect.value || settings.defaultSubpath
     browser.runtime.sendMessage({
       type: 'save_credentials',
       hostname,
@@ -471,25 +501,9 @@ async function showSaveBanner(hostname, username, password) {
     closeBanner(banner)
   })
 
-  banner.addEventListener('click', (e) => {
-    if (e.target.id === 'vc-save-btn' || e.target.closest('#vc-save-btn')) {
-      const subPath =
-        document.getElementById('vc-path-select').value ||
-        settings.defaultSubpath
-      browser.runtime.sendMessage({
-        type: 'save_credentials',
-        hostname,
-        username,
-        password,
-        subPath,
-      })
-      closeBanner(banner)
-    }
-
-    if (e.target.id === 'vc-ignore-btn' || e.target.closest('#vc-ignore-btn')) {
-      closeBanner(banner)
-    }
-  })
+  card
+    .querySelector('#vc-ignore-btn')
+    .addEventListener('click', () => closeBanner(banner))
 
   setTimeout(() => closeBanner(banner), settings.bannerTimeout * 1000)
 }
