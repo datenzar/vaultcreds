@@ -305,16 +305,20 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   if (message.type === 'save_credentials') {
     saveCredentials(message)
       .then(() => {
-        chrome.tabs.sendMessage(sender.tab.id, { 
-          message: 'credentials_saved' 
-        }).catch(() => {})
+        chrome.tabs
+          .sendMessage(sender.tab.id, {
+            message: 'credentials_saved',
+          })
+          .catch(() => {})
       })
       .catch((error) => {
         console.error('Failed to save credentials:', error)
-        chrome.tabs.sendMessage(sender.tab.id, {
-          message: 'credentials_save_failed',
-          error: error.message,
-        }).catch(() => {})
+        chrome.tabs
+          .sendMessage(sender.tab.id, {
+            message: 'credentials_save_failed',
+            error: error.message,
+          })
+          .catch(() => {})
       })
   }
 
@@ -435,7 +439,9 @@ async function saveCredentials(message) {
       existingData = {}
     } else {
       const errorText = await res.text()
-      throw new Error(`Failed to read existing secret: HTTP ${res.status} - ${errorText}`)
+      throw new Error(
+        `Failed to read existing secret: HTTP ${res.status} - ${errorText}`
+      )
     }
   } catch (error) {
     if (error.message.includes('Failed to read')) {
@@ -476,7 +482,9 @@ async function saveCredentials(message) {
     const errorMessage = errorBody.errors
       ? errorBody.errors.join(', ')
       : saveRes.statusText
-    throw new Error(`Failed to save credentials: HTTP ${saveRes.status} - ${errorMessage}`)
+    throw new Error(
+      `Failed to save credentials: HTTP ${saveRes.status} - ${errorMessage}`
+    )
   }
 
   return true
