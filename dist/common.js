@@ -52,3 +52,129 @@ async function initTheme() {
 }
 
 initTheme()
+
+// ---------------------------------------------------------------------------
+// PIN protection (client side). The PIN is checked in background.js; these
+// helpers only talk to it. The prompt exists only on extension pages, never in
+// a web page, so a page script cannot read what the user types.
+// ---------------------------------------------------------------------------
+async function pinStatus() {
+  const status = await browser.runtime.sendMessage({ type: 'pin_status' })
+  // No answer from the background: stay locked rather than open
+  return status ?? { enabled: true, unlocked: false, lockedUntil: 0 }
+}
+
+async function isPinUnlocked() {
+  const status = await pinStatus()
+  return !status.enabled || status.unlocked
+}
+
+function pinWaitText(lockedUntil) {
+  const minutes = Math.max(1, Math.ceil((lockedUntil - Date.now()) / 60000))
+  return `Too many wrong PINs. Try again in ${minutes} min.`
+}
+
+// Resolves true once unlocked, false if the user cancelled
+function showPinPrompt({ cancellable }) {
+  return new Promise((resolve) => {
+    const overlay = document.createElement('div')
+    overlay.className = 'pin-overlay'
+
+    const box = document.createElement('div')
+    box.className = 'pin-box'
+
+    const title = document.createElement('h2')
+    title.textContent = 'VaultCreds is locked'
+
+    const input = document.createElement('input')
+    input.type = 'password'
+    input.inputMode = 'numeric'
+    input.autocomplete = 'off'
+    input.maxLength = 8
+    input.placeholder = 'PIN'
+    input.className = 'input pin-input'
+    input.setAttribute('aria-label', 'PIN')
+
+    const message = document.createElement('div')
+    message.className = 'pin-message'
+    message.setAttribute('role', 'alert')
+
+    const unlock = document.createElement('button')
+    unlock.type = 'button'
+    unlock.className = 'button button--primary'
+    unlock.textContent = 'Unlock'
+
+    const buttons = document.createElement('div')
+    buttons.className = 'pin-buttons'
+    buttons.append(unlock)
+
+    const finish = (result) => {
+      overlay.remove()
+      resolve(result)
+    }
+
+    if (cancellable) {
+      const cancel = document.createElement('button')
+      cancel.type = 'button'
+      cancel.className = 'button'
+      cancel.textContent = 'Cancel'
+      cancel.addEventListener('click', () => finish(false))
+      buttons.append(cancel)
+      overlay.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') finish(false)
+      })
+    }
+
+    const showLockout = (lockedUntil) => {
+      message.textContent = pinWaitText(lockedUntil)
+      input.disabled = true
+      unlock.disabled = true
+      setTimeout(
+        () => {
+          message.textContent = ''
+          input.disabled = false
+          unlock.disabled = false
+          input.focus()
+        },
+        Math.max(0, lockedUntil - Date.now())
+      )
+    }
+
+    const submit = async () => {
+      if (!input.value) return
+      const result = (await browser.runtime.sendMessage({
+        type: 'pin_unlock',
+        pin: input.value,
+      })) ?? { ok: false, error: 'No answer from the extension. Reload it.' }
+      input.value = ''
+      if (result.ok) return finish(true)
+      if (result.lockedUntil) return showLockout(result.lockedUntil)
+      if (result.error) {
+        message.textContent = result.error
+        return
+      }
+      message.textContent = `Wrong PIN. ${result.attemptsLeft} attempts left.`
+      input.focus()
+    }
+
+    unlock.addEventListener('click', submit)
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') submit()
+    })
+
+    box.append(title, input, message, buttons)
+    overlay.append(box)
+    document.body.append(overlay)
+    input.focus()
+
+    pinStatus().then((status) => {
+      if (status.lockedUntil) showLockout(status.lockedUntil)
+    })
+  })
+}
+
+// True when no PIN is set or the extension is unlocked; otherwise asks for it
+async function ensureUnlocked({ cancellable }) {
+  if (await isPinUnlocked()) return true
+  return showPinPrompt({ cancellable })
+}

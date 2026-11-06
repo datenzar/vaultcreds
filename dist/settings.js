@@ -1,4 +1,4 @@
-/* global browser Notify applyTheme storePathComponents getVaultToken */
+/* global browser Notify applyTheme storePathComponents getVaultToken ensureUnlocked pinStatus */
 
 const notify = new Notify(document.querySelector('#notify'))
 
@@ -12,6 +12,7 @@ const SETTINGS_KEYS = [
   'saveBanner',
   'quickfillEnabled',
   'darkTheme',
+  'pinUnlockSeconds',
 ]
 
 const DEFAULTS = {
@@ -24,6 +25,7 @@ const DEFAULTS = {
   saveBanner: true,
   quickfillEnabled: true,
   darkTheme: false,
+  pinUnlockSeconds: 120,
 }
 
 const fields = {
@@ -36,10 +38,29 @@ const fields = {
   saveBanner: document.getElementById('setting-save-banner'),
   quickfillEnabled: document.getElementById('setting-quickfill-enabled'),
   darkTheme: document.getElementById('setting-dark-theme'),
+  pinUnlockSeconds: document.getElementById('setting-pin-unlock-seconds'),
+}
+
+// The default save path is chosen from the paths checked on the Options page
+async function populateDefaultSubpath(current) {
+  const select = fields.defaultSubpath
+  const { secrets = [] } = await browser.storage.sync.get('secrets')
+  const paths = [...new Set(secrets.map((p) => p.replace(/\/+$/, '')))]
+
+  select.innerHTML = ''
+  for (const path of paths) {
+    select.add(new Option(path, path))
+  }
+  // Keep a value that is no longer checked visible instead of silently changing it
+  if (!paths.includes(current)) {
+    select.add(new Option(`${current} (not checked in Options)`, current))
+  }
+  select.value = current
 }
 
 async function loadSettings() {
   const result = await browser.storage.sync.get(SETTINGS_KEYS)
+  await populateDefaultSubpath(result.defaultSubpath ?? DEFAULTS.defaultSubpath)
 
   for (const key of SETTINGS_KEYS) {
     const value = result[key] !== undefined ? result[key] : DEFAULTS[key]
@@ -97,6 +118,7 @@ function bindFields() {
 }
 
 async function exportCSV() {
+  if (!(await ensureUnlocked({ cancellable: true }))) return
   const vaultToken = await getVaultToken()
   const vaultAddress = (await browser.storage.sync.get('vaultAddress'))
     .vaultAddress
@@ -218,6 +240,7 @@ function parseCSV(text) {
 }
 
 async function importCSV(file) {
+  if (!(await ensureUnlocked({ cancellable: true }))) return
   const vaultToken = await getVaultToken()
   const vaultAddress = (await browser.storage.sync.get('vaultAddress'))
     .vaultAddress
@@ -390,4 +413,115 @@ document.getElementById('import-csv-input').addEventListener('change', (e) => {
 document.addEventListener('DOMContentLoaded', () => {
   loadSettings()
   bindFields()
+  // Paths may be checked or unchecked on the Options page while this one is open
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area === 'sync' && changes.secrets) {
+      populateDefaultSubpath(fields.defaultSubpath.value)
+    }
+  })
 })
+
+// ---------------------------------------------------------------------------
+// PIN protection
+// ---------------------------------------------------------------------------
+const PIN_PATTERN = /^\d{4,8}$/
+const pinFeedback = document.getElementById('pin-feedback')
+
+function showPinFeedback(text, ok = false) {
+  pinFeedback.textContent = text
+  pinFeedback.className = `pin-feedback ${ok ? 'pin-feedback--ok' : 'pin-feedback--error'}`
+}
+
+function describePinFailure(result) {
+  if (result.error) return result.error
+  if (result.lockedUntil) {
+    const minutes = Math.max(
+      1,
+      Math.ceil((result.lockedUntil - Date.now()) / 60000)
+    )
+    return `Too many wrong PINs. Try again in ${minutes} min.`
+  }
+  return `Wrong PIN. ${result.attemptsLeft} attempts left.`
+}
+
+async function refreshPinSection() {
+  const { enabled } = await pinStatus()
+  document.getElementById('pin-form-enable').style.display = enabled
+    ? 'none'
+    : 'flex'
+  document.getElementById('pin-form-manage').style.display = enabled
+    ? 'flex'
+    : 'none'
+  document.getElementById('pin-status-text').textContent = enabled
+    ? 'On. The PIN is asked before credentials are shown, copied or filled.'
+    : 'Off. Anyone who opens the popup sees your credentials.'
+  for (const id of [
+    'pin-new',
+    'pin-repeat',
+    'pin-current',
+    'pin-change-new',
+    'pin-change-repeat',
+  ]) {
+    document.getElementById(id).value = ''
+  }
+}
+
+// Checks the two new PIN fields; returns the PIN or null after showing why not
+function readNewPin(newId, repeatId) {
+  const pin = document.getElementById(newId).value
+  if (!PIN_PATTERN.test(pin)) {
+    showPinFeedback('The PIN must be 4 to 8 digits.')
+    return null
+  }
+  if (pin !== document.getElementById(repeatId).value) {
+    showPinFeedback('The two PINs do not match.')
+    return null
+  }
+  return pin
+}
+
+async function sendPinChange(message, doneText) {
+  const result = await browser.runtime.sendMessage(message)
+  if (!result.ok) {
+    showPinFeedback(describePinFailure(result))
+    return
+  }
+  await refreshPinSection()
+  showPinFeedback(doneText, true)
+}
+
+document
+  .getElementById('pin-enable-btn')
+  .addEventListener('click', async () => {
+    const pin = readNewPin('pin-new', 'pin-repeat')
+    if (pin) await sendPinChange({ type: 'pin_set', pin }, 'PIN enabled.')
+  })
+
+document
+  .getElementById('pin-change-btn')
+  .addEventListener('click', async () => {
+    const pin = readNewPin('pin-change-new', 'pin-change-repeat')
+    if (!pin) return
+    await sendPinChange(
+      {
+        type: 'pin_set',
+        pin,
+        currentPin: document.getElementById('pin-current').value,
+      },
+      'PIN changed.'
+    )
+  })
+
+document
+  .getElementById('pin-disable-btn')
+  .addEventListener('click', async () => {
+    await sendPinChange(
+      {
+        type: 'pin_disable',
+        currentPin: document.getElementById('pin-current').value,
+      },
+      'PIN disabled.'
+    )
+  })
+
+refreshPinSection().catch(console.error)

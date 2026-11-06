@@ -74,9 +74,9 @@
         <div class="settings-row">
           <div class="settings-label-group">
             <strong>Default save path</strong>
-            <span>Default subPath when saving new credentials</span>
+            <span>Subpath preselected when saving new credentials. Choose from the paths checked on the Options page</span>
           </div>
-          <input type="text" class="input-small" id="setting-default-subpath" value="main" style="width: 100px; text-align: left;" />
+          <select class="input-small" id="setting-default-subpath" style="width: 140px; text-align: left;"></select>
         </div>
       </div>
 
@@ -128,6 +128,50 @@
             <input type="checkbox" id="setting-quickfill-enabled" checked />
             <span class="toggle-slider"></span>
           </label>
+        </div>
+      </div>
+
+      <!-- PIN protection -->
+      <div class="settings-section" id="pin-section">
+        <h3>PIN protection</h3>
+
+        <div class="settings-row">
+          <div class="settings-label-group">
+            <strong>PIN</strong>
+            <span id="pin-status-text">Off. Anyone who opens the popup sees your credentials.</span>
+          </div>
+        </div>
+
+        <div class="pin-settings" id="pin-form-enable">
+          <input type="password" inputmode="numeric" autocomplete="off" maxlength="8" class="input" id="pin-new" placeholder="New PIN (4-8 digits)" aria-label="New PIN" />
+          <input type="password" inputmode="numeric" autocomplete="off" maxlength="8" class="input" id="pin-repeat" placeholder="Repeat the PIN" aria-label="Repeat the PIN" />
+          <div><button class="button" id="pin-enable-btn" type="button">Enable PIN</button></div>
+        </div>
+
+        <div class="pin-settings" id="pin-form-manage" style="display: none;">
+          <input type="password" inputmode="numeric" autocomplete="off" maxlength="8" class="input" id="pin-current" placeholder="Current PIN" aria-label="Current PIN" />
+          <input type="password" inputmode="numeric" autocomplete="off" maxlength="8" class="input" id="pin-change-new" placeholder="New PIN (to change it)" aria-label="New PIN" />
+          <input type="password" inputmode="numeric" autocomplete="off" maxlength="8" class="input" id="pin-change-repeat" placeholder="Repeat the new PIN" aria-label="Repeat the new PIN" />
+          <div>
+            <button class="button" id="pin-change-btn" type="button">Change PIN</button>
+            <button class="button" id="pin-disable-btn" type="button">Disable PIN</button>
+          </div>
+        </div>
+
+        <div class="pin-feedback" id="pin-feedback" role="alert"></div>
+
+        <div class="settings-row">
+          <div class="settings-label-group">
+            <strong>Unlock time</strong>
+            <span>Seconds until the extension locks again after the PIN is entered (10–3600)</span>
+          </div>
+          <input type="number" class="input-small" id="setting-pin-unlock-seconds" min="10" max="3600" value="120" />
+        </div>
+
+        <div class="settings-row">
+          <div class="settings-label-group">
+            <span>5 wrong PINs lock the PIN for 15 minutes. If you forget it, log out on the Options page: that removes the PIN together with the Vault token.</span>
+          </div>
         </div>
       </div>
 

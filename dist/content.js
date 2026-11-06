@@ -687,7 +687,14 @@ async function showQuickFillDropdown(anchor) {
 
   dropdown.innerHTML = ''
 
-  if (!response || response.length === 0) {
+  if (response && response.locked) {
+    // The PIN is never typed into a web page: unlock in the extension popup
+    const locked = document.createElement('div')
+    locked.style.cssText = 'padding:12px 14px;font-size:13px;color:#6f7682;'
+    locked.textContent =
+      'VaultCreds is locked. Click the extension icon and enter the PIN.'
+    dropdown.appendChild(locked)
+  } else if (!response || response.length === 0) {
     const empty = document.createElement('div')
     empty.style.cssText = 'padding:12px 14px;font-size:13px;color:#6f7682;'
     empty.textContent = 'No credentials found'

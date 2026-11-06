@@ -124,6 +124,11 @@ async function autoFillSecrets(message, sender) {
 
   if (!vaultToken || !vaultAddress) return
 
+  if (!(await isUnlocked())) {
+    chrome.browserAction.setBadgeText({ text: '🔒', tabId: sender.tab.id })
+    return
+  }
+
   const url = new URL(sender.tab.url)
   const hostname = clearHostname(url.hostname)
 
@@ -301,7 +306,203 @@ chrome.alarms.onAlarm.addListener(async function (alarm) {
   }
 })
 
+// ---------------------------------------------------------------------------
+// PIN protection. The hash and the lockout state live in storage.local, the
+// "unlocked until" time in storage.session (cleared when the browser closes).
+// Only extension pages (popup, options, settings) may use the pin_* messages.
+// ---------------------------------------------------------------------------
+const PIN_MAX_ATTEMPTS = 5
+const PIN_LOCKOUT_MS = 15 * 60 * 1000
+const PIN_PBKDF2_ITERATIONS = 600000
+const PIN_DEFAULT_UNLOCK_SECONDS = 120
+const PIN_MIN_UNLOCK_SECONDS = 10
+const PIN_MAX_UNLOCK_SECONDS = 3600
+const PIN_PATTERN = /^\d{4,8}$/
+
+function bytesToBase64(bytes) {
+  return btoa(String.fromCharCode(...bytes))
+}
+
+function base64ToBytes(text) {
+  return Uint8Array.from(atob(text), (char) => char.charCodeAt(0))
+}
+
+async function derivePinHash(pin, salt, iterations) {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(pin),
+    'PBKDF2',
+    false,
+    ['deriveBits']
+  )
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt, iterations },
+    key,
+    256
+  )
+  return new Uint8Array(bits)
+}
+
+async function createPinRecord(pin) {
+  const salt = crypto.getRandomValues(new Uint8Array(16))
+  const hash = await derivePinHash(pin, salt, PIN_PBKDF2_ITERATIONS)
+  return {
+    salt: bytesToBase64(salt),
+    hash: bytesToBase64(hash),
+    iterations: PIN_PBKDF2_ITERATIONS,
+  }
+}
+
+async function pinMatches(pin, record) {
+  const expected = base64ToBytes(record.hash)
+  const actual = await derivePinHash(
+    pin,
+    base64ToBytes(record.salt),
+    record.iterations
+  )
+  let difference = expected.length ^ actual.length
+  for (let i = 0; i < expected.length; i++) {
+    difference |= expected[i] ^ (actual[i] ?? 0)
+  }
+  return difference === 0
+}
+
+async function getPinState() {
+  const { pinHash, pinLockedUntil = 0 } = await chrome.storage.local.get([
+    'pinHash',
+    'pinLockedUntil',
+  ])
+  if (!pinHash) return { enabled: false, unlocked: true, lockedUntil: 0 }
+
+  const { pinUnlockedUntil = 0 } =
+    await chrome.storage.session.get('pinUnlockedUntil')
+  return {
+    enabled: true,
+    unlocked: pinUnlockedUntil > Date.now(),
+    unlockedUntil: pinUnlockedUntil,
+    lockedUntil: pinLockedUntil > Date.now() ? pinLockedUntil : 0,
+    record: pinHash,
+  }
+}
+
+async function isUnlocked() {
+  return (await getPinState()).unlocked
+}
+
+// Attempts are checked one at a time, so parallel guesses cannot skip the
+// failure counter
+let pinQueue = Promise.resolve()
+function pinSerialized(task) {
+  const result = pinQueue.then(task, task)
+  pinQueue = result.catch(() => {})
+  return result
+}
+
+async function verifyPin(pin) {
+  const state = await getPinState()
+  if (state.lockedUntil) return { ok: false, lockedUntil: state.lockedUntil }
+  if (typeof pin === 'string' && (await pinMatches(pin, state.record))) {
+    await chrome.storage.local.set({ pinFailures: 0 })
+    return { ok: true }
+  }
+
+  const { pinFailures = 0 } = await chrome.storage.local.get('pinFailures')
+  const failures = pinFailures + 1
+  if (failures >= PIN_MAX_ATTEMPTS) {
+    const lockedUntil = Date.now() + PIN_LOCKOUT_MS
+    await chrome.storage.local.set({
+      pinFailures: 0,
+      pinLockedUntil: lockedUntil,
+    })
+    return { ok: false, lockedUntil }
+  }
+  await chrome.storage.local.set({ pinFailures: failures })
+  return { ok: false, attemptsLeft: PIN_MAX_ATTEMPTS - failures }
+}
+
+async function unlockForConfiguredTime() {
+  const { pinUnlockSeconds } = await chrome.storage.sync.get('pinUnlockSeconds')
+  const seconds = Math.min(
+    PIN_MAX_UNLOCK_SECONDS,
+    Math.max(
+      PIN_MIN_UNLOCK_SECONDS,
+      Number(pinUnlockSeconds) || PIN_DEFAULT_UNLOCK_SECONDS
+    )
+  )
+  await chrome.storage.session.set({
+    pinUnlockedUntil: Date.now() + seconds * 1000,
+  })
+}
+
+async function handlePinMessage(message, sender) {
+  if (!sender.url || !sender.url.startsWith(chrome.runtime.getURL(''))) {
+    return { ok: false, error: 'forbidden' }
+  }
+
+  switch (message.type) {
+    case 'pin_status': {
+      const { enabled, unlocked, unlockedUntil, lockedUntil } =
+        await getPinState()
+      return { enabled, unlocked, unlockedUntil, lockedUntil }
+    }
+    case 'pin_unlock': {
+      const state = await getPinState()
+      if (!state.enabled) return { ok: true }
+      const result = await pinSerialized(() => verifyPin(message.pin))
+      if (result.ok) await unlockForConfiguredTime()
+      return result
+    }
+    case 'pin_lock':
+      await chrome.storage.session.remove('pinUnlockedUntil')
+      return { ok: true }
+    case 'pin_set': {
+      if (typeof message.pin !== 'string' || !PIN_PATTERN.test(message.pin)) {
+        return { ok: false, error: 'The PIN must be 4 to 8 digits.' }
+      }
+      const state = await getPinState()
+      if (state.enabled) {
+        const result = await pinSerialized(() => verifyPin(message.currentPin))
+        if (!result.ok) return result
+      }
+      await chrome.storage.local.set({
+        pinHash: await createPinRecord(message.pin),
+        pinFailures: 0,
+      })
+      await chrome.storage.local.remove('pinLockedUntil')
+      await unlockForConfiguredTime()
+      return { ok: true }
+    }
+    case 'pin_disable': {
+      const state = await getPinState()
+      if (!state.enabled) return { ok: true }
+      const result = await pinSerialized(() => verifyPin(message.currentPin))
+      if (!result.ok) return result
+      return resetPin()
+    }
+    case 'pin_reset':
+      // Logout: the way out when the PIN is forgotten
+      return resetPin()
+    default:
+      return { ok: false, error: 'unknown message' }
+  }
+}
+
+async function resetPin() {
+  await chrome.storage.local.remove([
+    'pinHash',
+    'pinFailures',
+    'pinLockedUntil',
+  ])
+  await chrome.storage.session.remove('pinUnlockedUntil')
+  return { ok: true }
+}
+
 chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
+  if (typeof message.type === 'string' && message.type.startsWith('pin_')) {
+    handlePinMessage(message, sender).then(sendResponse)
+    return true
+  }
+
   if (message.type === 'auto_fill_secrets') {
     setupIdleListener()
     autoFillSecrets(message, sender).catch(console.error)
@@ -347,14 +548,21 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   }
 
   if (message.type === 'get_secret_list') {
-    storage.sync.get('secrets', []).then((list) => {
-      sendResponse(list || ['main'])
+    isUnlocked().then(async (unlocked) => {
+      // Locked: no path names, the caller falls back to the default sub path
+      sendResponse(
+        unlocked ? (await storage.sync.get('secrets', [])) || ['main'] : null
+      )
     })
     return true
   }
 
   if (message.type === 'get_credentials_for_page') {
-    getCredentialsForPage(message.hostname).then(sendResponse)
+    isUnlocked()
+      .then((unlocked) =>
+        unlocked ? getCredentialsForPage(message.hostname) : { locked: true }
+      )
+      .then(sendResponse)
     return true
   }
 
@@ -390,6 +598,8 @@ async function checkCredentialsExist(message, sender) {
   const storePath = await storage.sync.get('storePath')
 
   if (!vaultToken || !vaultAddress) return
+  // No save offer while locked: it would have to read the stored secrets
+  if (!(await isUnlocked())) return
 
   const storeComponents = storePathComponents(storePath)
   const hostname = clearHostname(message.hostname)
@@ -444,6 +654,9 @@ async function saveCredentials(message) {
 
   if (!vaultToken || !vaultAddress) {
     throw new Error('Vault not configured')
+  }
+  if (!(await isUnlocked())) {
+    throw new Error('VaultCreds is locked. Enter the PIN in the popup.')
   }
 
   const storeComponents = storePathComponents(storePath)

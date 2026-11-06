@@ -196,6 +196,8 @@ async function logout() {
     notify.clear().success('logged out', { time: 1000, removeOption: false })
   }
   await clearVaultToken()
+  // Logout is the way out when the PIN is forgotten
+  await browser.runtime.sendMessage({ type: 'pin_reset' })
 }
 
 async function displaySecrets(secrets, activeSecrets) {

@@ -1,5 +1,5 @@
 /* eslint-disable no-prototype-builtins */
-/* global browser Notify storePathComponents getVaultToken */
+/* global browser Notify storePathComponents getVaultToken ensureUnlocked isPinUnlocked pinStatus */
 
 const notify = new Notify(document.querySelector('#notify'))
 const resultList = document.getElementById('resultList')
@@ -36,6 +36,11 @@ async function getSettings() {
 }
 
 async function mainLoaded() {
+  // Nothing is loaded or shown until the PIN (if one is set) is entered
+  if (!(await ensureUnlocked({ cancellable: false }))) return
+  await initLockButton()
+  await scheduleAutoLock()
+
   const tabs = await browser.tabs.query({ active: true, currentWindow: true })
   for (let tabIndex = 0; tabIndex < tabs.length; tabIndex++) {
     const tab = tabs[tabIndex]
@@ -377,7 +382,33 @@ async function getCredentials(urlPath) {
   return await result.json()
 }
 
+// Shows a "Lock now" button when a PIN is set
+async function initLockButton() {
+  const button = document.getElementById('lock-now')
+  if (!button || !(await pinStatus()).enabled) return
+  button.style.display = 'inline-block'
+  button.addEventListener('click', async () => {
+    await browser.runtime.sendMessage({ type: 'pin_lock' })
+    location.reload()
+  })
+}
+
+// Locks an open popup the moment the unlock time runs out
+async function scheduleAutoLock() {
+  const { enabled, unlockedUntil } = await pinStatus()
+  if (!enabled || !unlockedUntil) return
+  setTimeout(() => location.reload(), Math.max(0, unlockedUntil - Date.now()))
+}
+
+// The unlock time may run out while the popup is open
+async function stillUnlocked() {
+  if (await isPinUnlocked()) return true
+  location.reload()
+  return false
+}
+
 async function fillCredentialsInBrowser(username, password) {
+  if (!(await stillUnlocked())) return
   const tabs = await browser.tabs.query({ active: true, currentWindow: true })
   const result = await browser.storage.sync.get('autoLogin')
   const autoLogin = result.autoLogin === true
@@ -416,6 +447,7 @@ function resetTimer() {
 }
 
 async function copyStringToClipboard(string) {
+  if (!(await stillUnlocked())) return
   const tabs = await browser.tabs.query({ active: true, currentWindow: true })
   for (let tabIndex = 0; tabIndex < tabs.length; tabIndex++) {
     const tab = tabs[tabIndex]
