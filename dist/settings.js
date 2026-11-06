@@ -41,8 +41,26 @@ const fields = {
   pinUnlockSeconds: document.getElementById('setting-pin-unlock-seconds'),
 }
 
+// The default save path is chosen from the paths checked on the Options page
+async function populateDefaultSubpath(current) {
+  const select = fields.defaultSubpath
+  const { secrets = [] } = await browser.storage.sync.get('secrets')
+  const paths = [...new Set(secrets.map((p) => p.replace(/\/+$/, '')))]
+
+  select.innerHTML = ''
+  for (const path of paths) {
+    select.add(new Option(path, path))
+  }
+  // Keep a value that is no longer checked visible instead of silently changing it
+  if (!paths.includes(current)) {
+    select.add(new Option(`${current} (not checked in Options)`, current))
+  }
+  select.value = current
+}
+
 async function loadSettings() {
   const result = await browser.storage.sync.get(SETTINGS_KEYS)
+  await populateDefaultSubpath(result.defaultSubpath ?? DEFAULTS.defaultSubpath)
 
   for (const key of SETTINGS_KEYS) {
     const value = result[key] !== undefined ? result[key] : DEFAULTS[key]
@@ -395,6 +413,12 @@ document.getElementById('import-csv-input').addEventListener('change', (e) => {
 document.addEventListener('DOMContentLoaded', () => {
   loadSettings()
   bindFields()
+  // Paths may be checked or unchecked on the Options page while this one is open
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area === 'sync' && changes.secrets) {
+      populateDefaultSubpath(fields.defaultSubpath.value)
+    }
+  })
 })
 
 // ---------------------------------------------------------------------------
