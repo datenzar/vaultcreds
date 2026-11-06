@@ -168,11 +168,17 @@ async function renewToken(force = false) {
         refreshTokenTimer(token.data.ttl / 2)
       }
 
-      if (force || token.data.ttl <= 600) {
+      // A periodic token is reset to its period on every renewal, so renew it
+      // once half of the period is gone. That keeps a failure visible long
+      // before the token expires.
+      const period = token.data.period
+      const renewBelow = period ? period / 2 : 600
+      if (force || token.data.ttl <= renewBelow) {
         console.log(`${new Date().toLocaleString()} Renewing Token...`)
-        const newToken = await vault.post('/auth/token/renew-self', {
-          increment: idealTokenTTL,
-        })
+        const newToken = await vault.post(
+          '/auth/token/renew-self',
+          period ? {} : { increment: idealTokenTTL }
+        )
         console.log(
           `${new Date().toLocaleString()} Token renewed. It will expire in ${
             newToken.auth.lease_duration / 60
@@ -181,6 +187,9 @@ async function renewToken(force = false) {
       }
 
       await chrome.browserAction.setBadgeBackgroundColor({ color: '#1c98ed' })
+      if ((await chrome.browserAction.getBadgeText({})) === '!') {
+        await chrome.browserAction.setBadgeText({ text: '' })
+      }
     } catch (e) {
       console.log(e)
       await chrome.browserAction.setBadgeBackgroundColor({ color: '#FF0000' })

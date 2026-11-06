@@ -68,20 +68,19 @@ function updateAuthUI(authMethod) {
   const authButton = document.getElementById('authButton')
   const tokenGrabber = document.getElementById('tokenGrabber')
   const webLoginButton = document.getElementById('webLoginButton')
+  const tokenLabel = document.getElementById('tokenLabel')
 
-  if (authMethod === 'web') {
-    usernameLabel.style.display = 'none'
-    passwordLabel.style.display = 'none'
-    authButton.style.display = 'none'
-    tokenGrabber.style.display = 'none'
-    webLoginButton.style.display = 'inline-block'
-  } else {
-    usernameLabel.style.display = 'block'
-    passwordLabel.style.display = 'block'
-    authButton.style.display = 'inline-block'
-    tokenGrabber.style.display = 'inline-block'
-    webLoginButton.style.display = 'none'
-  }
+  const isWeb = authMethod === 'web'
+  const isToken = authMethod === 'token'
+  const needsPassword = !isWeb && !isToken
+
+  usernameLabel.style.display = needsPassword ? 'block' : 'none'
+  passwordLabel.style.display = needsPassword ? 'block' : 'none'
+  tokenLabel.style.display = isToken ? 'block' : 'none'
+  authButton.style.display = isWeb ? 'none' : 'inline-block'
+  authButton.value = isToken ? 'Login with token' : 'Login to Vault'
+  tokenGrabber.style.display = needsPassword ? 'inline-block' : 'none'
+  webLoginButton.style.display = isWeb ? 'inline-block' : 'none'
 }
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -166,8 +165,10 @@ async function logout() {
   const vaultServerAddress = (await browser.storage.sync.get('vaultAddress'))
     .vaultAddress
   const vaultToken = await getVaultToken()
+  // A token the user created and pasted is theirs to keep: only forget it
+  const authMethod = (await browser.storage.sync.get('authMethod')).authMethod
   let revokeError = null
-  if (vaultToken) {
+  if (vaultToken && authMethod !== 'token') {
     try {
       const response = await fetch(
         `${vaultServerAddress}/v1/auth/token/revoke-self`,
@@ -331,6 +332,7 @@ async function authButtonClick() {
   const vaultServer = document.getElementById('serverBox')
   const login = document.getElementById('loginBox')
   const authMount = document.getElementById('authMount')
+  if (authMount.value === 'token') return tokenLoginClick()
   const pass = document.getElementById('passBox')
   const storePath = document.getElementById('storeBox')
 
@@ -360,6 +362,89 @@ async function authButtonClick() {
     }
   } else {
     notify.error('Bad input, must fill in all 3 fields.')
+  }
+}
+
+function formatDuration(seconds) {
+  if (seconds >= 3600) return `${Math.round(seconds / 3600)}h`
+  return `${Math.round(seconds / 60)}min`
+}
+
+// Warnings about a token that the extension cannot keep alive on its own
+function tokenWarnings({ period, renewable, ttl }) {
+  const warnings = []
+  if (!renewable) {
+    warnings.push(
+      `This token is not renewable. It expires in ${formatDuration(ttl)}.`
+    )
+  } else if (!period) {
+    warnings.push(
+      `This token is not periodic. It can be renewed only up to its max TTL and expires in about ${formatDuration(ttl)} at the latest. Create it with <code>-period</code> to keep it alive.`
+    )
+  }
+  return warnings
+}
+
+async function tokenLoginClick() {
+  const vaultServer = document
+    .getElementById('serverBox')
+    .value.trim()
+    .replace(/\/+$/, '')
+  const token = document.getElementById('tokenBox').value.trim()
+  const storePathInput = document.getElementById('storeBox')
+
+  if (!/^https?:\/\/.+/.test(vaultServer)) {
+    notify.clear().error('Vault server URL must start with http:// or https://')
+    return
+  }
+  if (!token) {
+    notify.clear().error('Please enter the Vault token')
+    return
+  }
+  if (storePathInput.value.startsWith('/')) {
+    storePathInput.value = storePathInput.value.substring(1)
+  }
+  const storePath = storePathInput.value
+
+  let lookup
+  try {
+    const response = await fetch(`${vaultServer}/v1/auth/token/lookup-self`, {
+      headers: { 'X-Vault-Token': token },
+    })
+    if (!response.ok) {
+      notify
+        .clear()
+        .error(`Vault rejected the token (HTTP ${response.status}).`)
+      return
+    }
+    lookup = (await response.json()).data
+  } catch (err) {
+    notify.clear().error(err.message)
+    return
+  }
+
+  await browser.storage.sync.set({
+    vaultAddress: vaultServer,
+    authMethod: 'token',
+    storePath,
+  })
+  // The token was created by the user and must survive a browser restart
+  await setVaultToken(token, { persistent: true })
+  document.getElementById('tokenBox').value = ''
+
+  try {
+    await querySecrets(vaultServer, token, lookup.policies, storePath)
+  } catch (err) {
+    notify.clear().error(err.message)
+  }
+  browser.runtime.sendMessage({ type: 'auto_renew_token' })
+
+  const details = lookup.period
+    ? `periodic, renewed to ${formatDuration(lookup.period)} on every renewal`
+    : `expires in ${formatDuration(lookup.ttl)}`
+  notify.info(`Token accepted (${details}).`, { removeOption: true })
+  for (const warning of tokenWarnings(lookup)) {
+    notify.error(`Warning: ${warning}`, { removeOption: true })
   }
 }
 
