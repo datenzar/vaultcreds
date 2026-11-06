@@ -1,5 +1,4 @@
-/* eslint-disable no-console */
-/* global browser Notify */
+/* global browser Notify applyTheme storePathComponents */
 
 const notify = new Notify(document.querySelector('#notify'))
 

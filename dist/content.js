@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 /* global browser */
 // We can only access the TABs DOM with this script.
 // It will get the credentials via message passing from the popup
@@ -130,7 +129,7 @@ function handleCopyToClipboard(request) {
       document.body.appendChild(el)
       el.focus()
       el.select()
-      const result = document.execCommand('copy')
+      document.execCommand('copy')
       document.body.removeChild(el)
       clipboardClearTimer = null
     }, s.clipboardTimeout * 1000)
@@ -219,7 +218,6 @@ function isVisible(node) {
 }
 
 function findPasswordInput() {
-  // eslint-disable-next-line quotes
   const passwordNodes = document.querySelectorAll("input[type='password']")
   for (const node of passwordNodes) {
     if (isVisible(node)) return node
@@ -602,12 +600,12 @@ async function injectQuickFillIcons() {
 
     icon.addEventListener('click', async (e) => {
       e.stopPropagation()
-      await showQuickFillDropdown(icon, field)
+      await showQuickFillDropdown(icon)
     })
   }
 }
 
-async function showQuickFillDropdown(anchor, passwordField) {
+async function showQuickFillDropdown(anchor) {
   const existing = document.getElementById('vc-quickfill-dropdown')
   if (existing) {
     existing.remove()

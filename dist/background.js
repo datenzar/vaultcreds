@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 /* global chrome */
 
 const idealTokenTTL = '24h'
@@ -219,7 +218,7 @@ async function newStateHandler(newState) {
   }
 }
 
-async function getCredentialsForPage(hostname, sender) {
+async function getCredentialsForPage(hostname) {
   const vaultToken = await storage.local.get('vaultToken')
   const vaultAddress = await storage.sync.get('vaultAddress')
   const secretList = await storage.sync.get('secrets', [])
@@ -304,18 +303,22 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   }
 
   if (message.type === 'save_credentials') {
-    saveCredentials(message, sender)
+    saveCredentials(message)
       .then(() => {
-        chrome.tabs.sendMessage(sender.tab.id, { 
-          message: 'credentials_saved' 
-        }).catch(() => {})
+        chrome.tabs
+          .sendMessage(sender.tab.id, {
+            message: 'credentials_saved',
+          })
+          .catch(() => {})
       })
       .catch((error) => {
         console.error('Failed to save credentials:', error)
-        chrome.tabs.sendMessage(sender.tab.id, {
-          message: 'credentials_save_failed',
-          error: error.message,
-        }).catch(() => {})
+        chrome.tabs
+          .sendMessage(sender.tab.id, {
+            message: 'credentials_save_failed',
+            error: error.message,
+          })
+          .catch(() => {})
       })
   }
 
@@ -327,7 +330,7 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   }
 
   if (message.type === 'get_credentials_for_page') {
-    getCredentialsForPage(message.hostname, sender).then(sendResponse)
+    getCredentialsForPage(message.hostname).then(sendResponse)
     return true
   }
 
@@ -410,7 +413,7 @@ async function checkCredentialsExist(message, sender) {
     .catch(() => {})
 }
 
-async function saveCredentials(message, sender) {
+async function saveCredentials(message) {
   const vaultToken = await storage.local.get('vaultToken')
   const vaultAddress = await storage.sync.get('vaultAddress')
   const storePath = await storage.sync.get('storePath')
@@ -423,7 +426,7 @@ async function saveCredentials(message, sender) {
   const hostname = clearHostname(message.hostname)
   const secretPath = `${vaultAddress}/v1/${storeComponents.root}/data/${storeComponents.subPath}/${message.subPath}/${hostname}`
 
-  let existingData = {}
+  let existingData
   try {
     const res = await fetch(secretPath, {
       headers: { 'X-Vault-Token': vaultToken },
@@ -436,7 +439,9 @@ async function saveCredentials(message, sender) {
       existingData = {}
     } else {
       const errorText = await res.text()
-      throw new Error(`Failed to read existing secret: HTTP ${res.status} - ${errorText}`)
+      throw new Error(
+        `Failed to read existing secret: HTTP ${res.status} - ${errorText}`
+      )
     }
   } catch (error) {
     if (error.message.includes('Failed to read')) {
@@ -477,7 +482,9 @@ async function saveCredentials(message, sender) {
     const errorMessage = errorBody.errors
       ? errorBody.errors.join(', ')
       : saveRes.statusText
-    throw new Error(`Failed to save credentials: HTTP ${saveRes.status} - ${errorMessage}`)
+    throw new Error(
+      `Failed to save credentials: HTTP ${saveRes.status} - ${errorMessage}`
+    )
   }
 
   return true
