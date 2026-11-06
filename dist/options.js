@@ -165,8 +165,10 @@ async function logout() {
   const vaultServerAddress = (await browser.storage.sync.get('vaultAddress'))
     .vaultAddress
   const vaultToken = await getVaultToken()
+  // A token the user created and pasted is theirs to keep: only forget it
+  const authMethod = (await browser.storage.sync.get('authMethod')).authMethod
   let revokeError = null
-  if (vaultToken) {
+  if (vaultToken && authMethod !== 'token') {
     try {
       const response = await fetch(
         `${vaultServerAddress}/v1/auth/token/revoke-self`,
