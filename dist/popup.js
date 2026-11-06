@@ -1,5 +1,5 @@
 /* eslint-disable no-prototype-builtins */
-/* global browser Notify storePathComponents */
+/* global browser Notify storePathComponents getVaultToken */
 
 const notify = new Notify(document.querySelector('#notify'))
 const resultList = document.getElementById('resultList')
@@ -50,7 +50,7 @@ async function mainLoaded() {
     currentUrl = searchInput.value
   }
 
-  vaultToken = (await browser.storage.local.get('vaultToken')).vaultToken
+  vaultToken = await getVaultToken()
   if (!vaultToken || vaultToken.length === 0) {
     return notify.clear().info(
       `No Vault-Token information available.<br>
@@ -296,7 +296,7 @@ function addCredentialsToList(credentials, credentialName, list) {
 }
 
 async function getCredentials(urlPath) {
-  const vaultToken = (await browser.storage.local.get('vaultToken')).vaultToken
+  const vaultToken = await getVaultToken()
   const result = await fetch(urlPath, {
     headers: {
       'X-Vault-Token': vaultToken,
@@ -365,7 +365,7 @@ async function copyStringToClipboard(string) {
 }
 
 async function saveSecretToVault(title, username, password, subPath = 'main') {
-  const vaultToken = (await browser.storage.local.get('vaultToken')).vaultToken
+  const vaultToken = await getVaultToken()
   const vaultAddress = (
     (await browser.storage.sync.get('vaultAddress')).vaultAddress || ''
   ).replace(/\/+$/, '')

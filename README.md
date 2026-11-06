@@ -61,6 +61,10 @@ Manually grab an existing token from an open Vault tab. Useful if you're already
 
 The token grabber feature allows this plugin to effectively use any Vault authentication method, including ones that don't use a username-password (such as OIDC or GitHub). In order to use this feature, log into Vault via your preferred authentication method, and press the **Get token from Vault** button in Options **while on the Vault browser window**. All login-related fields of the plugin can be left empty, even the Vault URL.
 
+### Where the token is stored
+
+A token from a LDAP / Userpass login is kept in `storage.session` and is gone when you close the browser, so you have to log in again after a restart. A token from Web Login or Token Grabber is kept in `storage.local` and survives a restart.
+
 ### Save credentials banner
 
 When you submit a login or registration form on a site that is not yet in your Vault, VaultCreds will show a banner in the top-right corner of the page offering to save the credentials. The banner persists across redirects (e.g. after a successful login). You can choose which Vault path (subPath) to save to directly from the banner.
