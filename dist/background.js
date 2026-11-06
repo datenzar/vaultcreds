@@ -4,6 +4,7 @@ const idealTokenTTL = '24h'
 const tokenCheckAlarm = 'tokenCheck'
 const tokenRenewAlarm = 'tokenRenew'
 const PENDING_SAVE_TTL_MS = 30000
+const LAST_USED_MAX_HOSTS = 200
 
 if (!chrome.browserAction) {
   chrome.browserAction = chrome.action
@@ -246,6 +247,38 @@ async function newStateHandler(newState) {
   }
 }
 
+// The secret used last on a host, so that it can be listed first. Only the
+// host and an id (secret path and login) are stored, never a password.
+function credentialId(secret, key, username) {
+  return `${secret.replace(/\/+$/, '')}/${key}#${username}`
+}
+
+async function getLastUsedId(hostname) {
+  const { lastUsed = {} } = await chrome.storage.local.get('lastUsed')
+  return lastUsed[clearHostname(hostname)]?.id ?? null
+}
+
+async function setLastUsedId(hostname, id) {
+  const { lastUsed = {} } = await chrome.storage.local.get('lastUsed')
+  lastUsed[clearHostname(hostname)] = { id, at: Date.now() }
+  const newest = Object.entries(lastUsed)
+    .sort(([, a], [, b]) => b.at - a.at)
+    .slice(0, LAST_USED_MAX_HOSTS)
+  await chrome.storage.local.set({ lastUsed: Object.fromEntries(newest) })
+}
+
+async function handleLastUsedMessage(message) {
+  const validHost =
+    typeof message.hostname === 'string' && message.hostname.length > 0
+  if (!validHost || !(await isUnlocked())) return null
+  if (message.type === 'last_used_get') {
+    return getLastUsedId(message.hostname)
+  }
+  if (typeof message.id !== 'string' || message.id.length > 2000) return null
+  await setLastUsedId(message.hostname, message.id)
+  return true
+}
+
 async function getCredentialsForPage(hostname) {
   const vaultToken = await getVaultToken()
   const vaultAddress = await storage.sync.get('vaultAddress')
@@ -284,6 +317,7 @@ async function getCredentialsForPage(hostname) {
               username: data[uKey],
               password: data[pKey],
               hostname: key,
+              id: credentialId(secret, key, data[uKey]),
             })
           }
         }
@@ -293,7 +327,12 @@ async function getCredentialsForPage(hostname) {
     }
   }
 
-  return results
+  const lastUsedId = await getLastUsedId(hostname)
+  for (const item of results) {
+    item.lastUsed = item.id === lastUsedId
+  }
+  // The sort is stable: the other secrets keep their order
+  return results.sort((a, b) => Number(b.lastUsed) - Number(a.lastUsed))
 }
 
 chrome.alarms.onAlarm.addListener(async function (alarm) {
@@ -500,6 +539,11 @@ async function resetPin() {
 chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   if (typeof message.type === 'string' && message.type.startsWith('pin_')) {
     handlePinMessage(message, sender).then(sendResponse)
+    return true
+  }
+
+  if (message.type === 'last_used_get' || message.type === 'last_used_set') {
+    handleLastUsedMessage(message).then(sendResponse)
     return true
   }
 

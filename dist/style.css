@@ -984,6 +984,22 @@ body.dark-theme mark {
   color: #fff;
 }
 
+/* Marks the secret used last on this site */
+.last-used {
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: #e3f1ff;
+  color: #1c6fb8;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+body.dark-theme .last-used {
+  background: #1d3b57;
+  color: #9fcdf5;
+}
+
 /* PIN prompt and PIN settings */
 .pin-overlay {
   position: fixed;

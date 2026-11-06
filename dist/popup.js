@@ -195,6 +195,7 @@ async function showResults(query) {
     return
   }
 
+  const lastUsedId = query ? null : await getLastUsedId()
   const entries = secretIndex.filter((entry) =>
     query
       ? keyMatchesQuery(entry, query)
@@ -207,7 +208,7 @@ async function showResults(query) {
 
   resultList.textContent = ''
   notify.clear()
-  let matches = 0
+  const rows = []
   const failures = []
   outcomes.forEach((outcome, index) => {
     if (outcome.status === 'rejected') {
@@ -215,10 +216,21 @@ async function showResults(query) {
       return
     }
     for (const item of outcome.value) {
-      addCredentialsToList(item, entries[index].key, resultList, query)
-      matches++
+      const id = `${entries[index].fullPath}#${item.username}`
+      rows.push({
+        item,
+        key: entries[index].key,
+        id,
+        lastUsed: id === lastUsedId,
+      })
     }
   })
+  // The sort is stable: the other secrets keep their order
+  rows.sort((a, b) => Number(b.lastUsed) - Number(a.lastUsed))
+  for (const row of rows) {
+    addCredentialsToList(row.item, row.key, resultList, query, row)
+  }
+  const matches = rows.length
 
   if (!query) {
     browser.browserAction.setBadgeText({
@@ -300,7 +312,35 @@ function appendHighlighted(node, text, query) {
   node.append(text.slice(0, start), mark, text.slice(end))
 }
 
-function addCredentialsToList(credentials, credentialName, list, query = '') {
+// The secret used last on the current site, or null
+async function getLastUsedId() {
+  try {
+    const hostname = new URL(currentUrl).hostname
+    return await browser.runtime.sendMessage({
+      type: 'last_used_get',
+      hostname,
+    })
+  } catch {
+    return null
+  }
+}
+
+function rememberLastUsed(id) {
+  try {
+    const hostname = new URL(currentUrl).hostname
+    return browser.runtime.sendMessage({ type: 'last_used_set', hostname, id })
+  } catch {
+    return Promise.resolve()
+  }
+}
+
+function addCredentialsToList(
+  credentials,
+  credentialName,
+  list,
+  query = '',
+  row = {}
+) {
   const item = document.createElement('li')
   item.classList.add('list__item', 'list__item--three-line')
 
@@ -313,7 +353,8 @@ function addCredentialsToList(credentials, credentialName, list, query = '') {
     'js-button',
     'js-ripple-effect'
   )
-  primaryContent.addEventListener('click', function () {
+  primaryContent.addEventListener('click', async function () {
+    if (row.id) await rememberLastUsed(row.id)
     fillCredentialsInBrowser(credentials.username, credentials.password)
   })
   item.appendChild(primaryContent)
@@ -321,6 +362,12 @@ function addCredentialsToList(credentials, credentialName, list, query = '') {
   const titleContent = document.createElement('span')
   titleContent.classList.add('list__item-text-title', 'link')
   appendHighlighted(titleContent, credentials.title || credentialName, query)
+  if (row.lastUsed) {
+    const badge = document.createElement('span')
+    badge.classList.add('last-used')
+    badge.textContent = 'last used'
+    titleContent.append(' ', badge)
+  }
   if (credentials.comment && credentials.comment.length > 0) {
     titleContent.title = credentials.comment
   }

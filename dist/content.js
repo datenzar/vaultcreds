@@ -716,7 +716,9 @@ async function showQuickFillDropdown(anchor) {
       usernameLabel.textContent = cred.username
       const hostnameLabel = document.createElement('span')
       hostnameLabel.style.cssText = 'color:#6f7682;font-size:11px;'
-      hostnameLabel.textContent = cred.hostname
+      hostnameLabel.textContent = cred.lastUsed
+        ? `${cred.hostname} · last used`
+        : cred.hostname
       item.append(usernameLabel, hostnameLabel)
       item.addEventListener(
         'mouseenter',
@@ -727,6 +729,13 @@ async function showQuickFillDropdown(anchor) {
         () => (item.style.background = '#fff')
       )
       item.addEventListener('click', () => {
+        browser.runtime
+          .sendMessage({
+            type: 'last_used_set',
+            hostname: window.location.hostname,
+            id: cred.id,
+          })
+          .catch(() => {})
         handleFillCredits({
           username: cred.username,
           password: cred.password,
