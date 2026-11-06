@@ -166,19 +166,34 @@ async function logout() {
   const vaultServerAddress = (await browser.storage.sync.get('vaultAddress'))
     .vaultAddress
   const vaultToken = await getVaultToken()
+  let revokeError = null
   if (vaultToken) {
     try {
-      await fetch(`${vaultServerAddress}/v1/auth/token/revoke-self`, {
-        method: 'POST',
-        'X-Vault-Token': vaultToken,
-        'Content-Type': 'application/json',
-      })
+      const response = await fetch(
+        `${vaultServerAddress}/v1/auth/token/revoke-self`,
+        {
+          method: 'POST',
+          headers: {
+            'X-Vault-Token': vaultToken,
+            'Content-Type': 'application/json',
+          },
+        }
+      )
+      if (!response.ok) revokeError = `Vault answered ${response.status}`
     } catch (err) {
-      notify.clear().error(err.message)
+      revokeError = err.message
     }
   }
 
-  notify.clear().success('logged out', { time: 1000, removeOption: false })
+  if (revokeError) {
+    notify
+      .clear()
+      .error(
+        `Logged out, but the token was not revoked in Vault: ${revokeError}`
+      )
+  } else {
+    notify.clear().success('logged out', { time: 1000, removeOption: false })
+  }
   await clearVaultToken()
 }
 
