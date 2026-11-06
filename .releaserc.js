@@ -1,14 +1,10 @@
-//import envCi from "env-ci";
-//const branch = "dev"
-//import commitTypes from "./.releaserc-commits.cjs";
-//const commitTypes = require("./.releaserc-commits.json");
-
-// Works
-//const commitTypes = await import("./.releaserc-commits.cjs").then(m => m.default);
-
+import envCi from 'env-ci'
 import commitTypes from './.releaserc-commits.cjs'
 import semanticReleaseChrome from 'semantic-release-chrome'
-const branch = process.env.CI_COMMIT_BRANCH
+
+// Same branch detection as semantic-release itself: CI variables in GitLab CI,
+// the checked out git branch locally (e.g. `npm run release:dry`)
+const { branch } = envCi()
 
 // RELEASE_MILESTONE: exported from the release_milestone job input ("Run job"
 // dialog) to link the release to that milestone; several titles separated by
@@ -69,11 +65,22 @@ const config = {
   ],
 }
 
+// Match a branch name against a branch pattern like "feat/*" the way
+// semantic-release does: the whole name must match and "*" does not cross "/"
+function branchMatchesPattern(branchName, pattern) {
+  const source = pattern
+    .split('*')
+    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
+    .join('[^/]*')
+  return new RegExp(`^${source}$`).test(branchName)
+}
+
+// An unknown branch (e.g. detached HEAD) is treated as a regular release branch
 const isPrereleaseBranch = config.branches.some(
   (b) =>
     typeof b === 'object' &&
-    branch.includes(b.name.slice(0, -1)) &&
-    b.prerelease
+    b.prerelease &&
+    branchMatchesPattern(branch ?? '', b.name)
 )
 
 if (isPrereleaseBranch) {
