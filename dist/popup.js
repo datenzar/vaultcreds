@@ -63,10 +63,18 @@ async function mainLoaded() {
     (await browser.storage.sync.get('vaultAddress')).vaultAddress || ''
   ).replace(/\/+$/, '')
   storePath = (await browser.storage.sync.get('storePath')).storePath
-  secretList = (await browser.storage.sync.get('secrets')).secrets || []
+  secretList = normalizeSecretPaths(
+    (await browser.storage.sync.get('secrets')).secrets
+  )
 
   await populatePathSelect()
   await querySecrets(currentUrl, searchInput.value.length !== 0)
+}
+
+// Vault returns LIST keys with a trailing slash ("main/") while the path
+// select and saved secrets use the clean form ("main"). Treat both as one path.
+function normalizeSecretPaths(paths) {
+  return [...new Set((paths || []).map((p) => p.replace(/\/+$/, '')))]
 }
 
 async function populatePathSelect() {
@@ -76,10 +84,7 @@ async function populatePathSelect() {
   const settings = await getSettings()
   select.innerHTML = ''
 
-  const cleanPaths = secretList
-    ? secretList.map((p) => p.replace(/\/+$/, ''))
-    : []
-  const uniquePaths = [...new Set(cleanPaths)]
+  const uniquePaths = [...secretList]
 
   if (uniquePaths.length === 0) {
     uniquePaths.push(settings.defaultSubpath)
