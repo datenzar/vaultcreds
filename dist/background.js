@@ -284,14 +284,15 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
     autoFillSecrets(message, sender).catch(console.error)
   }
 
+  // Fire-and-forget: no sendResponse, so do not return true. Returning true
+  // announces an async response and makes the sender's sendMessage() reject
+  // when the channel closes without one.
   if (message.type === 'start_web_login') {
     startWebLogin(message).catch(console.error)
-    return true
   }
 
   if (message.type === 'fetch_token') {
     handleFetchedToken(message).catch(console.error)
-    return true
   }
 
   if (message.type === 'auto_renew_token') {
