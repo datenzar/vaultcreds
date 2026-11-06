@@ -1,4 +1,4 @@
-/* global browser Notify applyTheme storePathComponents */
+/* global browser Notify applyTheme storePathComponents getVaultToken */
 
 const notify = new Notify(document.querySelector('#notify'))
 
@@ -97,7 +97,7 @@ function bindFields() {
 }
 
 async function exportCSV() {
-  const vaultToken = (await browser.storage.local.get('vaultToken')).vaultToken
+  const vaultToken = await getVaultToken()
   const vaultAddress = (await browser.storage.sync.get('vaultAddress'))
     .vaultAddress
   const storePath = (await browser.storage.sync.get('storePath')).storePath
@@ -218,7 +218,7 @@ function parseCSV(text) {
 }
 
 async function importCSV(file) {
-  const vaultToken = (await browser.storage.local.get('vaultToken')).vaultToken
+  const vaultToken = await getVaultToken()
   const vaultAddress = (await browser.storage.sync.get('vaultAddress'))
     .vaultAddress
   const storePath = (await browser.storage.sync.get('storePath')).storePath

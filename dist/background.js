@@ -29,6 +29,10 @@ const storage = {
     }
   },
 
+  session: {
+    get: (key, defaultValue) =>
+      storage.storageGetterProvider('session')(key, defaultValue),
+  },
   local: {
     get: (key, defaultValue) =>
       storage.storageGetterProvider('local')(key, defaultValue),
@@ -37,6 +41,16 @@ const storage = {
     get: (key, defaultValue) =>
       storage.storageGetterProvider('sync')(key, defaultValue),
   },
+}
+
+// A token from a password login lives in storage.session (cleared when the
+// browser closes); a token from web login or the token grabber lives in
+// storage.local. The session token wins if both exist.
+async function getVaultToken() {
+  return (
+    (await storage.session.get('vaultToken')) ||
+    (await storage.local.get('vaultToken'))
+  )
 }
 
 class Vault {
@@ -102,7 +116,7 @@ function clearHostname(hostname) {
 }
 
 async function autoFillSecrets(message, sender) {
-  const vaultToken = await storage.local.get('vaultToken')
+  const vaultToken = await getVaultToken()
   const vaultAddress = await storage.sync.get('vaultAddress')
   const secretList = await storage.sync.get('secrets', [])
   const storePath = await storage.sync.get('storePath')
@@ -135,7 +149,7 @@ async function autoFillSecrets(message, sender) {
 }
 
 async function renewToken(force = false) {
-  const vaultToken = await storage.local.get('vaultToken')
+  const vaultToken = await getVaultToken()
   const vaultAddress = await storage.sync.get('vaultAddress')
 
   if (vaultToken) {
@@ -219,7 +233,7 @@ async function newStateHandler(newState) {
 }
 
 async function getCredentialsForPage(hostname) {
-  const vaultToken = await storage.local.get('vaultToken')
+  const vaultToken = await getVaultToken()
   const vaultAddress = await storage.sync.get('vaultAddress')
   const secretList = await storage.sync.get('secrets', [])
   const storePath = await storage.sync.get('storePath')
@@ -361,7 +375,7 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
 })
 
 async function checkCredentialsExist(message, sender) {
-  const vaultToken = await storage.local.get('vaultToken')
+  const vaultToken = await getVaultToken()
   const vaultAddress = await storage.sync.get('vaultAddress')
   const secretList = await storage.sync.get('secrets', [])
   const storePath = await storage.sync.get('storePath')
@@ -415,7 +429,7 @@ async function checkCredentialsExist(message, sender) {
 }
 
 async function saveCredentials(message) {
-  const vaultToken = await storage.local.get('vaultToken')
+  const vaultToken = await getVaultToken()
   const vaultAddress = await storage.sync.get('vaultAddress')
   const storePath = await storage.sync.get('storePath')
 
@@ -497,6 +511,7 @@ async function handleFetchedToken(message) {
   await chrome.storage.local.set({
     vaultToken: message.token,
   })
+  await chrome.storage.session.remove('vaultToken')
 
   if (message.address) {
     await chrome.storage.sync.set({

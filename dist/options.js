@@ -1,4 +1,4 @@
-/* global browser chrome Notify storePathComponents */
+/* global browser chrome Notify storePathComponents getVaultToken setVaultToken clearVaultToken */
 
 const notify = new Notify(document.querySelector('#notify'))
 
@@ -52,7 +52,7 @@ async function mainLoaded() {
     store.value = storePath
     store.parentNode.classList.add('is-dirty')
   }
-  const vaultToken = (await browser.storage.local.get('vaultToken')).vaultToken
+  const vaultToken = await getVaultToken()
   if (vaultToken) {
     try {
       await querySecrets(vaultServerAddress, vaultToken, null, storePath)
@@ -165,7 +165,7 @@ async function logout() {
 
   const vaultServerAddress = (await browser.storage.sync.get('vaultAddress'))
     .vaultAddress
-  const vaultToken = (await browser.storage.local.get('vaultToken')).vaultToken
+  const vaultToken = await getVaultToken()
   if (vaultToken) {
     try {
       await fetch(`${vaultServerAddress}/v1/auth/token/revoke-self`, {
@@ -179,7 +179,7 @@ async function logout() {
   }
 
   notify.clear().success('logged out', { time: 1000, removeOption: false })
-  await browser.storage.local.set({ vaultToken: null })
+  await clearVaultToken()
 }
 
 async function displaySecrets(secrets, activeSecrets) {
@@ -226,8 +226,7 @@ async function secretChanged({ checkbox, item }) {
   if (checkbox.checked) {
     const vaultServerAddress = (await browser.storage.sync.get('vaultAddress'))
       .vaultAddress
-    const vaultToken = (await browser.storage.local.get('vaultToken'))
-      .vaultToken
+    const vaultToken = await getVaultToken()
     if (!vaultToken) {
       throw new Error('secretChanged: Vault Token is empty after login')
     }
@@ -295,7 +294,8 @@ async function authToVault(
   }
   const authInfo = (await apiResponse.json()).auth
   const token = authInfo.client_token
-  await browser.storage.local.set({ vaultToken: token })
+  // Password login: keep the token for the browser session only
+  await setVaultToken(token, { persistent: false })
   await querySecrets(vaultServer, token, authInfo.policies, storePath)
 
   browser.runtime.sendMessage({ type: 'auto_renew_token' })
@@ -401,7 +401,8 @@ browser.runtime.onMessage.addListener(async function (message) {
         await browser.storage.local.set({ storePath: Path.value })
       }
 
-      await browser.storage.local.set({ vaultToken: message.token })
+      // Web login / token grabber: the token comes from the user's own Vault session
+      await setVaultToken(message.token, { persistent: true })
       await browser.storage.local.set({ vaultAddress: message.address })
       await browser.storage.sync.set({ vaultAddress: message.address })
 
