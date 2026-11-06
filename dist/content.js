@@ -480,7 +480,33 @@ async function showSaveBanner(hostname, username, password) {
     })
   })
 
+  // The timeout counts inactivity: the countdown is paused while the pointer
+  // is over the banner or focus is inside it (e.g. while choosing a path)
+  let bannerClosed = false
+  let pointerInside = false
+  let focusInside = false
+  let closeTimer = null
+
+  function scheduleClose() {
+    clearTimeout(closeTimer)
+    closeTimer = setTimeout(
+      () => closeBanner(banner),
+      settings.bannerTimeout * 1000
+    )
+  }
+
+  function syncCloseTimer() {
+    if (pointerInside || focusInside) {
+      clearTimeout(closeTimer)
+    } else {
+      scheduleClose()
+    }
+  }
+
   function closeBanner(b) {
+    if (bannerClosed) return
+    bannerClosed = true
+    clearTimeout(closeTimer)
     b.style.top = '-200px'
     setTimeout(() => b?.remove(), 600)
     // The user has dealt with this offer: do not show it again on the next page
@@ -503,7 +529,24 @@ async function showSaveBanner(hostname, username, password) {
     .querySelector('#vc-ignore-btn')
     .addEventListener('click', () => closeBanner(banner))
 
-  setTimeout(() => closeBanner(banner), settings.bannerTimeout * 1000)
+  card.addEventListener('mouseenter', () => {
+    pointerInside = true
+    syncCloseTimer()
+  })
+  card.addEventListener('mouseleave', () => {
+    pointerInside = false
+    syncCloseTimer()
+  })
+  card.addEventListener('focusin', () => {
+    focusInside = true
+    syncCloseTimer()
+  })
+  card.addEventListener('focusout', (event) => {
+    focusInside = !!event.relatedTarget && card.contains(event.relatedTarget)
+    syncCloseTimer()
+  })
+
+  scheduleClose()
 }
 
 if (document.readyState === 'loading') {
