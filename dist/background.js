@@ -314,7 +314,7 @@ chrome.alarms.onAlarm.addListener(async function (alarm) {
 const PIN_MAX_ATTEMPTS = 5
 const PIN_LOCKOUT_MS = 15 * 60 * 1000
 const PIN_PBKDF2_ITERATIONS = 600000
-const PIN_DEFAULT_UNLOCK_SECONDS = 10
+const PIN_DEFAULT_UNLOCK_SECONDS = 120
 const PIN_MIN_UNLOCK_SECONDS = 10
 const PIN_MAX_UNLOCK_SECONDS = 3600
 const PIN_PATTERN = /^\d{4,8}$/

@@ -25,7 +25,7 @@ const DEFAULTS = {
   saveBanner: true,
   quickfillEnabled: true,
   darkTheme: false,
-  pinUnlockSeconds: 10,
+  pinUnlockSeconds: 120,
 }
 
 const fields = {
