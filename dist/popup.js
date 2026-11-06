@@ -327,6 +327,10 @@ async function initTimerSettings() {
 }
 
 function resetTimer() {
+  // Activity can arrive before the setting is loaded: without a timeout value
+  // setTimeout would fire at once and close the popup right after opening
+  if (popupTimeoutMs === undefined) return
+
   clearTimeout(inactivityTimer)
 
   inactivityTimer = setTimeout(() => {
