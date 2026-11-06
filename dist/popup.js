@@ -46,10 +46,6 @@ async function mainLoaded() {
     }
   }
 
-  if (searchInput.value.length !== 0) {
-    currentUrl = searchInput.value
-  }
-
   vaultToken = await getVaultToken()
   if (!vaultToken || vaultToken.length === 0) {
     return notify.clear().info(
@@ -68,7 +64,7 @@ async function mainLoaded() {
   )
 
   await populatePathSelect()
-  await querySecrets(currentUrl, searchInput.value.length !== 0)
+  await reloadSecrets()
 }
 
 // Vault returns LIST keys with a trailing slash ("main/") while the path
@@ -101,106 +97,161 @@ async function populatePathSelect() {
   })
 }
 
-async function querySecrets(searchString, manualSearch) {
-  if (!searchString || searchString.length === 0) {
-    searchString = currentUrl || ''
+// The key names of all configured paths, loaded once per popup open:
+// [{ key, fullPath, urlPath }]. Typing only filters this list.
+let secretIndex = []
+// urlPath -> credential sets, so that filtering does not repeat GET requests
+const credentialsCache = new Map()
+// Only the latest render may touch the list (older ones may finish later)
+let renderToken = 0
+
+async function loadSecretIndex() {
+  const storeComponents = storePathComponents(storePath)
+  const entries = []
+
+  await Promise.all(
+    secretList.map(async (secret) => {
+      const response = await fetch(
+        `${vaultServerAddress}/v1/${storeComponents.root}/metadata/${storeComponents.subPath}/${secret}`,
+        {
+          method: 'LIST',
+          headers: {
+            'X-Vault-Token': vaultToken,
+            'Content-Type': 'application/json',
+          },
+        }
+      )
+      if (!response.ok) {
+        if (response.status === 403) return
+        if (response.status !== 404) {
+          notify.error(`Unable to read ${secret}... Try re-login`, {
+            removeOption: true,
+          })
+        }
+        return
+      }
+      for (const key of (await response.json()).data.keys) {
+        if (key.endsWith('/')) continue
+        entries.push({
+          key,
+          fullPath: `${secret}/${key}`,
+          urlPath: `${vaultServerAddress}/v1/${storeComponents.root}/data/${storeComponents.subPath}/${secret}/${key}`,
+        })
+      }
+    })
+  )
+
+  secretIndex = entries.sort((a, b) => a.fullPath.localeCompare(b.fullPath))
+}
+
+// A Vault key is a pattern for page URLs (see README). A key that is not a
+// valid pattern is compared as plain text instead of breaking the list.
+function keyMatchesPage(key, pageUrl) {
+  try {
+    if (new RegExp(key).test(pageUrl)) return true
+  } catch {
+    /* not a valid pattern, plain text comparison below */
   }
-  if (!searchString) {
+  return pageUrl.includes(key)
+}
+
+function keyMatchesQuery(entry, query) {
+  return entry.fullPath.toLowerCase().includes(query.toLowerCase())
+}
+
+async function getCredentialSets(entry) {
+  if (!credentialsCache.has(entry.urlPath)) {
+    const credentials = await getCredentials(entry.urlPath)
+    credentialsCache.set(
+      entry.urlPath,
+      extractCredentialsSets(credentials.data.data)
+    )
+  }
+  return credentialsCache.get(entry.urlPath)
+}
+
+function escapeHtml(text) {
+  const node = document.createElement('div')
+  node.textContent = text
+  return node.innerHTML
+}
+
+// Shows the secrets for the current page, or those matching the search text
+async function showResults(query) {
+  const token = ++renderToken
+
+  if (!query && !currentUrl) {
     // The URL of tabs outside the host permissions (chrome://, about:blank)
     // is hidden from the extension
+    resultList.textContent = ''
     notify.clear().info('No matching key found for this page.', {
       removeOption: false,
     })
     return
   }
 
+  const entries = secretIndex.filter((entry) =>
+    query
+      ? keyMatchesQuery(entry, query)
+      : keyMatchesPage(entry.key, currentUrl)
+  )
+
+  // One unreadable secret must not hide the others
+  const outcomes = await Promise.allSettled(entries.map(getCredentialSets))
+  if (token !== renderToken) return
+
   resultList.textContent = ''
-  const promises = []
   notify.clear()
-
-  const storeComponents = storePathComponents(storePath)
   let matches = 0
+  const failures = []
+  outcomes.forEach((outcome, index) => {
+    if (outcome.status === 'rejected') {
+      failures.push(outcome.reason.message)
+      return
+    }
+    for (const item of outcome.value) {
+      addCredentialsToList(item, entries[index].key, resultList, query)
+      matches++
+    }
+  })
 
-  for (const secret of secretList) {
-    promises.push(
-      (async function () {
-        const secretsInPath = await fetch(
-          `${vaultServerAddress}/v1/${storeComponents.root}/metadata/${storeComponents.subPath}/${secret}`,
-          {
-            method: 'LIST',
-            headers: {
-              'X-Vault-Token': vaultToken,
-              'Content-Type': 'application/json',
-            },
-          }
-        )
-        if (!secretsInPath.ok) {
-          if (secretsInPath.status === 403) return
-          if (secretsInPath.status !== 404) {
-            notify.error(`Unable to read ${secret}... Try re-login`, {
-              removeOption: true,
-            })
-          }
-          return
-        }
-        for (const element of (await secretsInPath.json()).data.keys) {
-          if (element.endsWith('/')) continue
-          const pattern = new RegExp(element)
-          const patternMatches =
-            pattern.test(searchString) || element.includes(searchString)
-          if (patternMatches) {
-            const elementPath = element ? `/${element}` : ''
-            const urlPath = `${vaultServerAddress}/v1/${storeComponents.root}/data/${storeComponents.subPath}/${secret.replace(/\/+$/, '')}${elementPath}`
-            const credentials = await getCredentials(urlPath)
-            const credentialsSets = extractCredentialsSets(
-              credentials.data.data
-            )
-
-            for (const item of credentialsSets) {
-              addCredentialsToList(item, element, resultList)
-              matches++
-            }
-
-            notify.clear()
-          }
-        }
-      })()
+  if (!query) {
+    browser.browserAction.setBadgeText({
+      text: matches > 0 ? `${matches}` : '',
+      tabId: currentTabId,
+    })
+  }
+  if (failures.length > 0) {
+    notify.error(failures[0])
+  } else if (matches === 0) {
+    notify.info(
+      query
+        ? `No results for "${escapeHtml(query)}"`
+        : 'No matching key found for this page.',
+      { removeOption: false }
     )
   }
-
-  try {
-    await Promise.all(promises)
-
-    if (matches > 0) {
-      browser.browserAction.setBadgeText({
-        text: `${matches}`,
-        tabId: currentTabId,
-      })
-    } else {
-      browser.browserAction.setBadgeText({ text: '', tabId: currentTabId })
-      if (!manualSearch) {
-        notify.info('No matching key found for this page.', {
-          removeOption: false,
-        })
-      } else {
-        notify.info('No matching key found for the search', {
-          removeOption: false,
-        })
-      }
-    }
-  } catch (err) {
-    browser.browserAction.setBadgeText({ text: '', tabId: currentTabId })
-    notify.clear().error(err.message)
-  }
 }
 
-const searchHandler = function (e) {
+// Reads the key names again (after the popup opens or a secret was saved)
+async function reloadSecrets() {
+  credentialsCache.clear()
+  notify.clear()
+  await loadSecretIndex()
+  await showResults(searchInput.value.trim())
+}
+
+let searchTimer
+searchInput.addEventListener('input', () => {
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => showResults(searchInput.value.trim()), 150)
+})
+searchInput.addEventListener('keyup', (e) => {
   if (e.key === 'Enter') {
-    mainLoaded()
+    clearTimeout(searchTimer)
+    showResults(searchInput.value.trim())
   }
-}
-
-searchInput.addEventListener('keyup', searchHandler)
+})
 
 function extractCredentialsSets(data) {
   const keys = Object.keys(data)
@@ -231,7 +282,20 @@ function extractCredentialsSets(data) {
   return credentials
 }
 
-function addCredentialsToList(credentials, credentialName, list) {
+// Appends text to the node and wraps the first occurrence of query in <mark>
+function appendHighlighted(node, text, query) {
+  const start = query ? text.toLowerCase().indexOf(query.toLowerCase()) : -1
+  if (start < 0) {
+    node.append(text)
+    return
+  }
+  const end = start + query.length
+  const mark = document.createElement('mark')
+  mark.textContent = text.slice(start, end)
+  node.append(text.slice(0, start), mark, text.slice(end))
+}
+
+function addCredentialsToList(credentials, credentialName, list, query = '') {
   const item = document.createElement('li')
   item.classList.add('list__item', 'list__item--three-line')
 
@@ -251,7 +315,7 @@ function addCredentialsToList(credentials, credentialName, list) {
 
   const titleContent = document.createElement('span')
   titleContent.classList.add('list__item-text-title', 'link')
-  titleContent.textContent = credentials.title || credentialName
+  appendHighlighted(titleContent, credentials.title || credentialName, query)
   if (credentials.comment && credentials.comment.length > 0) {
     titleContent.title = credentials.comment
   }
@@ -259,7 +323,8 @@ function addCredentialsToList(credentials, credentialName, list) {
 
   const detailContent = document.createElement('span')
   detailContent.classList.add('list__item-text-body')
-  detailContent.textContent = `User: ${credentials.username}`
+  detailContent.append('User: ')
+  appendHighlighted(detailContent, credentials.username, query)
   primaryContent.appendChild(detailContent)
 
   const actions = document.createElement('div')
@@ -570,7 +635,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('new-title').value = ''
         document.getElementById('new-username').value = ''
         document.getElementById('new-password').value = ''
-        await querySecrets(currentUrl, false)
+        await reloadSecrets()
       } catch (err) {
         if (err.message !== 'Cancelled by user') {
           notify.error('Save failed: ' + err.message)
