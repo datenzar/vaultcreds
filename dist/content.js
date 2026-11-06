@@ -549,6 +549,11 @@ async function showSaveBanner(hostname, username, password) {
   scheduleClose()
 }
 
+// Position functions of the icons on the page; each one removes its icon when
+// its field is gone. Declared before the first injectQuickFillIcons() call.
+const quickFillIcons = new Set()
+let credentialsCheck = null
+
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => {
     checkBadge()
@@ -561,7 +566,35 @@ if (document.readyState === 'loading') {
   injectQuickFillIcons()
 }
 
+// Whether Vault has a secret for this site. Cached for a short time so that
+// page changes do not repeat the request.
+function pageHasCredentials() {
+  const now = Date.now()
+  if (!credentialsCheck || now - credentialsCheck.at > 30000) {
+    credentialsCheck = {
+      at: now,
+      result: browser.runtime
+        .sendMessage({
+          type: 'has_credentials_for_page',
+          hostname: window.location.hostname,
+        })
+        .then((found) => found === true)
+        .catch(() => false),
+    }
+  }
+  return credentialsCheck.result
+}
+
+// Split logins swap the form without a page load: look again when the page
+// changes (once the changes settle)
+let iconTimer
+new MutationObserver(() => {
+  clearTimeout(iconTimer)
+  iconTimer = setTimeout(injectQuickFillIcons, 300)
+}).observe(document.documentElement, { childList: true, subtree: true })
+
 async function injectQuickFillIcons() {
+  for (const reposition of [...quickFillIcons]) reposition()
   const settings = await getSettings()
   if (!settings.quickfillEnabled) return
 
@@ -595,57 +628,78 @@ async function injectQuickFillIcons() {
     (el) => el && el.tagName === 'INPUT'
   )
 
-  for (const field of allFields) {
-    if (field.dataset.vcInjected) continue
-    field.dataset.vcInjected = 'true'
-
-    const fieldHeight = field.offsetHeight
-    const iconSize = Math.max(14, Math.min(20, fieldHeight - 6))
-    const svgSize = Math.round(iconSize * 0.6)
-
-    const icon = document.createElement('div')
-    icon.style.cssText = `
-      position: fixed;
-      width: ${iconSize}px;
-      height: ${iconSize}px;
-      background: #1c96fc;
-      border-radius: 3px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 2147483646;
-    `
-    icon.innerHTML = `
-      <svg width="${svgSize}" height="${svgSize}" viewBox="0 0 16 16" fill="none">
-        <rect x="2" y="7" width="12" height="8" rx="1.5" stroke="#fff" stroke-width="1.5"/>
-        <path d="M5 7V5a3 3 0 016 0v2" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
-        <circle cx="8" cy="11" r="1" fill="#fff"/>
-      </svg>
-    `
-
-    document.body.appendChild(icon)
-
-    const positionIcon = () => {
-      const rect = field.getBoundingClientRect()
-      if (rect.width === 0 && rect.height === 0) {
-        icon.style.display = 'none'
-        return
-      }
-      icon.style.display = 'flex'
-      icon.style.top = `${rect.top + rect.height / 2 - iconSize / 2}px`
-      icon.style.left = `${rect.right - iconSize - 3}px`
+  const fields = [...allFields]
+  // A split login shows the username alone first: offer the icon there too, but
+  // only when the page has no password field and there are secrets for the site
+  if (!allFields.some(isVisible)) {
+    const usernameField = findUsernameNodeIn(document, true)
+    if (usernameField && (await pageHasCredentials())) {
+      fields.push(usernameField)
     }
-
-    positionIcon()
-    window.addEventListener('scroll', positionIcon, { passive: true })
-    window.addEventListener('resize', positionIcon, { passive: true })
-
-    icon.addEventListener('click', async (e) => {
-      e.stopPropagation()
-      await showQuickFillDropdown(icon)
-    })
   }
+
+  for (const field of fields) attachQuickFillIcon(field)
+}
+
+function attachQuickFillIcon(field) {
+  if (field.dataset.vcInjected) return
+  field.dataset.vcInjected = 'true'
+
+  const fieldHeight = field.offsetHeight
+  const iconSize = Math.max(14, Math.min(20, fieldHeight - 6))
+  const svgSize = Math.round(iconSize * 0.6)
+
+  const icon = document.createElement('div')
+  icon.style.cssText = `
+    position: fixed;
+    width: ${iconSize}px;
+    height: ${iconSize}px;
+    background: #1c96fc;
+    border-radius: 3px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2147483646;
+  `
+  icon.innerHTML = `
+    <svg width="${svgSize}" height="${svgSize}" viewBox="0 0 16 16" fill="none">
+      <rect x="2" y="7" width="12" height="8" rx="1.5" stroke="#fff" stroke-width="1.5"/>
+      <path d="M5 7V5a3 3 0 016 0v2" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="8" cy="11" r="1" fill="#fff"/>
+    </svg>
+  `
+
+  document.body.appendChild(icon)
+
+  const positionIcon = () => {
+    if (!field.isConnected) {
+      // The page replaced its form (split logins do): drop the stale icon
+      icon.remove()
+      quickFillIcons.delete(positionIcon)
+      window.removeEventListener('scroll', positionIcon)
+      window.removeEventListener('resize', positionIcon)
+      return
+    }
+    const rect = field.getBoundingClientRect()
+    if (rect.width === 0 && rect.height === 0) {
+      icon.style.display = 'none'
+      return
+    }
+    icon.style.display = 'flex'
+    icon.style.top = `${rect.top + rect.height / 2 - iconSize / 2}px`
+    icon.style.left = `${rect.right - iconSize - 3}px`
+  }
+
+  quickFillIcons.add(positionIcon)
+  positionIcon()
+  window.addEventListener('scroll', positionIcon, { passive: true })
+  window.addEventListener('resize', positionIcon, { passive: true })
+
+  icon.addEventListener('click', async (e) => {
+    e.stopPropagation()
+    await showQuickFillDropdown(icon)
+  })
 }
 
 async function showQuickFillDropdown(anchor) {
