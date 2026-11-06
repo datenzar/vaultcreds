@@ -105,7 +105,7 @@ While the extension is locked:
 - the extension icon shows a lock badge, and no save offers appear
 - Export CSV and Import CSV ask for the PIN first
 
-After the PIN is entered the extension stays unlocked for the **Unlock time** from Settings (300 seconds by default, 10–3600). It locks again when the time runs out, even if the popup is open. The popup has a **Lock now** button, and closing the browser locks it too. After 5 wrong PINs the PIN is blocked for 15 minutes; the Vault token is kept.
+After the PIN is entered the extension stays unlocked for the **Unlock time** from Settings (10 seconds by default, 10–3600). It locks again when the time runs out, even if the popup is open. The popup has a **Lock now** button, and closing the browser locks it too. After 5 wrong PINs the PIN is blocked for 15 minutes; the Vault token is kept.
 
 If you forget the PIN, log out on the Options page. That removes the PIN together with the Vault token, and you log in again.
 
