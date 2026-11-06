@@ -12,7 +12,7 @@ const SETTINGS_KEYS = [
   'saveBanner',
   'quickfillEnabled',
   'darkTheme',
-  'pinUnlockMinutes',
+  'pinUnlockSeconds',
 ]
 
 const DEFAULTS = {
@@ -25,7 +25,7 @@ const DEFAULTS = {
   saveBanner: true,
   quickfillEnabled: true,
   darkTheme: false,
-  pinUnlockMinutes: 5,
+  pinUnlockSeconds: 300,
 }
 
 const fields = {
@@ -38,7 +38,7 @@ const fields = {
   saveBanner: document.getElementById('setting-save-banner'),
   quickfillEnabled: document.getElementById('setting-quickfill-enabled'),
   darkTheme: document.getElementById('setting-dark-theme'),
-  pinUnlockMinutes: document.getElementById('setting-pin-unlock-minutes'),
+  pinUnlockSeconds: document.getElementById('setting-pin-unlock-seconds'),
 }
 
 async function loadSettings() {

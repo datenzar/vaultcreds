@@ -314,7 +314,9 @@ chrome.alarms.onAlarm.addListener(async function (alarm) {
 const PIN_MAX_ATTEMPTS = 5
 const PIN_LOCKOUT_MS = 15 * 60 * 1000
 const PIN_PBKDF2_ITERATIONS = 600000
-const PIN_DEFAULT_UNLOCK_MINUTES = 5
+const PIN_DEFAULT_UNLOCK_SECONDS = 300
+const PIN_MIN_UNLOCK_SECONDS = 10
+const PIN_MAX_UNLOCK_SECONDS = 3600
 const PIN_PATTERN = /^\d{4,8}$/
 
 function bytesToBase64(bytes) {
@@ -377,6 +379,7 @@ async function getPinState() {
   return {
     enabled: true,
     unlocked: pinUnlockedUntil > Date.now(),
+    unlockedUntil: pinUnlockedUntil,
     lockedUntil: pinLockedUntil > Date.now() ? pinLockedUntil : 0,
     record: pinHash,
   }
@@ -418,13 +421,16 @@ async function verifyPin(pin) {
 }
 
 async function unlockForConfiguredTime() {
-  const { pinUnlockMinutes } = await chrome.storage.sync.get('pinUnlockMinutes')
-  const minutes = Math.min(
-    60,
-    Math.max(1, Number(pinUnlockMinutes) || PIN_DEFAULT_UNLOCK_MINUTES)
+  const { pinUnlockSeconds } = await chrome.storage.sync.get('pinUnlockSeconds')
+  const seconds = Math.min(
+    PIN_MAX_UNLOCK_SECONDS,
+    Math.max(
+      PIN_MIN_UNLOCK_SECONDS,
+      Number(pinUnlockSeconds) || PIN_DEFAULT_UNLOCK_SECONDS
+    )
   )
   await chrome.storage.session.set({
-    pinUnlockedUntil: Date.now() + minutes * 60 * 1000,
+    pinUnlockedUntil: Date.now() + seconds * 1000,
   })
 }
 
@@ -435,8 +441,9 @@ async function handlePinMessage(message, sender) {
 
   switch (message.type) {
     case 'pin_status': {
-      const { enabled, unlocked, lockedUntil } = await getPinState()
-      return { enabled, unlocked, lockedUntil }
+      const { enabled, unlocked, unlockedUntil, lockedUntil } =
+        await getPinState()
+      return { enabled, unlocked, unlockedUntil, lockedUntil }
     }
     case 'pin_unlock': {
       const state = await getPinState()
