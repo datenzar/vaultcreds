@@ -1,3 +1,26 @@
+## [1.6.3](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.6.2...v1.6.3) (2026-11-06)
+
+### :fire: General Fixes and Stability Improvements
+
+* **auth:** send the token header when revoking the token on logout ([9c22c4e](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/9c22c4e992f3f9be7c4f1c75755d23b5d4ac1512))
+* **banner:** pause the save banner timeout while the user interacts with it ([d30b32b](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/d30b32b400651fc499649d3c201a8e153571973e)), closes [#28](https://git.afteroot.info/main/programming/javascript/vaultcreds/issues/28)
+* **lint:** resolve ESLint findings in the extension scripts ([5ec06f9](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/5ec06f916b3bfbb37f9afe561315544f2215665e)), closes [#19](https://git.afteroot.info/main/programming/javascript/vaultcreds/issues/19)
+* **popup:** do not arm the inactivity timer before its timeout is loaded ([c74ebc1](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/c74ebc197e6ee6440e4e4852e965b89383b9198c)), closes [#27](https://git.afteroot.info/main/programming/javascript/vaultcreds/issues/27)
+* **popup:** keep the no matching key hint on tabs without URL access ([b3221c3](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/b3221c33a34504a7f27e9358943db020f6d2ae6e))
+* **popup:** treat secret paths with and without trailing slash as one ([3587895](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/3587895908e9fd0c044045b9d5cc257c9254a25f))
+* **release:** detect the branch via env-ci so release:dry works locally ([3c75e12](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/3c75e12b2899dc8ecf08eb1e4c53ac38ff75cbf6)), closes [#18](https://git.afteroot.info/main/programming/javascript/vaultcreds/issues/18)
+* **security:** keep the password-login token in storage.session ([b052ee3](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/b052ee37e2fe684ed4fbb37b0865579dbb704189))
+* **web-login:** do not announce an async response that is never sent ([01ec6f2](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/01ec6f240c2e52f8e0ce7f1a6e7351b02d2ba9a5)), closes [#29](https://git.afteroot.info/main/programming/javascript/vaultcreds/issues/29)
+
+### :zap: Refactoring of code
+
+* **manifest:** drop unused permissions and web accessible resources ([4649e52](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/4649e528c31871783d0b4b1a5ff906986e2152bd)), closes [#23](https://git.afteroot.info/main/programming/javascript/vaultcreds/issues/23)
+
+### :tada: CI/CD
+
+* **lint:** give the lint job its own minimal setup ([80a7ee3](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/80a7ee35c0ffdbfc6d9aa46232b1733cbe57de8f)), closes [#19](https://git.afteroot.info/main/programming/javascript/vaultcreds/issues/19)
+* **lint:** run npm run lint in merge request pipelines ([a4b0446](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/a4b04466f81b3f7c7d9b4a8ebd40385f799b14b0)), closes [#19](https://git.afteroot.info/main/programming/javascript/vaultcreds/issues/19)
+
 ## [1.6.2](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.6.1...v1.6.2) (2026-11-05)
 
 ### :fire: General Fixes and Stability Improvements

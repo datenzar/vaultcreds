@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "VaultCreds",
   "description": "A Browser extension to leverage HashiCorp Vault as Credential Storage for teams",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "action": {
     "default_icon": "icons/logo128.png",
     "default_popup": "popup.html",
