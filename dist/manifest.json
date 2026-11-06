@@ -16,12 +16,10 @@
     "extension_pages": "script-src 'self'; object-src 'self'"
   },
   "permissions": [
-    "activeTab",
     "storage",
     "clipboardWrite",
     "idle",
-    "alarms",
-    "tabs"
+    "alarms"
   ],
   "host_permissions": [
     "<all_urls>"
@@ -40,16 +38,6 @@
         "common.js"
       ],
       "run_at": "document_idle"
-    }
-  ],
-  "web_accessible_resources": [
-    {
-      "resources": [
-        "icons/*.png"
-      ],
-      "matches": [
-        "<all_urls>"
-      ]
     }
   ]
 }

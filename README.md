@@ -135,6 +135,21 @@ There are two short docs to get you started with access policies:
 
 If you just installed Vault — you probably have Version 2.
 
+## Permissions
+
+Every permission in `dist/manifest.json` and why it is there:
+
+| Permission | Reason |
+| --- | --- |
+| `storage` | Settings and the Vault address in `storage.sync`, the token in `storage.local`, the pending "save credentials" offer in `storage.session` |
+| `clipboardWrite` | Copying a username or password and clearing the clipboard afterwards |
+| `alarms` | Periodic token check and renewal in the background |
+| `idle` | Renew the token when the browser becomes active again |
+| `host_permissions: <all_urls>` | Credentials are filled in on, and saved from, whichever site the user opens, and the Vault server can be any URL, so the sites cannot be listed in advance. It also lets the extension read the URL of the current tab, which is why the `tabs` and `activeTab` permissions are not needed |
+| content script on `<all_urls>` | Detects login forms, fills in credentials, shows the save banner and the quick-fill icon |
+
+The extension exposes no `web_accessible_resources`, so a web page cannot probe for its presence through extension URLs.
+
 ## Roadmap
 
 - TOTP/2FA support — store and display OTP codes from Vault's TOTP secret engine
