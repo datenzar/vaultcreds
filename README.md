@@ -27,6 +27,7 @@ A Browser extension to leverage HashiCorp Vault as Credential Storage for teams.
 16. Export credentials to CSV — download all Vault credentials as a CSV file directly from Settings
 17. Import credentials from CSV — upload a CSV file to bulk import credentials into Vault
 18. Settings page — configure popup timeout, autofill delay, clipboard clear delay, save banner behavior and more
+19. Optional PIN — nothing is shown, copied or filled until the PIN is entered (see [PIN protection](#pin-protection))
 
 
 ## Authentication Methods
@@ -93,6 +94,22 @@ A token from a LDAP / Userpass login is kept in `storage.session` and is gone wh
 ### Save credentials banner
 
 When you submit a login or registration form on a site that is not yet in your Vault, VaultCreds will show a banner in the top-right corner of the page offering to save the credentials. The banner persists across redirects (e.g. after a successful login). You can choose which Vault path (subPath) to save to directly from the banner.
+
+### PIN protection
+
+An optional PIN (4–8 digits) keeps credentials hidden from someone who sits down at your unlocked browser. Turn it on in **Settings → PIN protection**.
+
+While the extension is locked:
+- the popup shows only the PIN prompt, and asks Vault for nothing
+- the in-page icon shows "VaultCreds is locked" instead of credentials (the PIN is never typed into a web page, unlock it in the popup)
+- the extension icon shows a lock badge, and no save offers appear
+- Export CSV and Import CSV ask for the PIN first
+
+After the PIN is entered the extension stays unlocked for the **Unlock time** from Settings (5 minutes by default). The popup has a **Lock now** button, and closing the browser locks it too. After 5 wrong PINs the PIN is blocked for 15 minutes; the Vault token is kept.
+
+If you forget the PIN, log out on the Options page. That removes the PIN together with the Vault token, and you log in again.
+
+The PIN is stored only as a salted PBKDF2-SHA256 hash. **What it does not do:** it is a lock on the extension's screens, not encryption. The Vault token stays in the browser profile, so it does not protect against someone who can read your profile files or use the token directly. Use your operating system's lock screen and a narrow Vault policy for that. The list of paths on the Options page is not hidden.
 
 ### Export/Import credentials
 

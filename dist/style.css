@@ -983,3 +983,70 @@ body.dark-theme mark {
   background: #7a5c00;
   color: #fff;
 }
+
+/* PIN prompt and PIN settings */
+.pin-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+.pin-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(280px, 90%);
+  text-align: center;
+}
+
+.pin-box h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.pin-input {
+  text-align: center;
+  letter-spacing: 4px;
+}
+
+.pin-message {
+  min-height: 18px;
+  font-size: 13px;
+  color: var(--red);
+}
+
+.pin-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.pin-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+
+.pin-settings .input {
+  max-width: 220px;
+}
+
+.pin-feedback {
+  min-height: 18px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.pin-feedback--error {
+  color: var(--red);
+}
+
+.pin-feedback--ok {
+  color: var(--green);
+}

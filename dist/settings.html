@@ -131,6 +131,50 @@
         </div>
       </div>
 
+      <!-- PIN protection -->
+      <div class="settings-section" id="pin-section">
+        <h3>PIN protection</h3>
+
+        <div class="settings-row">
+          <div class="settings-label-group">
+            <strong>PIN</strong>
+            <span id="pin-status-text">Off. Anyone who opens the popup sees your credentials.</span>
+          </div>
+        </div>
+
+        <div class="pin-settings" id="pin-form-enable">
+          <input type="password" inputmode="numeric" autocomplete="off" maxlength="8" class="input" id="pin-new" placeholder="New PIN (4-8 digits)" aria-label="New PIN" />
+          <input type="password" inputmode="numeric" autocomplete="off" maxlength="8" class="input" id="pin-repeat" placeholder="Repeat the PIN" aria-label="Repeat the PIN" />
+          <div><button class="button" id="pin-enable-btn" type="button">Enable PIN</button></div>
+        </div>
+
+        <div class="pin-settings" id="pin-form-manage" style="display: none;">
+          <input type="password" inputmode="numeric" autocomplete="off" maxlength="8" class="input" id="pin-current" placeholder="Current PIN" aria-label="Current PIN" />
+          <input type="password" inputmode="numeric" autocomplete="off" maxlength="8" class="input" id="pin-change-new" placeholder="New PIN (to change it)" aria-label="New PIN" />
+          <input type="password" inputmode="numeric" autocomplete="off" maxlength="8" class="input" id="pin-change-repeat" placeholder="Repeat the new PIN" aria-label="Repeat the new PIN" />
+          <div>
+            <button class="button" id="pin-change-btn" type="button">Change PIN</button>
+            <button class="button" id="pin-disable-btn" type="button">Disable PIN</button>
+          </div>
+        </div>
+
+        <div class="pin-feedback" id="pin-feedback" role="alert"></div>
+
+        <div class="settings-row">
+          <div class="settings-label-group">
+            <strong>Unlock time</strong>
+            <span>Minutes the extension stays unlocked after the PIN is entered</span>
+          </div>
+          <input type="number" class="input-small" id="setting-pin-unlock-minutes" min="1" max="60" value="5" />
+        </div>
+
+        <div class="settings-row">
+          <div class="settings-label-group">
+            <span>5 wrong PINs lock the PIN for 15 minutes. If you forget it, log out on the Options page: that removes the PIN together with the Vault token.</span>
+          </div>
+        </div>
+      </div>
+
       <!-- Export/Import -->
       <div class="settings-section">
         <h3>Data</h3>
