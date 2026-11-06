@@ -970,3 +970,16 @@ body.dark-theme input[type='search']:focus {
 .about-list-item:hover svg path {
   opacity: 1;
 }
+
+/* Search match highlight */
+mark {
+  background: #ffe58a;
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+body.dark-theme mark {
+  background: #7a5c00;
+  color: #fff;
+}
