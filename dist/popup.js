@@ -100,7 +100,14 @@ async function querySecrets(searchString, manualSearch) {
   if (!searchString || searchString.length === 0) {
     searchString = currentUrl || ''
   }
-  if (!searchString) return
+  if (!searchString) {
+    // The URL of tabs outside the host permissions (chrome://, about:blank)
+    // is hidden from the extension
+    notify.clear().info('No matching key found for this page.', {
+      removeOption: false,
+    })
+    return
+  }
 
   resultList.textContent = ''
   const promises = []
