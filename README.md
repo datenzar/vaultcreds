@@ -28,6 +28,7 @@ A Browser extension to leverage HashiCorp Vault as Credential Storage for teams.
 17. Import credentials from CSV — upload a CSV file to bulk import credentials into Vault
 18. Settings page — configure popup timeout, autofill delay, clipboard clear delay, save banner behavior and more
 19. Optional PIN — nothing is shown, copied or filled until the PIN is entered (see [PIN protection](#pin-protection))
+20. Last used first — when a site has several accounts, the one you used last on that site is listed first (popup and quick fill) with a "last used" mark. Only the host, the secret path and the login are remembered, on this device; Logout clears them
 
 
 ## Authentication Methods
