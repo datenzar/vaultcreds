@@ -40,6 +40,7 @@
             <button type="button" class="auth-btn" data-value="ldap">LDAP</button>
             <button type="button" class="auth-btn" data-value="userpass">Userpass</button>
             <button type="button" class="auth-btn" data-value="web">Web Login</button>
+            <button type="button" class="auth-btn" data-value="token">Token</button>
           </div>
           <input type="hidden" name="authMount" id="authMount" value="ldap" />
         </label>
@@ -57,6 +58,11 @@
         <label class="label" id="passwordLabel">
           Password:
           <input type="password" class="input" name="pass" id="passBox" />
+        </label>
+
+        <label class="label" id="tokenLabel" style="display: none;">
+          Vault token:
+          <input type="password" class="input" name="token" id="tokenBox" autocomplete="off" placeholder="Periodic token created with: vault token create -period=..." />
         </label>
 
         <label class="label">

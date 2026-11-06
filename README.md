@@ -9,7 +9,7 @@ A Browser extension to leverage HashiCorp Vault as Credential Storage for teams.
 
 ## Current features
 
-1. Connect to Vault via multiple authentication methods: LDAP, Userpass, Web Login, or Token Grabber
+1. Connect to Vault via multiple authentication methods: LDAP, Userpass, Web Login, a periodic Token, or Token Grabber
 2. Visual status indicators — green checkmark badge on successful login, red dot on logout
 3. Automatic badge on extension icon when credentials exist for current page
 4. Search and select credentials from popup
@@ -56,6 +56,31 @@ This method supports **all Vault authentication backends** including:
 
 ### 3. Token Grabber
 Manually grab an existing token from an open Vault tab. Useful if you're already logged into Vault in your browser.
+
+### 4. Token (periodic token)
+Paste a Vault token that you created yourself. If it is a **periodic** token, the extension renews it in the background, so you do not have to log in again every 24 hours and it survives a browser restart.
+
+1. Select "Token", enter the Vault server URL and paste the token
+2. The extension checks it with `auth/token/lookup-self` and warns if the token is not renewable or not periodic
+
+Create such a token, if your policy allows it (needs `sudo` on `auth/token/create`):
+
+```bash
+vault token create -period=168h -orphan -policy=<your-policy>
+```
+
+or let a Vault admin configure a token role once and create the token from it:
+
+```bash
+vault write auth/token/roles/vaultcreds period=168h orphan=true allowed_policies=<your-policy>
+vault token create -role=vaultcreds
+```
+
+Notes:
+- The token needs the same policy as a normal login (read access to your KV store) and permission to renew itself: `auth/token/renew-self` and `auth/token/lookup-self` are part of the `default` policy.
+- Choose a `period` longer than the longest time the browser stays closed. If the browser is closed for longer than the period, the token expires and you must create a new one.
+- The extension renews a periodic token once half of its period has passed. A red `!` badge on the extension icon means the renewal failed.
+- The token is kept in `storage.local` (plain text in your browser profile), so give it a narrow policy.
 
 ### Token grabber
 
