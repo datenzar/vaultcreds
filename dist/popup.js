@@ -87,14 +87,18 @@ async function populatePathSelect() {
 
   const uniquePaths = [...secretList]
 
-  if (uniquePaths.length === 0) {
+  // With no active folders the default one is offered, and saving activates it
+  const notChecked = uniquePaths.length === 0
+  if (notChecked) {
     uniquePaths.push(settings.defaultSubpath)
   }
+  const hint = document.getElementById('save-path-hint')
+  if (hint) hint.style.display = notChecked ? 'block' : 'none'
 
   uniquePaths.forEach((path) => {
     const option = document.createElement('option')
     option.value = path
-    option.textContent = path
+    option.textContent = notChecked ? `${path} (not checked in Options)` : path
     if (path === settings.defaultSubpath) {
       option.selected = true
     }
@@ -587,7 +591,10 @@ async function saveSecretToVault(title, username, password, subPath = 'main') {
 
   if (!secretList.includes(subPath)) {
     secretList.push(subPath)
-    await browser.storage.sync.set({ secrets: secretList })
+    // Stored the way Vault lists folders and Options shows them: "main/"
+    await browser.storage.sync.set({
+      secrets: secretList.map((path) => `${path}/`),
+    })
   }
 
   return {

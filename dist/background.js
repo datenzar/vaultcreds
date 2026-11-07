@@ -139,7 +139,7 @@ async function autoFillSecrets(message, sender) {
 
   for (const secret of secretList) {
     const secretKeys = await vault.list(
-      `/${storeComponents.root}/metadata/${storeComponents.subPath}/${secret}`
+      `/${storeComponents.root}/metadata/${storeComponents.subPath}/${secretFolder(secret)}`
     )
     for (const key of secretKeys.data.keys) {
       const pattern = new RegExp(key)
@@ -249,6 +249,12 @@ async function newStateHandler(newState) {
 
 // The secret used last on a host, so that it can be listed first. Only the
 // host and an id (secret path and login) are stored, never a password.
+// A folder is stored as Vault lists it ("main/"), but older saves and the popup
+// have written it without the slash. Always build paths from the same form.
+function secretFolder(secret) {
+  return `${secret.replace(/\/+$/, '')}/`
+}
+
 function credentialId(secret, key, username) {
   return `${secret.replace(/\/+$/, '')}/${key}#${username}`
 }
@@ -307,7 +313,7 @@ async function hasCredentialsForPage(hostname) {
   for (const secret of secretList) {
     try {
       const secretKeys = await vault.list(
-        `/${storeComponents.root}/metadata/${storeComponents.subPath}/${secret}`
+        `/${storeComponents.root}/metadata/${storeComponents.subPath}/${secretFolder(secret)}`
       )
       if (secretKeys.data.keys.some((k) => keyMatchesHost(k, cleanHostname))) {
         return true
@@ -335,12 +341,12 @@ async function getCredentialsForPage(hostname) {
   for (const secret of secretList) {
     try {
       const secretKeys = await vault.list(
-        `/${storeComponents.root}/metadata/${storeComponents.subPath}/${secret}`
+        `/${storeComponents.root}/metadata/${storeComponents.subPath}/${secretFolder(secret)}`
       )
       for (const key of secretKeys.data.keys) {
         if (keyMatchesHost(key, cleanHostname)) {
           const credentials = await vault.get(
-            `/${storeComponents.root}/data/${storeComponents.subPath}/${secret}${key}`
+            `/${storeComponents.root}/data/${storeComponents.subPath}/${secretFolder(secret)}${key}`
           )
           const data = credentials.data.data
           const usernameKeys = Object.keys(data).filter(
@@ -693,12 +699,12 @@ async function checkCredentialsExist(message, sender) {
   for (const secret of secretList) {
     try {
       const secretKeys = await vault.list(
-        `/${storeComponents.root}/metadata/${storeComponents.subPath}/${secret}`
+        `/${storeComponents.root}/metadata/${storeComponents.subPath}/${secretFolder(secret)}`
       )
       for (const key of secretKeys.data.keys) {
         if (hostname === clearHostname(key)) {
           const credentials = await vault.get(
-            `/${storeComponents.root}/data/${storeComponents.subPath}/${secret}${key}`
+            `/${storeComponents.root}/data/${storeComponents.subPath}/${secretFolder(secret)}${key}`
           )
           const data = credentials.data.data
           const usernames = Object.entries(data)
