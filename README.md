@@ -171,7 +171,7 @@ Example:
 
 5. Get a Token via the Options page of this extension.
 
-> **Note:** You can store credentials in any KV store within your Vault instance, not just `/secret/vaultPass`. Specify your custom secrets path in the Options page.
+> **Note:** You can store credentials in any KV store within your Vault instance, not just `/secret/vaultCreds`. Specify your custom secrets path in the Options page.
 
 ## Example policies
 
