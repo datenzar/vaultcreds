@@ -209,6 +209,10 @@ The extension exposes no `web_accessible_resources`, so a web page cannot probe 
 
 Tested with Vault 1.0.x and above.
 
+## Report a problem
+
+Use **About → Report Issue** in the extension, or write to vaultcreds@afteroot.info. Each email becomes an issue in this project, so no GitLab account is needed. The prefilled email contains only the extension version and the browser; never send tokens, passwords or Vault addresses.
+
 ## Contribute
 
 ### Pre-Commit Hook
