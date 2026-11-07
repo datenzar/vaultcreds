@@ -30,6 +30,7 @@ const SETTING_DEFAULTS = {
   clipboardTimeout: 30,
   saveBanner: true,
   quickfillEnabled: true,
+  fillToast: true,
 }
 
 async function getSettings() {
@@ -41,6 +42,7 @@ async function getSettings() {
     'clipboardTimeout',
     'saveBanner',
     'quickfillEnabled',
+    'fillToast',
   ])
   return {
     autofillDelay: result.autofillDelay ?? SETTING_DEFAULTS.autofillDelay,
@@ -52,6 +54,7 @@ async function getSettings() {
     saveBanner: result.saveBanner ?? SETTING_DEFAULTS.saveBanner,
     quickfillEnabled:
       result.quickfillEnabled ?? SETTING_DEFAULTS.quickfillEnabled,
+    fillToast: result.fillToast ?? SETTING_DEFAULTS.fillToast,
   }
 }
 
@@ -247,12 +250,74 @@ function handleFillCredits(request) {
     pendingLogin = { username: request.username, at: Date.now() }
   }
 
+  const login = shortLogin(request.username)
   if (request.autoLogin) {
     const formNode = passwordNode?.closest('form') || document
     setTimeout(() => {
-      clickSubmitButton(formNode)
+      const pressed = clickSubmitButton(formNode)
+      showFillToast(
+        pressed
+          ? `Filled: ${login} · ${pressedLabel(pressed)} pressed`
+          : `Filled: ${login}`
+      )
     }, 300)
     browser.runtime.sendMessage({ message: 'close_popup' })
+  } else {
+    showFillToast(`Filled: ${login}`)
+  }
+}
+
+const FILL_TOAST_MS = 2500
+const FILL_TOAST_MAX_LOGIN = 40
+
+// Only the login name is ever shown, and a long one is cut
+function shortLogin(username) {
+  const login = String(username ?? '')
+  return login.length > FILL_TOAST_MAX_LOGIN
+    ? `${login.slice(0, FILL_TOAST_MAX_LOGIN - 1)}…`
+    : login
+}
+
+function pressedLabel(button) {
+  const text = (button.textContent || button.value || '').trim().toLowerCase()
+  return NEXT_STEP_WORDS.includes(text) ? 'Next' : 'Sign in'
+}
+
+// A short notice in a corner of the page. It ignores the mouse, so it never
+// blocks the page, and it removes itself. The text is set as plain text.
+async function showFillToast(text) {
+  try {
+    const settings = await getSettings()
+    if (!settings.fillToast) return
+    const isDark =
+      (await browser.storage.sync.get('darkTheme')).darkTheme === true
+    const c = quickFillColors(isDark)
+
+    document.getElementById('vaultcreds-toast')?.remove()
+    const host = document.createElement('div')
+    host.id = 'vaultcreds-toast'
+    host.style.cssText =
+      'all:initial;position:fixed;right:16px;bottom:16px;' +
+      'z-index:2147483647;pointer-events:none;'
+    const shadow = host.attachShadow({ mode: 'closed' })
+    const toast = document.createElement('div')
+    toast.setAttribute('role', 'status')
+    toast.style.cssText = `
+      font:13px/1.4 sans-serif;
+      max-width:320px;
+      padding:8px 12px;
+      border-radius:8px;
+      background:${c.bg};
+      color:${c.text};
+      border:0.5px solid ${c.border};
+      box-shadow:${c.shadow};
+    `
+    toast.textContent = text
+    shadow.append(toast)
+    document.body.appendChild(host)
+    setTimeout(() => host.remove(), FILL_TOAST_MS)
+  } catch {
+    // The notice is cosmetic: never let it break a fill
   }
 }
 
@@ -299,7 +364,7 @@ function clickSubmitButton(scope) {
       const text = (el.textContent || el.value || '').trim().toLowerCase()
       if (NEXT_STEP_WORDS.includes(text) && isVisible(el)) {
         setTimeout(() => el.click(), 200)
-        return true
+        return el
       }
     }
   }
@@ -325,7 +390,7 @@ function clickSubmitButton(scope) {
 
       if (isSubmitBtn && isVisible(el)) {
         setTimeout(() => el.click(), 200)
-        return true
+        return el
       }
     }
   }
