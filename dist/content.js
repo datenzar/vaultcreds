@@ -143,8 +143,8 @@ function findUsernameNodeIn(
 ) {
   const matches = [
     '[type="text"][name="LoginUserName"]',
-    '[autocomplete="email"]',
-    '[autocomplete="username"]',
+    '[autocomplete~="email"]',
+    '[autocomplete~="username"]',
     '[autocomplete="nickname"]',
     'input[id="username"]',
     'input[id="userid"]',
@@ -235,9 +235,17 @@ function handleFillCredits(request) {
   const usernameNode = formNode
     ? findUsernameNodeIn(formNode, true)
     : findUsernameNodeIn(document, true, request.isUserTriggered)
-  if (!usernameNode) return
+  // The password step of a split login has no username field to fill
+  if (!usernameNode && !passwordNode) return
 
-  fillIn(usernameNode, request.username)
+  if (usernameNode && !request.passwordOnly) {
+    fillIn(usernameNode, request.username)
+  }
+
+  // Username step of a split login: the password follows on the next step
+  if (request.autoLogin && !(passwordNode && isVisible(passwordNode))) {
+    pendingLogin = { username: request.username, at: Date.now() }
+  }
 
   if (request.autoLogin) {
     const formNode = passwordNode?.closest('form') || document
@@ -278,7 +286,24 @@ function handleFetchToken() {
   })
 }
 
+const NEXT_STEP_WORDS = ['next', 'continue', 'далі', 'продовжити']
+
 function clickSubmitButton(scope) {
+  {
+    // Pages like Google's have no form and an unlabelled submit button that
+    // does nothing, so a button named Next/Continue has to win over it
+    const buttons = scope.querySelectorAll(
+      'button, input[type="button"], input[type="submit"]'
+    )
+    for (const el of buttons) {
+      const text = (el.textContent || el.value || '').trim().toLowerCase()
+      if (NEXT_STEP_WORDS.includes(text) && isVisible(el)) {
+        setTimeout(() => el.click(), 200)
+        return true
+      }
+    }
+  }
+
   const submitSelectors = [
     'button[type="submit"]',
     'input[type="submit"]',
@@ -549,6 +574,16 @@ async function showSaveBanner(hostname, username, password) {
   scheduleClose()
 }
 
+// Position functions of the icons on the page; each one removes its icon when
+// its field is gone. Declared before the first injectQuickFillIcons() call.
+// With Auto login, the account chosen on the username step of a split login
+// is remembered (in memory only) so its password can follow on the next step
+const PENDING_LOGIN_SECONDS = 60
+let pendingLogin = null
+
+const quickFillIcons = new Set()
+let credentialsCheck = null
+
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => {
     checkBadge()
@@ -561,7 +596,35 @@ if (document.readyState === 'loading') {
   injectQuickFillIcons()
 }
 
+// Whether Vault has a secret for this site. Cached for a short time so that
+// page changes do not repeat the request.
+function pageHasCredentials() {
+  const now = Date.now()
+  if (!credentialsCheck || now - credentialsCheck.at > 30000) {
+    credentialsCheck = {
+      at: now,
+      result: browser.runtime
+        .sendMessage({
+          type: 'has_credentials_for_page',
+          hostname: window.location.hostname,
+        })
+        .then((found) => found === true)
+        .catch(() => false),
+    }
+  }
+  return credentialsCheck.result
+}
+
+// Split logins swap the form without a page load: look again when the page
+// changes (once the changes settle)
+let iconTimer
+new MutationObserver(() => {
+  clearTimeout(iconTimer)
+  iconTimer = setTimeout(injectQuickFillIcons, 300)
+}).observe(document.documentElement, { childList: true, subtree: true })
+
 async function injectQuickFillIcons() {
+  for (const reposition of [...quickFillIcons]) reposition()
   const settings = await getSettings()
   if (!settings.quickfillEnabled) return
 
@@ -595,57 +658,107 @@ async function injectQuickFillIcons() {
     (el) => el && el.tagName === 'INPUT'
   )
 
-  for (const field of allFields) {
-    if (field.dataset.vcInjected) continue
-    field.dataset.vcInjected = 'true'
+  if (allFields.some(isVisible)) await continuePendingLogin()
 
-    const fieldHeight = field.offsetHeight
-    const iconSize = Math.max(14, Math.min(20, fieldHeight - 6))
-    const svgSize = Math.round(iconSize * 0.6)
-
-    const icon = document.createElement('div')
-    icon.style.cssText = `
-      position: fixed;
-      width: ${iconSize}px;
-      height: ${iconSize}px;
-      background: #1c96fc;
-      border-radius: 3px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 2147483646;
-    `
-    icon.innerHTML = `
-      <svg width="${svgSize}" height="${svgSize}" viewBox="0 0 16 16" fill="none">
-        <rect x="2" y="7" width="12" height="8" rx="1.5" stroke="#fff" stroke-width="1.5"/>
-        <path d="M5 7V5a3 3 0 016 0v2" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
-        <circle cx="8" cy="11" r="1" fill="#fff"/>
-      </svg>
-    `
-
-    document.body.appendChild(icon)
-
-    const positionIcon = () => {
-      const rect = field.getBoundingClientRect()
-      if (rect.width === 0 && rect.height === 0) {
-        icon.style.display = 'none'
-        return
-      }
-      icon.style.display = 'flex'
-      icon.style.top = `${rect.top + rect.height / 2 - iconSize / 2}px`
-      icon.style.left = `${rect.right - iconSize - 3}px`
+  const fields = [...allFields]
+  // A split login shows the username alone first: offer the icon there too, but
+  // only when the page has no password field and there are secrets for the site
+  if (!allFields.some(isVisible)) {
+    const usernameField = findUsernameNodeIn(document, true)
+    if (usernameField && (await pageHasCredentials())) {
+      fields.push(usernameField)
     }
-
-    positionIcon()
-    window.addEventListener('scroll', positionIcon, { passive: true })
-    window.addEventListener('resize', positionIcon, { passive: true })
-
-    icon.addEventListener('click', async (e) => {
-      e.stopPropagation()
-      await showQuickFillDropdown(icon)
-    })
   }
+
+  for (const field of fields) attachQuickFillIcon(field)
+}
+
+async function continuePendingLogin() {
+  const pending = pendingLogin
+  pendingLogin = null
+  if (!pending || Date.now() - pending.at > PENDING_LOGIN_SECONDS * 1000) return
+  const { autoLogin } = await browser.storage.sync.get('autoLogin')
+  if (autoLogin !== true) return
+
+  // Asked again so that a locked extension still gives nothing away
+  const response = await browser.runtime
+    .sendMessage({
+      type: 'get_credentials_for_page',
+      hostname: window.location.hostname,
+    })
+    .catch(() => null)
+  if (!Array.isArray(response)) return
+  const cred = response.find((c) => c.username === pending.username)
+  if (!cred) return
+
+  handleFillCredits({
+    username: cred.username,
+    password: cred.password,
+    isUserTriggered: true,
+    passwordOnly: true,
+    autoLogin: true,
+  })
+}
+
+function attachQuickFillIcon(field) {
+  if (field.dataset.vcInjected) return
+  field.dataset.vcInjected = 'true'
+
+  const fieldHeight = field.offsetHeight
+  const iconSize = Math.max(14, Math.min(20, fieldHeight - 6))
+  const svgSize = Math.round(iconSize * 0.6)
+
+  const icon = document.createElement('div')
+  icon.style.cssText = `
+    position: fixed;
+    width: ${iconSize}px;
+    height: ${iconSize}px;
+    background: #1c96fc;
+    border-radius: 3px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2147483646;
+  `
+  icon.innerHTML = `
+    <svg width="${svgSize}" height="${svgSize}" viewBox="0 0 16 16" fill="none">
+      <rect x="2" y="7" width="12" height="8" rx="1.5" stroke="#fff" stroke-width="1.5"/>
+      <path d="M5 7V5a3 3 0 016 0v2" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="8" cy="11" r="1" fill="#fff"/>
+    </svg>
+  `
+
+  document.body.appendChild(icon)
+
+  const positionIcon = () => {
+    if (!field.isConnected) {
+      // The page replaced its form (split logins do): drop the stale icon
+      icon.remove()
+      quickFillIcons.delete(positionIcon)
+      window.removeEventListener('scroll', positionIcon)
+      window.removeEventListener('resize', positionIcon)
+      return
+    }
+    const rect = field.getBoundingClientRect()
+    if (rect.width === 0 && rect.height === 0) {
+      icon.style.display = 'none'
+      return
+    }
+    icon.style.display = 'flex'
+    icon.style.top = `${rect.top + rect.height / 2 - iconSize / 2}px`
+    icon.style.left = `${rect.right - iconSize - 3}px`
+  }
+
+  quickFillIcons.add(positionIcon)
+  positionIcon()
+  window.addEventListener('scroll', positionIcon, { passive: true })
+  window.addEventListener('resize', positionIcon, { passive: true })
+
+  icon.addEventListener('click', async (e) => {
+    e.stopPropagation()
+    await showQuickFillDropdown(icon)
+  })
 }
 
 async function showQuickFillDropdown(anchor) {
@@ -728,7 +841,9 @@ async function showQuickFillDropdown(anchor) {
         'mouseleave',
         () => (item.style.background = '#fff')
       )
-      item.addEventListener('click', () => {
+      item.addEventListener('click', async () => {
+        // The icon follows the same Auto login switch as the popup
+        const { autoLogin } = await browser.storage.sync.get('autoLogin')
         browser.runtime
           .sendMessage({
             type: 'last_used_set',
@@ -740,7 +855,7 @@ async function showQuickFillDropdown(anchor) {
           username: cred.username,
           password: cred.password,
           isUserTriggered: true,
-          autoLogin: false,
+          autoLogin: autoLogin === true,
         })
         dropdown.remove()
       })

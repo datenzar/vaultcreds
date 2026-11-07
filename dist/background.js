@@ -279,6 +279,46 @@ async function handleLastUsedMessage(message) {
   return true
 }
 
+// A Vault key is a pattern for the host (see README) or the host itself. A key
+// that is not a valid pattern is compared as plain text instead of failing.
+function keyMatchesHost(key, cleanHostname) {
+  try {
+    if (new RegExp(key).test(cleanHostname)) return true
+  } catch {
+    /* not a valid pattern, compared as text below */
+  }
+  return cleanHostname === clearHostname(key)
+}
+
+// Cheap check (key names only, no secrets are read) used to decide whether the
+// quick-fill icon is offered on a page
+async function hasCredentialsForPage(hostname) {
+  const vaultToken = await getVaultToken()
+  const vaultAddress = await storage.sync.get('vaultAddress')
+  if (!vaultToken || !vaultAddress || !(await isUnlocked())) return false
+
+  const secretList = await storage.sync.get('secrets', [])
+  const storeComponents = storePathComponents(
+    await storage.sync.get('storePath')
+  )
+  const cleanHostname = clearHostname(hostname)
+  const vault = new Vault(vaultToken, vaultAddress)
+
+  for (const secret of secretList) {
+    try {
+      const secretKeys = await vault.list(
+        `/${storeComponents.root}/metadata/${storeComponents.subPath}/${secret}`
+      )
+      if (secretKeys.data.keys.some((k) => keyMatchesHost(k, cleanHostname))) {
+        return true
+      }
+    } catch {
+      continue
+    }
+  }
+  return false
+}
+
 async function getCredentialsForPage(hostname) {
   const vaultToken = await getVaultToken()
   const vaultAddress = await storage.sync.get('vaultAddress')
@@ -298,11 +338,7 @@ async function getCredentialsForPage(hostname) {
         `/${storeComponents.root}/metadata/${storeComponents.subPath}/${secret}`
       )
       for (const key of secretKeys.data.keys) {
-        const pattern = new RegExp(key)
-        if (
-          pattern.test(cleanHostname) ||
-          cleanHostname === clearHostname(key)
-        ) {
+        if (keyMatchesHost(key, cleanHostname)) {
           const credentials = await vault.get(
             `/${storeComponents.root}/data/${storeComponents.subPath}/${secret}${key}`
           )
@@ -598,6 +634,11 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
         unlocked ? (await storage.sync.get('secrets', [])) || ['main'] : null
       )
     })
+    return true
+  }
+
+  if (message.type === 'has_credentials_for_page') {
+    hasCredentialsForPage(message.hostname).then(sendResponse)
     return true
   }
 
