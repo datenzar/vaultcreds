@@ -52,6 +52,7 @@ async function mainLoaded() {
   }
 
   vaultToken = await getVaultToken()
+  await showTokenWarning(Boolean(vaultToken))
   if (!vaultToken || vaultToken.length === 0) {
     return notify.clear().info(
       `No Vault-Token information available.<br>
@@ -70,6 +71,15 @@ async function mainLoaded() {
 
   await populatePathSelect()
   await reloadSecrets()
+}
+
+// The renewal failure is kept by the background worker; no token value is read
+async function showTokenWarning(loggedIn) {
+  const warning = document.getElementById('token-warning')
+  if (!warning) return
+  const { tokenRenewFailed } =
+    await browser.storage.session.get('tokenRenewFailed')
+  warning.style.display = loggedIn && tokenRenewFailed ? 'block' : 'none'
 }
 
 // Vault returns LIST keys with a trailing slash ("main/") while the path

@@ -34,6 +34,10 @@
 
     <main class="main">
       <div role="alert" id="notify" aria-live="assertive"></div>
+      <div id="token-warning" class="notify notify--error" style="display: none">
+        The Vault token could not be renewed.
+        <a href="/options.html" class="link">Log in again</a>.
+      </div>
       <label for="vault-search">Search Secrets:</label>
       <input
         type="search"

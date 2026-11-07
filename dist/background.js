@@ -2,6 +2,8 @@
 
 const idealTokenTTL = '24h'
 const tokenCheckAlarm = 'tokenCheck'
+// Set in storage.session while the last token renewal failed (no token value)
+const TOKEN_FAILED_KEY = 'tokenRenewFailed'
 const tokenRenewAlarm = 'tokenRenew'
 const PENDING_SAVE_TTL_MS = 30000
 const LAST_USED_MAX_HOSTS = 200
@@ -125,6 +127,11 @@ async function autoFillSecrets(message, sender) {
 
   if (!vaultToken || !vaultAddress) return
 
+  if (await hasTokenFailed()) {
+    await showErrorBadge(sender.tab.id)
+    return
+  }
+
   if (!(await isUnlocked())) {
     await showLockBadge(sender.tab.id)
     return
@@ -200,10 +207,12 @@ async function renewToken(force = false) {
       if ((await chrome.browserAction.getBadgeText({})) === '!') {
         await chrome.browserAction.setBadgeText({ text: '' })
       }
+      await chrome.storage.session.remove(TOKEN_FAILED_KEY)
     } catch (e) {
       console.log(e)
       await chrome.browserAction.setBadgeBackgroundColor({ color: '#FF0000' })
       await chrome.browserAction.setBadgeText({ text: '!' })
+      await chrome.storage.session.set({ [TOKEN_FAILED_KEY]: Date.now() })
 
       refreshTokenTimer()
     }
@@ -585,6 +594,8 @@ async function resetPin() {
 // The lock badge is per tab, so it is re-applied whenever the lock state or
 // the tab changes, not only when a page loads.
 const LOCK_BADGE = '🔒'
+const ERROR_BADGE = '!'
+const ERROR_BADGE_COLOR = '#FF0000'
 // Fully transparent: only the emoji shows, whatever the global colour is
 const LOCK_BADGE_COLOR = [0, 0, 0, 0]
 const BADGE_COLOR = '#1c98ed'
@@ -602,41 +613,58 @@ async function showLockBadge(tabId) {
   await chrome.action.setBadgeText({ text: LOCK_BADGE, tabId })
 }
 
-async function hideLockBadge(tabId) {
+async function showErrorBadge(tabId) {
+  await chrome.action.setBadgeBackgroundColor({
+    color: ERROR_BADGE_COLOR,
+    tabId,
+  })
+  await chrome.action.setBadgeText({ text: ERROR_BADGE, tabId })
+}
+
+async function hasTokenFailed() {
+  const stored = await chrome.storage.session.get(TOKEN_FAILED_KEY)
+  return Boolean(stored[TOKEN_FAILED_KEY])
+}
+
+async function hideStateBadge(tabId) {
   await chrome.action.setBadgeText({ text: '', tabId })
   // Give the tab the normal colour back for the credentials badge
   await chrome.action.setBadgeBackgroundColor({ color: BADGE_COLOR, tabId })
 }
 
-async function isLockedAndLoggedIn() {
-  const state = await getPinState()
-  if (!state.enabled || state.unlocked) return false
+// 'error' (the token could not be renewed) wins over 'locked', which wins over
+// the normal credentials badge. Nothing shows without a login.
+async function badgeState() {
   const vaultToken = await getVaultToken()
   const { vaultAddress } = await chrome.storage.sync.get('vaultAddress')
-  return Boolean(vaultToken && vaultAddress)
+  if (!vaultToken || !vaultAddress) return 'normal'
+  if (await hasTokenFailed()) return 'error'
+  const state = await getPinState()
+  return state.enabled && !state.unlocked ? 'locked' : 'normal'
 }
 
-async function applyLockBadge(tab, { restoreCredentials = false } = {}) {
+async function applyBadgeState(tab, { restoreCredentials = false } = {}) {
   if (!tab || tab.id === undefined || tab.id < 0) return
   try {
     const shown = await chrome.action.getBadgeText({ tabId: tab.id })
-    if (await isLockedAndLoggedIn()) {
-      if (shown !== LOCK_BADGE) {
-        await showLockBadge(tab.id)
-      }
-    } else if (shown === LOCK_BADGE) {
-      await hideLockBadge(tab.id)
+    const state = await badgeState()
+    if (state === 'error') {
+      if (shown !== ERROR_BADGE) await showErrorBadge(tab.id)
+    } else if (state === 'locked') {
+      if (shown !== LOCK_BADGE) await showLockBadge(tab.id)
+    } else if (shown === LOCK_BADGE || shown === ERROR_BADGE) {
+      await hideStateBadge(tab.id)
       if (restoreCredentials && tab.url) {
         await autoFillSecrets(null, { tab })
       }
     }
   } catch (e) {
     // The tab may be gone or not allow a badge
-    console.log('[VaultCreds] lock badge skipped', e)
+    console.log('[VaultCreds] badge skipped', e)
   }
 }
 
-async function refreshLockBadges() {
+async function refreshBadges() {
   const tabs = await chrome.tabs.query({})
   const activeIds = new Set(
     (await chrome.tabs.query({ active: true })).map((tab) => tab.id)
@@ -645,7 +673,7 @@ async function refreshLockBadges() {
   // per active folder
   await Promise.all(
     tabs.map((tab) =>
-      applyLockBadge(tab, { restoreCredentials: activeIds.has(tab.id) })
+      applyBadgeState(tab, { restoreCredentials: activeIds.has(tab.id) })
     )
   )
 }
@@ -659,31 +687,37 @@ async function scheduleLockBadgeCheck() {
     await chrome.storage.session.get('pinUnlockedUntil')
   if (pinUnlockedUntil <= Date.now()) return
   lockBadgeTimer = setTimeout(
-    () => refreshLockBadges().catch(console.error),
+    () => refreshBadges().catch(console.error),
     pinUnlockedUntil - Date.now() + 200
   )
   await chrome.alarms.create(lockBadgeAlarm, { when: pinUnlockedUntil + 200 })
 }
 
 chrome.storage.onChanged.addListener((changes, area) => {
+  const tokenChanged =
+    (area === 'session' || area === 'local') && 'vaultToken' in changes
+  // A new login or a logout ends the old failure
+  if (tokenChanged) chrome.storage.session.remove(TOKEN_FAILED_KEY)
+
   const lockChanged = area === 'session' && 'pinUnlockedUntil' in changes
   const pinChanged = area === 'local' && 'pinHash' in changes
-  if (!lockChanged && !pinChanged) return
-  scheduleLockBadgeCheck().then(refreshLockBadges).catch(console.error)
+  const failureChanged = area === 'session' && TOKEN_FAILED_KEY in changes
+  if (!lockChanged && !pinChanged && !failureChanged && !tokenChanged) return
+  scheduleLockBadgeCheck().then(refreshBadges).catch(console.error)
 })
 
 chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === lockBadgeAlarm) refreshLockBadges().catch(console.error)
+  if (alarm.name === lockBadgeAlarm) refreshBadges().catch(console.error)
 })
 
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
-  if (changeInfo.status === 'complete' || changeInfo.url) applyLockBadge(tab)
+  if (changeInfo.status === 'complete' || changeInfo.url) applyBadgeState(tab)
 })
 
 chrome.tabs.onActivated.addListener(({ tabId }) => {
   chrome.tabs
     .get(tabId)
-    .then(applyLockBadge)
+    .then(applyBadgeState)
     .catch(() => {})
 })
 
