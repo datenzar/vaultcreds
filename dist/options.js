@@ -291,7 +291,30 @@ async function secretChanged({ checkbox, item }) {
       activeSecrets.splice(index, 1)
     }
     await browser.storage.sync.set({ secrets: activeSecrets })
+    await resetDefaultSubpathIfUnchecked(checkbox.name, activeSecrets)
   }
+}
+
+const FALLBACK_DEFAULT_SUBPATH = 'main'
+
+function folderName(path) {
+  return path.replace(/\/+$/, '')
+}
+
+// The default save path must stay one of the checked folders, so when its
+// folder is unchecked the first remaining active folder takes over.
+async function resetDefaultSubpathIfUnchecked(uncheckedName, activeSecrets) {
+  const { defaultSubpath = FALLBACK_DEFAULT_SUBPATH } =
+    await browser.storage.sync.get('defaultSubpath')
+  if (folderName(uncheckedName) !== defaultSubpath) return
+  if (activeSecrets.some((path) => folderName(path) === defaultSubpath)) return
+
+  const [firstActive] = activeSecrets
+  await browser.storage.sync.set({
+    defaultSubpath: firstActive
+      ? folderName(firstActive)
+      : FALLBACK_DEFAULT_SUBPATH,
+  })
 }
 
 async function authToVault(
