@@ -1,3 +1,30 @@
+## [1.7.0](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.6.3...v1.7.0) (2026-11-07)
+
+### :sparkles: Features
+
+* **about:** send bug reports by email ([4070503](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/4070503a3af88f12b3890b25126d57824fc48ec8))
+* **auth:** log in with a user-provided periodic Vault token ([225a656](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/225a6566e2a4b9f66420722bcc091b2d6b96105a))
+* **autofill:** follow a split login with the password when auto login is on ([ed12720](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/ed127208a726d6165a8759f609851b3a03bd1ad9))
+* **autofill:** list the last used secret first for each site ([a4b04a9](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/a4b04a9175fbdef5388972044bfe3dc2711bef90))
+* **autofill:** offer quick fill on split login forms ([cc6b1c9](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/cc6b1c95905e7ab671c7f182e3c395766436135a))
+* **popup:** filter the secret list on the client and highlight matches ([d9d8644](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/d9d8644ccd69e071e87e7084f2a815c83e140db2))
+* **security:** add an optional PIN that locks the extension ([d5ab0e0](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/d5ab0e0ee052bf2e4a5653d704057f4ec3495545))
+* **security:** lock the extension after 10 seconds by default ([c49b987](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/c49b987f388e6d0bba782307c38281b33d47091e))
+* **security:** lock the extension after 2 minutes by default ([6e15cc3](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/6e15cc3b7a74102e278104ef8ebec62166449705))
+* **security:** set the PIN unlock time in seconds and lock an open popup ([4de4fe3](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/4de4fe3d5a249d8a824b2681db75b144f5eaab53))
+* **settings:** choose the default save path from the checked paths ([859ff24](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/859ff24279ee339fdff6f8d9d38d9dc504e31adf))
+
+### :fire: General Fixes and Stability Improvements
+
+* **auth:** do not revoke a user-provided token on logout ([0e3ea5a](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/0e3ea5a3e5a15bdcc68cd058ca3419bbc53cbbc7))
+* **autofill:** detect Google sign-in field and press Next on split logins ([4ae4fa8](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/4ae4fa806515389a810da6c3f64d3207f1d0274d))
+* **autofill:** honour auto login on the icon and prefer the Next button ([ae5af20](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/ae5af20a22e9e59bebfcf12352afdf9bf100da8a))
+* **autofill:** run auto login on a password-only step ([7065ec1](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/7065ec1d739e6ea18c4476ec8b1bc5a1dce14e2b))
+
+### :rocket: Style
+
+* **popup:** keep the CRLF line endings of popup.html ([4151685](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/4151685d2bd64736203b689e026d146ecf58015d))
+
 ## [1.6.3](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.6.2...v1.6.3) (2026-11-06)
 
 ### :fire: General Fixes and Stability Improvements
