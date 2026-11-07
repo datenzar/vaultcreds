@@ -581,9 +581,8 @@ async function resetPin() {
 // The lock badge is per tab, so it is re-applied whenever the lock state or
 // the tab changes, not only when a page loads.
 const LOCK_BADGE = '🔒'
-// A dark colour of its own: the lock emoji is gold, so it needs contrast and
-// must not depend on the global colour
-const LOCK_BADGE_COLOR = '#334155'
+// Fully transparent: only the emoji shows, whatever the global colour is
+const LOCK_BADGE_COLOR = [0, 0, 0, 0]
 const BADGE_COLOR = '#1c98ed'
 const lockBadgeAlarm = 'vaultcreds-lock-badge'
 let lockBadgeTimer = null
