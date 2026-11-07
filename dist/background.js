@@ -578,6 +578,91 @@ async function resetPin() {
   return { ok: true }
 }
 
+// The lock badge is per tab, so it is re-applied whenever the lock state or
+// the tab changes, not only when a page loads.
+const LOCK_BADGE = '🔒'
+const lockBadgeAlarm = 'vaultcreds-lock-badge'
+let lockBadgeTimer = null
+
+async function isLockedAndLoggedIn() {
+  const state = await getPinState()
+  if (!state.enabled || state.unlocked) return false
+  const vaultToken = await getVaultToken()
+  const { vaultAddress } = await chrome.storage.sync.get('vaultAddress')
+  return Boolean(vaultToken && vaultAddress)
+}
+
+async function applyLockBadge(tab, { restoreCredentials = false } = {}) {
+  if (!tab || tab.id === undefined || tab.id < 0) return
+  try {
+    const shown = await chrome.action.getBadgeText({ tabId: tab.id })
+    if (await isLockedAndLoggedIn()) {
+      if (shown !== LOCK_BADGE) {
+        await chrome.action.setBadgeText({ text: LOCK_BADGE, tabId: tab.id })
+      }
+    } else if (shown === LOCK_BADGE) {
+      await chrome.action.setBadgeText({ text: '', tabId: tab.id })
+      if (restoreCredentials && tab.url) {
+        await autoFillSecrets(null, { tab })
+      }
+    }
+  } catch (e) {
+    // The tab may be gone or not allow a badge
+    console.log('[VaultCreds] lock badge skipped', e)
+  }
+}
+
+async function refreshLockBadges() {
+  const tabs = await chrome.tabs.query({})
+  const activeIds = new Set(
+    (await chrome.tabs.query({ active: true })).map((tab) => tab.id)
+  )
+  // Only visible tabs look the credentials up again: that is one Vault request
+  // per active folder
+  await Promise.all(
+    tabs.map((tab) =>
+      applyLockBadge(tab, { restoreCredentials: activeIds.has(tab.id) })
+    )
+  )
+}
+
+// The unlock period ends without any event, so schedule a check: a timer for
+// precision while the worker lives, an alarm (30 s at best) as a fallback
+async function scheduleLockBadgeCheck() {
+  clearTimeout(lockBadgeTimer)
+  await chrome.alarms.clear(lockBadgeAlarm)
+  const { pinUnlockedUntil = 0 } =
+    await chrome.storage.session.get('pinUnlockedUntil')
+  if (pinUnlockedUntil <= Date.now()) return
+  lockBadgeTimer = setTimeout(
+    () => refreshLockBadges().catch(console.error),
+    pinUnlockedUntil - Date.now() + 200
+  )
+  await chrome.alarms.create(lockBadgeAlarm, { when: pinUnlockedUntil + 200 })
+}
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  const lockChanged = area === 'session' && 'pinUnlockedUntil' in changes
+  const pinChanged = area === 'local' && 'pinHash' in changes
+  if (!lockChanged && !pinChanged) return
+  scheduleLockBadgeCheck().then(refreshLockBadges).catch(console.error)
+})
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === lockBadgeAlarm) refreshLockBadges().catch(console.error)
+})
+
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (changeInfo.status === 'complete' || changeInfo.url) applyLockBadge(tab)
+})
+
+chrome.tabs.onActivated.addListener(({ tabId }) => {
+  chrome.tabs
+    .get(tabId)
+    .then(applyLockBadge)
+    .catch(() => {})
+})
+
 chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   if (typeof message.type === 'string' && message.type.startsWith('pin_')) {
     handlePinMessage(message, sender).then(sendResponse)
