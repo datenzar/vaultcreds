@@ -433,15 +433,31 @@ async function getCredentials(urlPath) {
   return await result.json()
 }
 
-// Shows a "Lock now" button when a PIN is set
+// "1:42" for the time that is left (never below 0:00)
+function formatTimeLeft(milliseconds) {
+  const seconds = Math.max(0, Math.ceil(milliseconds / 1000))
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+}
+
+// Shows a "Lock now" button with the time left when a PIN is set
 async function initLockButton() {
   const button = document.getElementById('lock-now')
-  if (!button || !(await pinStatus()).enabled) return
+  if (!button) return
+  const { enabled, unlockedUntil } = await pinStatus()
+  if (!enabled) return
   button.style.display = 'inline-block'
   button.addEventListener('click', async () => {
     await browser.runtime.sendMessage({ type: 'pin_lock' })
     location.reload()
   })
+
+  if (!unlockedUntil) return
+  const showTimeLeft = () => {
+    button.textContent = `🔒 Lock now · ${formatTimeLeft(unlockedUntil - Date.now())}`
+  }
+  showTimeLeft()
+  // The popup reloads by itself when the time runs out (scheduleAutoLock)
+  setInterval(showTimeLeft, 1000)
 }
 
 // Locks an open popup the moment the unlock time runs out
