@@ -829,11 +829,27 @@ async function showQuickFillDropdown(anchor) {
   dropdown.innerHTML = ''
 
   if (response && response.locked) {
-    // The PIN is never typed into a web page: unlock in the extension popup
+    // The PIN is never typed into a web page: unlock in the extension popup.
+    // The message opens the popup; if that is not possible it stays a hint.
     const locked = document.createElement('div')
-    locked.style.cssText = `padding:12px 14px;font-size:13px;color:${c.subtext};`
+    const hint = `padding:12px 14px;font-size:13px;color:${c.subtext};`
+    locked.style.cssText = `${hint}cursor:pointer;text-decoration:underline;`
     locked.textContent =
-      'VaultCreds is locked. Click the extension icon and enter the PIN.'
+      'VaultCreds is locked. Click here to enter the PIN in the popup.'
+    locked.addEventListener('click', async (event) => {
+      // Keep the list open: the click must not reach the "click outside" handler
+      event.stopPropagation()
+      const result = await browser.runtime
+        .sendMessage({ type: 'open_popup' })
+        .catch(() => null)
+      if (result && result.opened) {
+        dropdown.remove()
+        return
+      }
+      locked.style.cssText = hint
+      locked.textContent =
+        'VaultCreds is locked. Click the extension icon and enter the PIN.'
+    })
     dropdown.appendChild(locked)
   } else if (!response || response.length === 0) {
     const empty = document.createElement('div')

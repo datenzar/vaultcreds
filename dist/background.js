@@ -721,6 +721,17 @@ chrome.tabs.onActivated.addListener(({ tabId }) => {
     .catch(() => {})
 })
 
+async function openPopupForUnlock() {
+  try {
+    await chrome.action.openPopup()
+    return { opened: true }
+  } catch (e) {
+    // Older Chrome, or no focused window: the page keeps its text hint
+    console.log('[VaultCreds] the popup could not be opened', e)
+    return { opened: false }
+  }
+}
+
 chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   if (typeof message.type === 'string' && message.type.startsWith('pin_')) {
     handlePinMessage(message, sender).then(sendResponse)
@@ -729,6 +740,12 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
 
   if (message.type === 'last_used_get' || message.type === 'last_used_set') {
     handleLastUsedMessage(message).then(sendResponse)
+    return true
+  }
+
+  if (message.type === 'open_popup') {
+    // Only the toolbar popup asks for the PIN; the page never sees it
+    openPopupForUnlock().then(sendResponse)
     return true
   }
 
