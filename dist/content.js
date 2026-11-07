@@ -143,8 +143,8 @@ function findUsernameNodeIn(
 ) {
   const matches = [
     '[type="text"][name="LoginUserName"]',
-    '[autocomplete="email"]',
-    '[autocomplete="username"]',
+    '[autocomplete~="email"]',
+    '[autocomplete~="username"]',
     '[autocomplete="nickname"]',
     'input[id="username"]',
     'input[id="userid"]',
@@ -241,8 +241,11 @@ function handleFillCredits(request) {
 
   if (request.autoLogin) {
     const formNode = passwordNode?.closest('form') || document
+    // First step of a split login: there is no password field to submit yet,
+    // so the button that goes to the next step is the one to press
+    const isSplitStep = !passwordNode || !isVisible(passwordNode)
     setTimeout(() => {
-      clickSubmitButton(formNode)
+      clickSubmitButton(formNode, isSplitStep)
     }, 300)
     browser.runtime.sendMessage({ message: 'close_popup' })
   }
@@ -278,7 +281,9 @@ function handleFetchToken() {
   })
 }
 
-function clickSubmitButton(scope) {
+const NEXT_STEP_WORDS = ['next', 'continue', 'далі', 'продовжити']
+
+function clickSubmitButton(scope, isSplitStep = false) {
   const submitSelectors = [
     'button[type="submit"]',
     'input[type="submit"]',
@@ -296,7 +301,8 @@ function clickSubmitButton(scope) {
         text.includes('sign in') ||
         text.includes('log in') ||
         text.includes('submit') ||
-        text.includes('enter')
+        text.includes('enter') ||
+        (isSplitStep && NEXT_STEP_WORDS.some((w) => text.trim() === w))
 
       if (isSubmitBtn && isVisible(el)) {
         setTimeout(() => el.click(), 200)
