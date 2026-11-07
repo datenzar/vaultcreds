@@ -284,6 +284,21 @@ function handleFetchToken() {
 const NEXT_STEP_WORDS = ['next', 'continue', 'далі', 'продовжити']
 
 function clickSubmitButton(scope, isSplitStep = false) {
+  if (isSplitStep) {
+    // Pages like Google's have an unlabelled submit button that does nothing,
+    // so the button that is named like the next step has to win over it
+    const buttons = scope.querySelectorAll(
+      'button, input[type="button"], input[type="submit"]'
+    )
+    for (const el of buttons) {
+      const text = (el.textContent || el.value || '').trim().toLowerCase()
+      if (NEXT_STEP_WORDS.includes(text) && isVisible(el)) {
+        setTimeout(() => el.click(), 200)
+        return true
+      }
+    }
+  }
+
   const submitSelectors = [
     'button[type="submit"]',
     'input[type="submit"]',
@@ -301,8 +316,7 @@ function clickSubmitButton(scope, isSplitStep = false) {
         text.includes('sign in') ||
         text.includes('log in') ||
         text.includes('submit') ||
-        text.includes('enter') ||
-        (isSplitStep && NEXT_STEP_WORDS.some((w) => text.trim() === w))
+        text.includes('enter')
 
       if (isSubmitBtn && isVisible(el)) {
         setTimeout(() => el.click(), 200)
@@ -788,7 +802,9 @@ async function showQuickFillDropdown(anchor) {
         'mouseleave',
         () => (item.style.background = '#fff')
       )
-      item.addEventListener('click', () => {
+      item.addEventListener('click', async () => {
+        // The icon follows the same Auto login switch as the popup
+        const { autoLogin } = await browser.storage.sync.get('autoLogin')
         browser.runtime
           .sendMessage({
             type: 'last_used_set',
@@ -800,7 +816,7 @@ async function showQuickFillDropdown(anchor) {
           username: cred.username,
           password: cred.password,
           isUserTriggered: true,
-          autoLogin: false,
+          autoLogin: autoLogin === true,
         })
         dropdown.remove()
       })
