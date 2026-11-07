@@ -237,6 +237,13 @@ async function showResults(query) {
   const matches = rows.length
 
   if (!query) {
+    if (matches > 0) {
+      // A white background marks the number of accounts found for the page
+      browser.browserAction.setBadgeBackgroundColor({
+        color: '#ffffff',
+        tabId: currentTabId,
+      })
+    }
     browser.browserAction.setBadgeText({
       text: matches > 0 ? `${matches}` : '',
       tabId: currentTabId,

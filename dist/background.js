@@ -126,7 +126,7 @@ async function autoFillSecrets(message, sender) {
   if (!vaultToken || !vaultAddress) return
 
   if (!(await isUnlocked())) {
-    chrome.browserAction.setBadgeText({ text: '🔒', tabId: sender.tab.id })
+    await showLockBadge(sender.tab.id)
     return
   }
 
@@ -150,6 +150,10 @@ async function autoFillSecrets(message, sender) {
     }
   }
   if (loginCount > 0) {
+    await chrome.action.setBadgeBackgroundColor({
+      color: BADGE_COLOR,
+      tabId: sender.tab.id,
+    })
     chrome.browserAction.setBadgeText({ text: '*', tabId: sender.tab.id })
   }
 }
@@ -581,8 +585,28 @@ async function resetPin() {
 // The lock badge is per tab, so it is re-applied whenever the lock state or
 // the tab changes, not only when a page loads.
 const LOCK_BADGE = '🔒'
+// Fully transparent: only the emoji shows, whatever the global colour is
+const LOCK_BADGE_COLOR = [0, 0, 0, 0]
+const BADGE_COLOR = '#1c98ed'
+// The global colour is lost on a browser restart and was set again only when a
+// token was renewed, so set it whenever the worker starts
+chrome.action.setBadgeBackgroundColor({ color: BADGE_COLOR })
 const lockBadgeAlarm = 'vaultcreds-lock-badge'
 let lockBadgeTimer = null
+
+async function showLockBadge(tabId) {
+  await chrome.action.setBadgeBackgroundColor({
+    color: LOCK_BADGE_COLOR,
+    tabId,
+  })
+  await chrome.action.setBadgeText({ text: LOCK_BADGE, tabId })
+}
+
+async function hideLockBadge(tabId) {
+  await chrome.action.setBadgeText({ text: '', tabId })
+  // Give the tab the normal colour back for the credentials badge
+  await chrome.action.setBadgeBackgroundColor({ color: BADGE_COLOR, tabId })
+}
 
 async function isLockedAndLoggedIn() {
   const state = await getPinState()
@@ -598,10 +622,10 @@ async function applyLockBadge(tab, { restoreCredentials = false } = {}) {
     const shown = await chrome.action.getBadgeText({ tabId: tab.id })
     if (await isLockedAndLoggedIn()) {
       if (shown !== LOCK_BADGE) {
-        await chrome.action.setBadgeText({ text: LOCK_BADGE, tabId: tab.id })
+        await showLockBadge(tab.id)
       }
     } else if (shown === LOCK_BADGE) {
-      await chrome.action.setBadgeText({ text: '', tabId: tab.id })
+      await hideLockBadge(tab.id)
       if (restoreCredentials && tab.url) {
         await autoFillSecrets(null, { tab })
       }
