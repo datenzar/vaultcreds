@@ -238,7 +238,14 @@ function handleFillCredits(request) {
   // The password step of a split login has no username field to fill
   if (!usernameNode && !passwordNode) return
 
-  if (usernameNode) fillIn(usernameNode, request.username)
+  if (usernameNode && !request.passwordOnly) {
+    fillIn(usernameNode, request.username)
+  }
+
+  // Username step of a split login: the password follows on the next step
+  if (request.autoLogin && !(passwordNode && isVisible(passwordNode))) {
+    pendingLogin = { username: request.username, at: Date.now() }
+  }
 
   if (request.autoLogin) {
     const formNode = passwordNode?.closest('form') || document
@@ -569,6 +576,11 @@ async function showSaveBanner(hostname, username, password) {
 
 // Position functions of the icons on the page; each one removes its icon when
 // its field is gone. Declared before the first injectQuickFillIcons() call.
+// With Auto login, the account chosen on the username step of a split login
+// is remembered (in memory only) so its password can follow on the next step
+const PENDING_LOGIN_SECONDS = 60
+let pendingLogin = null
+
 const quickFillIcons = new Set()
 let credentialsCheck = null
 
@@ -646,6 +658,8 @@ async function injectQuickFillIcons() {
     (el) => el && el.tagName === 'INPUT'
   )
 
+  if (allFields.some(isVisible)) await continuePendingLogin()
+
   const fields = [...allFields]
   // A split login shows the username alone first: offer the icon there too, but
   // only when the page has no password field and there are secrets for the site
@@ -657,6 +671,33 @@ async function injectQuickFillIcons() {
   }
 
   for (const field of fields) attachQuickFillIcon(field)
+}
+
+async function continuePendingLogin() {
+  const pending = pendingLogin
+  pendingLogin = null
+  if (!pending || Date.now() - pending.at > PENDING_LOGIN_SECONDS * 1000) return
+  const { autoLogin } = await browser.storage.sync.get('autoLogin')
+  if (autoLogin !== true) return
+
+  // Asked again so that a locked extension still gives nothing away
+  const response = await browser.runtime
+    .sendMessage({
+      type: 'get_credentials_for_page',
+      hostname: window.location.hostname,
+    })
+    .catch(() => null)
+  if (!Array.isArray(response)) return
+  const cred = response.find((c) => c.username === pending.username)
+  if (!cred) return
+
+  handleFillCredits({
+    username: cred.username,
+    password: cred.password,
+    isUserTriggered: true,
+    passwordOnly: true,
+    autoLogin: true,
+  })
 }
 
 function attachQuickFillIcon(field) {

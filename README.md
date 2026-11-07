@@ -21,7 +21,7 @@ A Browser extension to leverage HashiCorp Vault as Credential Storage for teams.
 10. Password generator with strength indicator
 11. Multiple credential sets per site (username, username.1, username.2...)
 12. Auto token renewal — keeps your Vault token alive in the background
-13. Quick fill — inline VaultCreds icon appears inside password fields, click to pick credentials without opening the popup. On split logins (username on one step, password on the next) the icon is also offered next to the username field when Vault has a secret for the site, and it follows the form to the password step; the account chosen on the first step is listed first on the second
+13. Quick fill — inline VaultCreds icon appears inside password fields, click to pick credentials without opening the popup. On split logins (username on one step, password on the next) the icon is also offered next to the username field when Vault has a secret for the site, and it follows the form to the password step; the account chosen on the first step is listed first on the second. With Auto login on, the icon also presses Next, and the password of the account chosen on the first step is filled on the second step without another click (kept in page memory for 60 seconds only; never when Auto login is off)
 14. Highlight filled fields — filled username and password fields are briefly highlighted in blue to confirm autofill
 15. Auto-clear clipboard — copied passwords are automatically cleared from clipboard after a configurable delay
 16. Export credentials to CSV — download all Vault credentials as a CSV file directly from Settings
