@@ -150,6 +150,10 @@ async function autoFillSecrets(message, sender) {
     }
   }
   if (loginCount > 0) {
+    await chrome.action.setBadgeBackgroundColor({
+      color: BADGE_COLOR,
+      tabId: sender.tab.id,
+    })
     chrome.browserAction.setBadgeText({ text: '*', tabId: sender.tab.id })
   }
 }
@@ -584,6 +588,9 @@ const LOCK_BADGE = '🔒'
 // Fully transparent: only the emoji shows, whatever the global colour is
 const LOCK_BADGE_COLOR = [0, 0, 0, 0]
 const BADGE_COLOR = '#1c98ed'
+// The global colour is lost on a browser restart and was set again only when a
+// token was renewed, so set it whenever the worker starts
+chrome.action.setBadgeBackgroundColor({ color: BADGE_COLOR })
 const lockBadgeAlarm = 'vaultcreds-lock-badge'
 let lockBadgeTimer = null
 
