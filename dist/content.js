@@ -235,17 +235,15 @@ function handleFillCredits(request) {
   const usernameNode = formNode
     ? findUsernameNodeIn(formNode, true)
     : findUsernameNodeIn(document, true, request.isUserTriggered)
-  if (!usernameNode) return
+  // The password step of a split login has no username field to fill
+  if (!usernameNode && !passwordNode) return
 
-  fillIn(usernameNode, request.username)
+  if (usernameNode) fillIn(usernameNode, request.username)
 
   if (request.autoLogin) {
     const formNode = passwordNode?.closest('form') || document
-    // First step of a split login: there is no password field to submit yet,
-    // so the button that goes to the next step is the one to press
-    const isSplitStep = !passwordNode || !isVisible(passwordNode)
     setTimeout(() => {
-      clickSubmitButton(formNode, isSplitStep)
+      clickSubmitButton(formNode)
     }, 300)
     browser.runtime.sendMessage({ message: 'close_popup' })
   }
@@ -283,10 +281,10 @@ function handleFetchToken() {
 
 const NEXT_STEP_WORDS = ['next', 'continue', 'далі', 'продовжити']
 
-function clickSubmitButton(scope, isSplitStep = false) {
-  if (isSplitStep) {
-    // Pages like Google's have an unlabelled submit button that does nothing,
-    // so the button that is named like the next step has to win over it
+function clickSubmitButton(scope) {
+  {
+    // Pages like Google's have no form and an unlabelled submit button that
+    // does nothing, so a button named Next/Continue has to win over it
     const buttons = scope.querySelectorAll(
       'button, input[type="button"], input[type="submit"]'
     )
