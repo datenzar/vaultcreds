@@ -761,7 +761,35 @@ function attachQuickFillIcon(field) {
   })
 }
 
+// Colours of the quick fill dropdown, following the dark theme setting
+function quickFillColors(isDark) {
+  return isDark
+    ? {
+        bg: '#1e2330',
+        border: '#3a3f4a',
+        shadow: '0 8px 24px rgba(0,0,0,0.5)',
+        text: '#e2e6ed',
+        subtext: '#9aa3b0',
+        divider: '#2c3240',
+        hover: '#252c3a',
+      }
+    : {
+        bg: '#fff',
+        border: '#bac1cc',
+        shadow: '0 8px 24px rgba(0,0,0,0.12)',
+        text: '#111',
+        subtext: '#6f7682',
+        divider: '#f0f2f5',
+        hover: '#f7f8fa',
+      }
+}
+
 async function showQuickFillDropdown(anchor) {
+  // Read before the toggle check, so two quick clicks cannot open two lists
+  const isDark =
+    (await browser.storage.sync.get('darkTheme')).darkTheme === true
+  const c = quickFillColors(isDark)
+
   const existing = document.getElementById('vc-quickfill-dropdown')
   if (existing) {
     existing.remove()
@@ -773,10 +801,10 @@ async function showQuickFillDropdown(anchor) {
   dropdown.style.cssText = `
     position: absolute;
     z-index: 2147483647;
-    background: #fff;
-    border: 0.5px solid #bac1cc;
+    background: ${c.bg};
+    border: 0.5px solid ${c.border};
     border-radius: 8px;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    box-shadow: ${c.shadow};
     min-width: 220px;
     font-family: sans-serif;
     overflow: hidden;
@@ -787,7 +815,7 @@ async function showQuickFillDropdown(anchor) {
   dropdown.style.left = `${rect.left + window.scrollX - 180}px`
 
   const loading = document.createElement('div')
-  loading.style.cssText = 'padding:12px 14px;font-size:13px;color:#6f7682;'
+  loading.style.cssText = `padding:12px 14px;font-size:13px;color:${c.subtext};`
   loading.textContent = 'Loading...'
   dropdown.appendChild(loading)
   document.body.appendChild(dropdown)
@@ -803,13 +831,13 @@ async function showQuickFillDropdown(anchor) {
   if (response && response.locked) {
     // The PIN is never typed into a web page: unlock in the extension popup
     const locked = document.createElement('div')
-    locked.style.cssText = 'padding:12px 14px;font-size:13px;color:#6f7682;'
+    locked.style.cssText = `padding:12px 14px;font-size:13px;color:${c.subtext};`
     locked.textContent =
       'VaultCreds is locked. Click the extension icon and enter the PIN.'
     dropdown.appendChild(locked)
   } else if (!response || response.length === 0) {
     const empty = document.createElement('div')
-    empty.style.cssText = 'padding:12px 14px;font-size:13px;color:#6f7682;'
+    empty.style.cssText = `padding:12px 14px;font-size:13px;color:${c.subtext};`
     empty.textContent = 'No credentials found'
     dropdown.appendChild(empty)
   } else {
@@ -819,28 +847,25 @@ async function showQuickFillDropdown(anchor) {
         padding:10px 14px;
         font-size:13px;
         cursor:pointer;
-        border-bottom:0.5px solid #f0f2f5;
+        border-bottom:0.5px solid ${c.divider};
         display:flex;
         flex-direction:column;
         gap:2px;
       `
       const usernameLabel = document.createElement('span')
-      usernameLabel.style.cssText = 'font-weight:600;color:#111;'
+      usernameLabel.style.cssText = `font-weight:600;color:${c.text};`
       usernameLabel.textContent = cred.username
       const hostnameLabel = document.createElement('span')
-      hostnameLabel.style.cssText = 'color:#6f7682;font-size:11px;'
+      hostnameLabel.style.cssText = `color:${c.subtext};font-size:11px;`
       hostnameLabel.textContent = cred.lastUsed
         ? `${cred.hostname} · last used`
         : cred.hostname
       item.append(usernameLabel, hostnameLabel)
       item.addEventListener(
         'mouseenter',
-        () => (item.style.background = '#f7f8fa')
+        () => (item.style.background = c.hover)
       )
-      item.addEventListener(
-        'mouseleave',
-        () => (item.style.background = '#fff')
-      )
+      item.addEventListener('mouseleave', () => (item.style.background = c.bg))
       item.addEventListener('click', async () => {
         // The icon follows the same Auto login switch as the popup
         const { autoLogin } = await browser.storage.sync.get('autoLogin')
