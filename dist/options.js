@@ -148,8 +148,16 @@ async function querySecrets(
     }
   }
 
+  // A folder may have been stored without the trailing slash: match it anyway
+  // and keep it in the form Vault lists it
+  const asListed = (path) =>
+    availableSecrets.find(
+      (x) => x.replace(/\/+$/, '') === path.replace(/\/+$/, '')
+    )
   let activeSecrets = (await browser.storage.sync.get('secrets')).secrets || []
-  activeSecrets = activeSecrets.filter((x) => availableSecrets.includes(x))
+  activeSecrets = [
+    ...new Set(activeSecrets.map(asListed).filter((x) => x !== undefined)),
+  ]
   await browser.storage.sync.set({ secrets: activeSecrets })
   await displaySecrets(availableSecrets, activeSecrets)
 }

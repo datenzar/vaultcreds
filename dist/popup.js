@@ -587,7 +587,10 @@ async function saveSecretToVault(title, username, password, subPath = 'main') {
 
   if (!secretList.includes(subPath)) {
     secretList.push(subPath)
-    await browser.storage.sync.set({ secrets: secretList })
+    // Stored the way Vault lists folders and Options shows them: "main/"
+    await browser.storage.sync.set({
+      secrets: secretList.map((path) => `${path}/`),
+    })
   }
 
   return {
