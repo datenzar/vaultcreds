@@ -1066,3 +1066,17 @@ body.dark-theme .last-used {
 .pin-feedback--ok {
   color: var(--green);
 }
+
+.folder-issue {
+  color: #b45309;
+  font-size: 0.85em;
+}
+
+.list__item.unavailable .list__item-text-title,
+.list__item.unavailable .list__item-text-body:not(.folder-issue) {
+  opacity: 0.55;
+}
+
+.dark-theme .folder-issue {
+  color: #fbbf24;
+}

@@ -1,4 +1,4 @@
-/* global browser chrome Notify storePathComponents getVaultToken setVaultToken clearVaultToken */
+/* global browser chrome Notify storePathComponents getVaultToken setVaultToken clearVaultToken checkFolder folderIssueLabel */
 
 const notify = new Notify(document.querySelector('#notify'))
 
@@ -127,25 +127,26 @@ async function querySecrets(
     }
   )
 
+  // Leaf secrets in the store root are not folders, so they are left out
   const allSecrets = fetchList.ok
-    ? (await fetchList.json()).data.keys
+    ? (await fetchList.json()).data.keys.filter((key) => key.endsWith('/'))
     : (await browser.storage.sync.get('secrets')).secrets || []
 
+  // A folder that cannot be read stays in the list with a marker, so that it
+  // is clear why its secrets are missing
   const availableSecrets = []
+  const folderStates = new Map()
   for (const secret of allSecrets) {
-    const check = await fetch(
-      `${vaultServerAddress}/v1/${storeComponents.root}/metadata/${storeComponents.subPath}/${secret}`,
-      {
-        method: 'LIST',
-        headers: {
-          'X-Vault-Token': vaultToken,
-          'Content-Type': 'application/json',
-        },
-      }
+    availableSecrets.push(secret)
+    folderStates.set(
+      secret,
+      await checkFolder({
+        address: vaultServerAddress,
+        token: vaultToken,
+        storeComponents,
+        folder: secret,
+      })
     )
-    if (check.ok) {
-      availableSecrets.push(secret)
-    }
   }
 
   // A folder may have been stored without the trailing slash: match it anyway
@@ -159,7 +160,7 @@ async function querySecrets(
     ...new Set(activeSecrets.map(asListed).filter((x) => x !== undefined)),
   ]
   await browser.storage.sync.set({ secrets: activeSecrets })
-  await displaySecrets(availableSecrets, activeSecrets)
+  await displaySecrets(availableSecrets, activeSecrets, folderStates)
 }
 
 async function logout() {
@@ -209,7 +210,7 @@ async function logout() {
   await browser.runtime.sendMessage({ type: 'pin_reset' })
 }
 
-async function displaySecrets(secrets, activeSecrets) {
+async function displaySecrets(secrets, activeSecrets, folderStates) {
   const list = document.getElementById('secretList')
 
   for (const secret of secrets) {
@@ -239,6 +240,19 @@ async function displaySecrets(secrets, activeSecrets) {
       secretChanged({ event, checkbox, item })
     )
     secondaryContent.appendChild(checkbox)
+
+    const issue = folderIssueLabel(folderStates.get(secret) ?? { state: 'ok' })
+    if (issue) {
+      const marker = document.createElement('span')
+      marker.classList.add('list__item-text-body', 'folder-issue')
+      marker.innerText = issue
+      label.appendChild(marker)
+      // An unreadable folder cannot be switched on, but can be switched off
+      if (!checkbox.checked && folderStates.get(secret).state !== 'empty') {
+        checkbox.disabled = true
+        item.classList.add('unavailable')
+      }
+    }
 
     list.appendChild(item)
   }
