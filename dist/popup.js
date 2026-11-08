@@ -1,5 +1,5 @@
 /* eslint-disable no-prototype-builtins */
-/* global browser Notify storePathComponents getVaultToken ensureUnlocked isPinUnlocked pinStatus */
+/* global browser Notify storePathComponents getVaultToken ensureUnlocked isPinUnlocked pinStatus checkFolder folderIssueMessage */
 
 const notify = new Notify(document.querySelector('#notify'))
 const resultList = document.getElementById('resultList')
@@ -124,41 +124,34 @@ const credentialsCache = new Map()
 // Only the latest render may touch the list (older ones may finish later)
 let renderToken = 0
 
+// Folders that could not be read (or hold nothing), shown above the results
+let folderIssues = []
+
 async function loadSecretIndex() {
   const storeComponents = storePathComponents(storePath)
   const entries = []
 
-  await Promise.all(
-    secretList.map(async (secret) => {
-      const response = await fetch(
-        `${vaultServerAddress}/v1/${storeComponents.root}/metadata/${storeComponents.subPath}/${secret}`,
-        {
-          method: 'LIST',
-          headers: {
-            'X-Vault-Token': vaultToken,
-            'Content-Type': 'application/json',
-          },
-        }
-      )
-      if (!response.ok) {
-        if (response.status === 403) return
-        if (response.status !== 404) {
-          notify.error(`Unable to read ${secret}... Try re-login`, {
-            removeOption: true,
-          })
-        }
-        return
-      }
-      for (const key of (await response.json()).data.keys) {
-        if (key.endsWith('/')) continue
-        entries.push({
-          key,
-          fullPath: `${secret}/${key}`,
-          urlPath: `${vaultServerAddress}/v1/${storeComponents.root}/data/${storeComponents.subPath}/${secret}/${key}`,
-        })
-      }
-    })
+  // One folder failing must not hide the others
+  const results = await Promise.all(
+    secretList.map((secret) =>
+      checkFolder({
+        address: vaultServerAddress,
+        token: vaultToken,
+        storeComponents,
+        folder: secret,
+      })
+    )
   )
+  folderIssues = results.filter((result) => result.state !== 'ok')
+  for (const { folder, keys } of results) {
+    for (const key of keys) {
+      entries.push({
+        key,
+        fullPath: `${folder}/${key}`,
+        urlPath: `${vaultServerAddress}/v1/${storeComponents.root}/data/${storeComponents.subPath}/${folder}/${key}`,
+      })
+    }
+  }
 
   secretIndex = entries.sort((a, b) => a.fullPath.localeCompare(b.fullPath))
 }
@@ -195,6 +188,21 @@ function escapeHtml(text) {
   return node.innerHTML
 }
 
+// An empty, missing or refused folder is a warning (the user can act on it);
+// a failed request is an error
+const FOLDER_WARNINGS = ['empty', 'missing', 'forbidden']
+
+function showFolderIssues() {
+  for (const issue of folderIssues) {
+    const level = FOLDER_WARNINGS.includes(issue.state) ? 'warning' : 'error'
+    notify.message({
+      level,
+      message: folderIssueMessage(issue),
+      removeOption: true,
+    })
+  }
+}
+
 // Shows the secrets for the current page, or those matching the search text
 async function showResults(query) {
   const token = ++renderToken
@@ -203,7 +211,9 @@ async function showResults(query) {
     // The URL of tabs outside the host permissions (chrome://, about:blank)
     // is hidden from the extension
     resultList.textContent = ''
-    notify.clear().info('No matching key found for this page.', {
+    notify.clear()
+    showFolderIssues()
+    notify.info('No matching key found for this page.', {
       removeOption: false,
     })
     return
@@ -222,6 +232,7 @@ async function showResults(query) {
 
   resultList.textContent = ''
   notify.clear()
+  showFolderIssues()
   const rows = []
   const failures = []
   outcomes.forEach((outcome, index) => {

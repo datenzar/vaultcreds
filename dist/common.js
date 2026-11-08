@@ -38,6 +38,65 @@ function storePathComponents(storePath) {
   }
 }
 
+// How one folder answered a LIST request. Vault reports an empty or missing
+// folder as 404, so the two cannot be told apart; a folder that only holds
+// sub folders is "empty" for this extension, which reads secrets only.
+// state: ok | empty | forbidden | missing | unauthorized | error | network
+async function checkFolder({ address, token, storeComponents, folder }) {
+  const url = `${address}/v1/${storeComponents.root}/metadata/${storeComponents.subPath}/${folder}`
+  let response
+  try {
+    response = await fetch(url, {
+      method: 'LIST',
+      headers: { 'X-Vault-Token': token, 'Content-Type': 'application/json' },
+    })
+  } catch {
+    return { folder, state: 'network', keys: [] }
+  }
+  if (response.ok) {
+    const body = await response.json().catch(() => null)
+    const keys = (body?.data?.keys ?? []).filter((k) => !k.endsWith('/'))
+    return { folder, state: keys.length > 0 ? 'ok' : 'empty', keys }
+  }
+  const states = { 401: 'unauthorized', 403: 'forbidden', 404: 'missing' }
+  return {
+    folder,
+    state: states[response.status] ?? 'error',
+    status: response.status,
+    keys: [],
+  }
+}
+
+// Short label for a marker next to the folder (null: nothing to report)
+function folderIssueLabel(result) {
+  const labels = {
+    empty: 'No secrets',
+    forbidden: 'No permission',
+    missing: 'Not found or empty',
+    unauthorized: 'Token rejected',
+    error: `Vault error ${result.status}`,
+    network: 'Vault unreachable',
+  }
+  return labels[result.state] ?? null
+}
+
+// One sentence for the popup. The text goes through innerHTML (Notify), so the
+// folder name is escaped here.
+function folderIssueMessage(result) {
+  const node = document.createElement('div')
+  node.textContent = result.folder.replace(/\/+$/, '')
+  const name = `<b>${node.innerHTML}</b>`
+  const messages = {
+    empty: `Folder ${name} has no secrets.`,
+    forbidden: `No permission to read folder ${name} (HTTP 403).`,
+    missing: `Folder ${name} was not found, or it is empty.`,
+    unauthorized: `Vault rejected the token for folder ${name}. Try re-login.`,
+    error: `Vault could not read folder ${name} (HTTP ${result.status}).`,
+    network: `Cannot reach Vault to read folder ${name}.`,
+  }
+  return messages[result.state] ?? null
+}
+
 if (!browser.browserAction) {
   browser.browserAction = chrome.browserAction ?? chrome.action
 }

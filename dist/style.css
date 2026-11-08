@@ -11,6 +11,8 @@
   --red-alt: #8f1420;
   --green: #28a745;
   --green-alt: #0d5a1e;
+  --amber: #b45309;
+  --amber-alt: #78350f;
 
   /* Text */
   --text-primary: #111111;
@@ -250,6 +252,11 @@ body {
 .notify--info {
   background: var(--blue);
   border-left: 5px solid var(--blue-alt);
+}
+
+.notify--warning {
+  background: var(--amber);
+  border-left: 5px solid var(--amber-alt);
 }
 
 /* ============================================
@@ -1065,4 +1072,18 @@ body.dark-theme .last-used {
 
 .pin-feedback--ok {
   color: var(--green);
+}
+
+.folder-issue {
+  color: #b45309;
+  font-size: 0.85em;
+}
+
+.list__item.unavailable .list__item-text-title,
+.list__item.unavailable .list__item-text-body:not(.folder-issue) {
+  opacity: 0.55;
+}
+
+.dark-theme .folder-issue {
+  color: #fbbf24;
 }
