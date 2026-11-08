@@ -823,8 +823,23 @@ function attachQuickFillIcon(field) {
 
   icon.addEventListener('click', async (e) => {
     e.stopPropagation()
-    await showQuickFillDropdown(icon)
+    await showQuickFillDropdown(icon, field)
   })
+
+  // Alt+Down opens the list from the keyboard, the way a combo box does. It
+  // works in the username field too, where the user usually starts typing
+  const usernameField = findUsernameNodeIn(document, true)
+  for (const target of new Set([field, usernameField])) {
+    if (!target || target.dataset.vcShortcut) continue
+    target.dataset.vcShortcut = 'true'
+    target.addEventListener('keydown', (event) => {
+      if (!event.altKey || event.key !== 'ArrowDown') return
+      event.preventDefault()
+      // A hidden field has a hidden icon (Google keeps one): anchor to the field
+      const iconShown = icon.getBoundingClientRect().width > 0
+      showQuickFillDropdown(iconShown ? icon : target, target)
+    })
+  }
 }
 
 // Colours of the quick fill dropdown, following the dark theme setting
@@ -850,7 +865,8 @@ function quickFillColors(isDark) {
       }
 }
 
-async function showQuickFillDropdown(anchor) {
+// "field" gets the focus back when the list is closed with the keyboard
+async function showQuickFillDropdown(anchor, field) {
   // Read before the toggle check, so two quick clicks cannot open two lists
   const isDark =
     (await browser.storage.sync.get('darkTheme')).darkTheme === true
@@ -876,9 +892,11 @@ async function showQuickFillDropdown(anchor) {
     overflow: hidden;
   `
 
+  // The list ends at the right edge of the anchor and stays inside the window
   const rect = anchor.getBoundingClientRect()
+  const left = Math.max(8, rect.right - 200)
   dropdown.style.top = `${rect.bottom + window.scrollY + 6}px`
-  dropdown.style.left = `${rect.left + window.scrollX - 180}px`
+  dropdown.style.left = `${left + window.scrollX}px`
 
   const loading = document.createElement('div')
   loading.style.cssText = `padding:12px 14px;font-size:13px;color:${c.subtext};`
@@ -902,6 +920,8 @@ async function showQuickFillDropdown(anchor) {
     locked.style.cssText = `${hint}cursor:pointer;text-decoration:underline;`
     locked.textContent =
       'VaultCreds is locked. Click here to enter the PIN in the popup.'
+    locked.tabIndex = -1
+    locked.setAttribute('role', 'button')
     locked.addEventListener('click', async (event) => {
       // Keep the list open: the click must not reach the "click outside" handler
       event.stopPropagation()
@@ -943,11 +963,25 @@ async function showQuickFillDropdown(anchor) {
         ? `${cred.hostname} · last used`
         : cred.hostname
       item.append(usernameLabel, hostnameLabel)
+      item.tabIndex = -1
+      item.setAttribute('role', 'option')
       item.addEventListener(
         'mouseenter',
         () => (item.style.background = c.hover)
       )
-      item.addEventListener('mouseleave', () => (item.style.background = c.bg))
+      item.addEventListener('mouseleave', () => {
+        if (document.activeElement !== item) item.style.background = c.bg
+      })
+      // The focused account is marked like the hovered one, plus an outline
+      item.addEventListener('focus', () => {
+        item.style.background = c.hover
+        item.style.outline = '2px solid #1c96fc'
+        item.style.outlineOffset = '-2px'
+      })
+      item.addEventListener('blur', () => {
+        item.style.background = c.bg
+        item.style.outline = 'none'
+      })
       item.addEventListener('click', async () => {
         // The icon follows the same Auto login switch as the popup
         const { autoLogin } = await browser.storage.sync.get('autoLogin')
@@ -970,10 +1004,65 @@ async function showQuickFillDropdown(anchor) {
     }
   }
 
+  const items = [...dropdown.querySelectorAll('[role="option"]')]
+  if (items.length > 0) {
+    dropdown.setAttribute('role', 'listbox')
+    dropdown.setAttribute('aria-label', 'VaultCreds accounts')
+  }
+
   // Закриваємо при кліку поза dropdown
+  const closeOnOutsideClick = () => dropdown.remove()
   setTimeout(() => {
-    document.addEventListener('click', () => dropdown.remove(), { once: true })
+    document.addEventListener('click', closeOnOutsideClick, { once: true })
   }, 0)
+
+  const close = () => {
+    dropdown.remove()
+    document.removeEventListener('click', closeOnOutsideClick)
+    field?.focus()
+  }
+
+  // The keys never reach the page, which may have shortcuts of its own
+  dropdown.tabIndex = -1
+  dropdown.addEventListener('keydown', (event) => {
+    event.stopPropagation()
+    const index = items.indexOf(document.activeElement)
+    const last = items.length - 1
+    let target
+    switch (event.key) {
+      case 'ArrowDown':
+        target = items[index >= last ? 0 : index + 1]
+        break
+      case 'ArrowUp':
+        target = items[index <= 0 ? last : index - 1]
+        break
+      case 'Home':
+        target = items[0]
+        break
+      case 'End':
+        target = items[last]
+        break
+      case 'Enter':
+      case ' ':
+        event.preventDefault()
+        if (document.activeElement !== dropdown) document.activeElement.click()
+        return
+      case 'Escape':
+      case 'Tab':
+        // Tab would leave the list for the end of the page: back to the field
+        event.preventDefault()
+        close()
+        return
+      default:
+        return
+    }
+    event.preventDefault()
+    target?.focus()
+  })
+
+  // The first account (or the hint, when there is none) takes the focus
+  const first = items[0] || dropdown.firstElementChild || dropdown
+  first.focus()
 }
 
 detectFormSubmit()

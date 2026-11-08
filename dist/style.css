@@ -442,6 +442,12 @@ select.input {
   color: var(--text-secondary);
 }
 
+.list__item-button:focus-visible,
+.list__item-actions .button:focus-visible {
+  outline: 2px solid #1c96fc;
+  outline-offset: -2px;
+}
+
 .list__item-actions {
   position: absolute;
   bottom: 0;
