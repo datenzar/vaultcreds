@@ -413,7 +413,50 @@ document.getElementById('import-csv-input').addEventListener('change', (e) => {
   e.target.value = ''
 })
 
+// ---------------------------------------------------------------------------
+// Accordion: one group is open at a time and the last choice is remembered.
+// It is a view state, so it lives in storage.local and is not synced.
+// ---------------------------------------------------------------------------
+const OPEN_GROUP_KEY = 'settingsOpenGroup'
+const DEFAULT_GROUP = 'general'
+
+function settingsGroups() {
+  return [...document.querySelectorAll('.settings-group')]
+}
+
+function setOpenGroup(groupId) {
+  for (const group of settingsGroups()) {
+    const open = group.dataset.group === groupId
+    group
+      .querySelector('.settings-group__header')
+      .setAttribute('aria-expanded', String(open))
+    group.querySelector('.settings-group__body').hidden = !open
+    group.classList.toggle('settings-group--open', open)
+  }
+}
+
+async function initAccordion() {
+  const saved = (await browser.storage.local.get(OPEN_GROUP_KEY))[
+    OPEN_GROUP_KEY
+  ]
+  const known = settingsGroups().map((group) => group.dataset.group)
+  // '' means the user closed every group
+  setOpenGroup(saved === '' || known.includes(saved) ? saved : DEFAULT_GROUP)
+
+  for (const group of settingsGroups()) {
+    group
+      .querySelector('.settings-group__header')
+      .addEventListener('click', () => {
+        const isOpen = group.classList.contains('settings-group--open')
+        const next = isOpen ? '' : group.dataset.group
+        setOpenGroup(next)
+        browser.storage.local.set({ [OPEN_GROUP_KEY]: next })
+      })
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+  initAccordion()
   loadSettings()
   bindFields()
   // Paths may be checked or unchecked on the Options page while this one is open

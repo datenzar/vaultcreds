@@ -7,6 +7,8 @@
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
+    <div class="save-indicator" id="save-indicator" role="status" aria-live="polite">✓ Saved</div>
+
     <header class="header">
       <div class="header__container">
         <h1 class="h1 title">VaultCreds</h1>
@@ -32,184 +34,221 @@
     <main class="main">
       <div id="notify"></div>
 
-      <!-- Behaviour -->
-      <div class="settings-section">
-        <h3>Behaviour</h3>
-
-        <div class="settings-row">
-          <div class="settings-label-group">
-            <strong>Popup auto-close</strong>
-            <span>Seconds of inactivity before popup closes</span>
+      <section class="settings-group" data-group="general">
+        <h2 class="settings-group__title">
+          <button type="button" class="settings-group__header" id="header-general" aria-expanded="false" aria-controls="group-general">
+            <span class="settings-group__name">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="4" r="2"/><path d="M2 4h5M11 4h3M2 12h3M9 12h5"/><circle cx="7" cy="12" r="2"/></svg>
+              General
+            </span>
+            <span class="settings-group__chevron" aria-hidden="true"></span>
+          </button>
+        </h2>
+        <div class="settings-group__body" id="group-general" role="region" aria-labelledby="header-general" hidden>
+          <div class="settings-row">
+            <div class="settings-label-group">
+              <strong>Popup auto-close</strong>
+              <span>Seconds of inactivity before popup closes</span>
+            </div>
+            <input type="number" class="input-small" id="setting-popup-timeout" min="5" max="300" value="10" />
           </div>
-          <input type="number" class="input-small" id="setting-popup-timeout" min="5" max="300" value="10" />
-        </div>
 
-        <div class="settings-row">
-          <div class="settings-label-group">
-            <strong>Save banner duration</strong>
-            <span>Seconds before the save banner disappears</span>
-          </div>
-          <input type="number" class="input-small" id="setting-banner-timeout" min="5" max="60" value="10" />
-        </div>
-
-        <div class="settings-row">
-          <div class="settings-label-group">
-            <strong>Dark theme</strong>
-            <span>Enable dark theme for the extension</span>
-          </div>
-          <label class="toggle">
-            <input type="checkbox" id="setting-dark-theme" />
-            <span class="toggle-slider"></span>
-          </label>
-        </div>
-
-        <div class="settings-row">
-          <div class="settings-label-group">
-            <strong>Autofill delay</strong>
-            <span>Milliseconds before filling credentials</span>
-          </div>
-          <input type="number" class="input-small" id="setting-autofill-delay" min="0" max="3000" value="800" />
-        </div>
-
-        <div class="settings-row">
-          <div class="settings-label-group">
-            <strong>Default save path</strong>
-            <span>Subpath preselected when saving new credentials. Choose from the paths checked on the Options page</span>
-          </div>
-          <select class="input-small" id="setting-default-subpath" style="width: 140px; text-align: left;"></select>
-        </div>
-      </div>
-
-      <!-- Security -->
-      <div class="settings-section">
-        <h3>Security</h3>
-
-        <div class="settings-row">
-          <div class="settings-label-group">
-            <strong>Auto-clear clipboard</strong>
-            <span>Clear copied password after N seconds</span>
-          </div>
-          <label class="toggle">
-            <input type="checkbox" id="setting-clipboard-clear" checked />
-            <span class="toggle-slider"></span>
-          </label>
-        </div>
-
-        <div class="settings-row">
-          <div class="settings-label-group">
-            <strong>Clipboard clear delay</strong>
-            <span>Seconds before clipboard is cleared</span>
-          </div>
-          <input type="number" class="input-small" id="setting-clipboard-timeout" min="10" max="120" value="30" />
-        </div>
-
-        <div class="settings-row">
-          <div class="settings-label-group">
-            <strong>Show save banner</strong>
-            <span>Offer to save credentials on unknown sites</span>
-          </div>
-          <label class="toggle">
-            <input type="checkbox" id="setting-save-banner" checked />
-            <span class="toggle-slider"></span>
-          </label>
-        </div>
-      </div>
-
-      <!-- Quick fill -->
-      <div class="settings-section">
-        <h3>Quick fill</h3>
-
-        <div class="settings-row">
-          <div class="settings-label-group">
-            <strong>Show inline icon</strong>
-            <span>Show VaultCreds icon next to password fields</span>
-          </div>
-          <label class="toggle">
-            <input type="checkbox" id="setting-quickfill-enabled" checked />
-            <span class="toggle-slider"></span>
-          </label>
-        </div>
-
-        <div class="settings-row">
-          <div class="settings-label-group">
-            <strong>Show fill notice</strong>
-            <span>Show a short message on the page after a fill</span>
-          </div>
-          <label class="toggle">
-            <input type="checkbox" id="setting-fill-toast" checked />
-            <span class="toggle-slider"></span>
-          </label>
-        </div>
-      </div>
-
-      <!-- PIN protection -->
-      <div class="settings-section" id="pin-section">
-        <h3>PIN protection</h3>
-
-        <div class="settings-row">
-          <div class="settings-label-group">
-            <strong>PIN</strong>
-            <span id="pin-status-text">Off. Anyone who opens the popup sees your credentials.</span>
+          <div class="settings-row">
+            <div class="settings-label-group">
+              <strong>Dark theme</strong>
+              <span>Enable dark theme for the extension</span>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="setting-dark-theme" />
+              <span class="toggle-slider"></span>
+            </label>
           </div>
         </div>
+      </section>
 
-        <div class="pin-settings" id="pin-form-enable">
-          <input type="password" inputmode="numeric" autocomplete="off" maxlength="8" class="input" id="pin-new" placeholder="New PIN (4-8 digits)" aria-label="New PIN" />
-          <input type="password" inputmode="numeric" autocomplete="off" maxlength="8" class="input" id="pin-repeat" placeholder="Repeat the PIN" aria-label="Repeat the PIN" />
-          <div><button class="button" id="pin-enable-btn" type="button">Enable PIN</button></div>
-        </div>
+      <section class="settings-group" data-group="autofill">
+        <h2 class="settings-group__title">
+          <button type="button" class="settings-group__header" id="header-autofill" aria-expanded="false" aria-controls="group-autofill">
+            <span class="settings-group__name">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z"/></svg>
+              Autofill
+            </span>
+            <span class="settings-group__chevron" aria-hidden="true"></span>
+          </button>
+        </h2>
+        <div class="settings-group__body" id="group-autofill" role="region" aria-labelledby="header-autofill" hidden>
+          <div class="settings-row">
+            <div class="settings-label-group">
+              <strong>Autofill delay</strong>
+              <span>Milliseconds before filling credentials</span>
+            </div>
+            <input type="number" class="input-small" id="setting-autofill-delay" min="0" max="3000" value="800" />
+          </div>
 
-        <div class="pin-settings" id="pin-form-manage" style="display: none;">
-          <input type="password" inputmode="numeric" autocomplete="off" maxlength="8" class="input" id="pin-current" placeholder="Current PIN" aria-label="Current PIN" />
-          <input type="password" inputmode="numeric" autocomplete="off" maxlength="8" class="input" id="pin-change-new" placeholder="New PIN (to change it)" aria-label="New PIN" />
-          <input type="password" inputmode="numeric" autocomplete="off" maxlength="8" class="input" id="pin-change-repeat" placeholder="Repeat the new PIN" aria-label="Repeat the new PIN" />
-          <div>
-            <button class="button" id="pin-change-btn" type="button">Change PIN</button>
-            <button class="button" id="pin-disable-btn" type="button">Disable PIN</button>
+          <div class="settings-row">
+            <div class="settings-label-group">
+              <strong>Show inline icon</strong>
+              <span>Show VaultCreds icon next to password fields</span>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="setting-quickfill-enabled" checked />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-label-group">
+              <strong>Show fill notice</strong>
+              <span>Show a short message on the page after a fill</span>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="setting-fill-toast" checked />
+              <span class="toggle-slider"></span>
+            </label>
           </div>
         </div>
+      </section>
 
-        <div class="pin-feedback" id="pin-feedback" role="alert"></div>
-
-        <div class="settings-row">
-          <div class="settings-label-group">
-            <strong>Unlock time</strong>
-            <span>Seconds until the extension locks again after the PIN is entered (10–3600)</span>
+      <section class="settings-group" data-group="saving">
+        <h2 class="settings-group__title">
+          <button type="button" class="settings-group__header" id="header-saving" aria-expanded="false" aria-controls="group-saving">
+            <span class="settings-group__name">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2h8l2 2v9a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1z"/><path d="M5 2v4h5V2M5 14v-4h6v4"/></svg>
+              Saving
+            </span>
+            <span class="settings-group__chevron" aria-hidden="true"></span>
+          </button>
+        </h2>
+        <div class="settings-group__body" id="group-saving" role="region" aria-labelledby="header-saving" hidden>
+          <div class="settings-row">
+            <div class="settings-label-group">
+              <strong>Show save banner</strong>
+              <span>Offer to save credentials on unknown sites</span>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="setting-save-banner" checked />
+              <span class="toggle-slider"></span>
+            </label>
           </div>
-          <input type="number" class="input-small" id="setting-pin-unlock-seconds" min="10" max="3600" value="120" />
+
+          <div class="settings-row">
+            <div class="settings-label-group">
+              <strong>Save banner duration</strong>
+              <span>Seconds before the save banner disappears</span>
+            </div>
+            <input type="number" class="input-small" id="setting-banner-timeout" min="5" max="60" value="10" />
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-label-group">
+              <strong>Default save path</strong>
+              <span>Subpath preselected when saving new credentials. Choose from the paths checked on the Options page</span>
+            </div>
+            <select class="input-small" id="setting-default-subpath" style="width: 140px; text-align: left;"></select>
+          </div>
         </div>
+      </section>
 
-        <div class="settings-row">
-          <div class="settings-label-group">
-            <span>5 wrong PINs lock the PIN for 15 minutes. If you forget it, log out on the Options page: that removes the PIN together with the Vault token.</span>
+      <section class="settings-group" data-group="security">
+        <h2 class="settings-group__title">
+          <button type="button" class="settings-group__header" id="header-security" aria-expanded="false" aria-controls="group-security">
+            <span class="settings-group__name">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.5l5 2v4c0 3.2-2.1 5.6-5 7-2.9-1.4-5-3.8-5-7v-4z"/></svg>
+              Security
+            </span>
+            <span class="settings-group__chevron" aria-hidden="true"></span>
+          </button>
+        </h2>
+        <div class="settings-group__body" id="group-security" role="region" aria-labelledby="header-security" hidden>
+          <div class="settings-row">
+            <div class="settings-label-group">
+              <strong>PIN</strong>
+              <span id="pin-status-text">Off. Anyone who opens the popup sees your credentials.</span>
+            </div>
+          </div>
+
+          <div class="pin-settings" id="pin-form-enable">
+            <input type="password" inputmode="numeric" autocomplete="off" maxlength="8" class="input" id="pin-new" placeholder="New PIN (4-8 digits)" aria-label="New PIN" />
+            <input type="password" inputmode="numeric" autocomplete="off" maxlength="8" class="input" id="pin-repeat" placeholder="Repeat the PIN" aria-label="Repeat the PIN" />
+            <div><button class="button" id="pin-enable-btn" type="button">Enable PIN</button></div>
+          </div>
+
+          <div class="pin-settings" id="pin-form-manage" style="display: none;">
+            <input type="password" inputmode="numeric" autocomplete="off" maxlength="8" class="input" id="pin-current" placeholder="Current PIN" aria-label="Current PIN" />
+            <input type="password" inputmode="numeric" autocomplete="off" maxlength="8" class="input" id="pin-change-new" placeholder="New PIN (to change it)" aria-label="New PIN" />
+            <input type="password" inputmode="numeric" autocomplete="off" maxlength="8" class="input" id="pin-change-repeat" placeholder="Repeat the new PIN" aria-label="Repeat the new PIN" />
+            <div>
+              <button class="button" id="pin-change-btn" type="button">Change PIN</button>
+              <button class="button" id="pin-disable-btn" type="button">Disable PIN</button>
+            </div>
+          </div>
+
+          <div class="pin-feedback" id="pin-feedback" role="alert"></div>
+
+          <div class="settings-row">
+            <div class="settings-label-group">
+              <strong>Unlock time</strong>
+              <span>Seconds until the extension locks again after the PIN is entered (10–3600)</span>
+            </div>
+            <input type="number" class="input-small" id="setting-pin-unlock-seconds" min="10" max="3600" value="120" />
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-label-group">
+              <span>5 wrong PINs lock the PIN for 15 minutes. If you forget it, log out on the Options page: that removes the PIN together with the Vault token.</span>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-label-group">
+              <strong>Auto-clear clipboard</strong>
+              <span>Clear copied password after N seconds</span>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="setting-clipboard-clear" checked />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-label-group">
+              <strong>Clipboard clear delay</strong>
+              <span>Seconds before clipboard is cleared</span>
+            </div>
+            <input type="number" class="input-small" id="setting-clipboard-timeout" min="10" max="120" value="30" />
           </div>
         </div>
-      </div>
+      </section>
 
-      <!-- Export/Import -->
-      <div class="settings-section">
-        <h3>Data</h3>
-
-        <div class="settings-row">
-          <div class="settings-label-group">
-            <strong>Export credentials</strong>
-            <span>Download all credentials as CSV. Passwords will be in plain text.</span>
+      <section class="settings-group" data-group="data">
+        <h2 class="settings-group__title">
+          <button type="button" class="settings-group__header" id="header-data" aria-expanded="false" aria-controls="group-data">
+            <span class="settings-group__name">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="8" cy="3.5" rx="5" ry="2"/><path d="M3 3.5v9c0 1.1 2.2 2 5 2s5-.9 5-2v-9M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/></svg>
+              Data
+            </span>
+            <span class="settings-group__chevron" aria-hidden="true"></span>
+          </button>
+        </h2>
+        <div class="settings-group__body" id="group-data" role="region" aria-labelledby="header-data" hidden>
+          <div class="settings-row">
+            <div class="settings-label-group">
+              <strong>Export credentials</strong>
+              <span>Download all credentials as CSV. Passwords will be in plain text.</span>
+            </div>
+            <button class="button" id="export-csv-btn" >Export CSV</button>
           </div>
-          <button class="button" id="export-csv-btn" >Export CSV</button>
-        </div>
 
-        <div class="settings-row">
-          <div class="settings-label-group">
-            <strong>Import credentials</strong>
-            <span>Upload CSV file to import credentials into Vault. Format: path, username, password, url</span>
-          </div>
+          <div class="settings-row">
+            <div class="settings-label-group">
+              <strong>Import credentials</strong>
+              <span>Upload CSV file to import credentials into Vault. Format: path, username, password, url</span>
+            </div>
             <input type="file" id="import-csv-input" accept=".csv" style="display: none;" />
             <button class="button" id="import-csv-btn">Import CSV</button>
           </div>
         </div>
-      </div>
-
-      <span class="save-indicator" id="save-indicator">✓ Saved</span>
+      </section>
 
     </main>
 
