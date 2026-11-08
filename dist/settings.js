@@ -11,6 +11,7 @@ const SETTINGS_KEYS = [
   'clipboardTimeout',
   'saveBanner',
   'quickfillEnabled',
+  'fillToast',
   'darkTheme',
   'pinUnlockSeconds',
 ]
@@ -24,6 +25,7 @@ const DEFAULTS = {
   clipboardTimeout: 30,
   saveBanner: true,
   quickfillEnabled: true,
+  fillToast: true,
   darkTheme: false,
   pinUnlockSeconds: 120,
 }
@@ -37,6 +39,7 @@ const fields = {
   clipboardTimeout: document.getElementById('setting-clipboard-timeout'),
   saveBanner: document.getElementById('setting-save-banner'),
   quickfillEnabled: document.getElementById('setting-quickfill-enabled'),
+  fillToast: document.getElementById('setting-fill-toast'),
   darkTheme: document.getElementById('setting-dark-theme'),
   pinUnlockSeconds: document.getElementById('setting-pin-unlock-seconds'),
 }

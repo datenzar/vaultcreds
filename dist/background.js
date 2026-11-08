@@ -3,6 +3,7 @@
 const idealTokenTTL = '24h'
 const tokenCheckAlarm = 'tokenCheck'
 // Set in storage.session while the last token renewal failed (no token value)
+const LOCKED_RESPONSE = 'locked'
 const TOKEN_FAILED_KEY = 'tokenRenewFailed'
 const tokenRenewAlarm = 'tokenRenew'
 const PENDING_SAVE_TTL_MS = 30000
@@ -314,7 +315,10 @@ function keyMatchesHost(key, cleanHostname) {
 async function hasCredentialsForPage(hostname) {
   const vaultToken = await getVaultToken()
   const vaultAddress = await storage.sync.get('vaultAddress')
-  if (!vaultToken || !vaultAddress || !(await isUnlocked())) return false
+  if (!vaultToken || !vaultAddress) return false
+  // Locked: the secret names stay hidden, so the page is only told to offer the
+  // icon, whose list asks for the PIN
+  if (!(await isUnlocked())) return LOCKED_RESPONSE
 
   const secretList = await storage.sync.get('secrets', [])
   const storeComponents = storePathComponents(
