@@ -1,6 +1,7 @@
 import envCi from 'env-ci'
 import commitTypes from './.releaserc-commits.cjs'
 import semanticReleaseChrome from 'semantic-release-chrome'
+import whatsNew from './.releaserc-whatsnew.cjs'
 
 // Same branch detection as semantic-release itself: CI variables in GitLab CI,
 // the checked out git branch locally (e.g. `npm run release:dry`)
@@ -99,8 +100,11 @@ if (isPrereleaseBranch) {
   //   the single release commit
   // - publish (Chrome Web Store upload, the step that can fail) runs LAST,
   //   after the tag is pushed and the GitLab release exists
+  // dist/whatsnew.json (the notes shown after an update) is written before the
+  // zip, so the package and the release commit both carry it
   config.plugins.push(
     '@semantic-release/changelog',
+    [{ prepare: whatsNew.prepare }, {}],
     [
       {
         verifyConditions: semanticReleaseChrome.verifyConditions,
@@ -115,6 +119,7 @@ if (isPrereleaseBranch) {
           'package.json',
           'package-lock.json',
           'dist/manifest.json',
+          'dist/whatsnew.json',
           'CHANGELOG.md',
         ],
         message: releaseCommitMessage,

@@ -13,6 +13,38 @@ if (!chrome.browserAction) {
   chrome.browserAction = chrome.action
 }
 
+// An update to a new minor or major version is announced in the popup; fixes
+// (patch releases) and fresh installs are not
+function isFeatureUpdate(previousVersion, currentVersion) {
+  const [previousMajor, previousMinor] = String(previousVersion)
+    .split('.')
+    .map(Number)
+  const [currentMajor, currentMinor] = String(currentVersion)
+    .split('.')
+    .map(Number)
+  if (
+    [previousMajor, previousMinor, currentMajor, currentMinor].some(
+      Number.isNaN
+    )
+  )
+    return false
+  return (
+    currentMajor > previousMajor ||
+    (currentMajor === previousMajor && currentMinor > previousMinor)
+  )
+}
+
+async function handleInstalled(
+  { reason, previousVersion },
+  currentVersion = chrome.runtime.getManifest().version
+) {
+  if (reason !== 'update') return
+  if (!isFeatureUpdate(previousVersion, currentVersion)) return
+  // The popup shows the banner until it is dismissed or the notes are opened
+  await chrome.storage.local.set({ whatsNewPending: true })
+}
+chrome.runtime.onInstalled.addListener(handleInstalled)
+
 setupTokenAutoRenew(1800)
 refreshTokenTimer()
 setupIdleListener()

@@ -1165,3 +1165,45 @@ body.dark-theme .last-used {
 .dark-theme .folder-issue {
   color: #fbbf24;
 }
+
+/* ============================================
+   What's new
+   ============================================ */
+.whats-new {
+  padding-right: 30px;
+}
+
+.whats-new[hidden] {
+  display: none;
+}
+
+.whats-new .link {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.whatsnew .about-title,
+.whatsnew .about-desc {
+  text-align: center;
+}
+
+.whatsnew__group {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.whatsnew__list {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.whatsnew__list li {
+  margin-bottom: 4px;
+}

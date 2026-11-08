@@ -1,0 +1,85 @@
+{
+  "version": "1.7.0",
+  "date": "2026-11-07",
+  "groups": [
+    {
+      "title": "Features",
+      "items": [
+        {
+          "scope": "about",
+          "text": "send bug reports by email"
+        },
+        {
+          "scope": "auth",
+          "text": "log in with a user-provided periodic Vault token"
+        },
+        {
+          "scope": "autofill",
+          "text": "follow a split login with the password when auto login is on"
+        },
+        {
+          "scope": "autofill",
+          "text": "list the last used secret first for each site"
+        },
+        {
+          "scope": "autofill",
+          "text": "offer quick fill on split login forms"
+        },
+        {
+          "scope": "popup",
+          "text": "filter the secret list on the client and highlight matches"
+        },
+        {
+          "scope": "security",
+          "text": "add an optional PIN that locks the extension"
+        },
+        {
+          "scope": "security",
+          "text": "lock the extension after 10 seconds by default"
+        },
+        {
+          "scope": "security",
+          "text": "lock the extension after 2 minutes by default"
+        },
+        {
+          "scope": "security",
+          "text": "set the PIN unlock time in seconds and lock an open popup"
+        },
+        {
+          "scope": "settings",
+          "text": "choose the default save path from the checked paths"
+        }
+      ]
+    },
+    {
+      "title": "General Fixes and Stability Improvements",
+      "items": [
+        {
+          "scope": "auth",
+          "text": "do not revoke a user-provided token on logout"
+        },
+        {
+          "scope": "autofill",
+          "text": "detect Google sign-in field and press Next on split logins"
+        },
+        {
+          "scope": "autofill",
+          "text": "honour auto login on the icon and prefer the Next button"
+        },
+        {
+          "scope": "autofill",
+          "text": "run auto login on a password-only step"
+        }
+      ]
+    },
+    {
+      "title": "Style",
+      "items": [
+        {
+          "scope": "popup",
+          "text": "keep the CRLF line endings of popup.html"
+        }
+      ]
+    }
+  ]
+}
