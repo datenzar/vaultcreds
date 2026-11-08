@@ -10,8 +10,8 @@ A Browser extension to leverage HashiCorp Vault as Credential Storage for teams.
 ## Current features
 
 1. Connect to Vault via multiple authentication methods: LDAP, Userpass, Web Login, a periodic Token, or Token Grabber
-2. Visual status indicators — green checkmark badge on successful login, red dot on logout
-3. Automatic badge on extension icon when credentials exist for current page
+2. Status badges on the extension icon — a lock (🔒) while the extension is locked by the PIN, a red `!` when the Vault token could not be renewed
+3. Badge on the extension icon when credentials exist for the current page: a `*`, or the number of accounts
 4. Search and select credentials from popup
 5. Fill credentials into login forms with one click
 6. Auto-login option — automatically submits the form after filling credentials
@@ -24,11 +24,18 @@ A Browser extension to leverage HashiCorp Vault as Credential Storage for teams.
 13. Quick fill — inline VaultCreds icon appears inside password fields, click to pick credentials without opening the popup. On split logins (username on one step, password on the next) the icon is also offered next to the username field when Vault has a secret for the site, and it follows the form to the password step; the account chosen on the first step is listed first on the second. With Auto login on, the icon also presses Next, and the password of the account chosen on the first step is filled on the second step without another click (kept in page memory for 60 seconds only; never when Auto login is off)
 14. Highlight filled fields — filled username and password fields are briefly highlighted in blue to confirm autofill
 15. Auto-clear clipboard — copied passwords are automatically cleared from clipboard after a configurable delay
-16. Export credentials to CSV — download all Vault credentials as a CSV file directly from Settings
-17. Import credentials from CSV — upload a CSV file to bulk import credentials into Vault
-18. Settings page — configure popup timeout, autofill delay, clipboard clear delay, save banner behavior and more
+16. Export credentials to CSV — download the credentials of the selected folders as a CSV file (Settings → Data)
+17. Import credentials from CSV — upload a CSV file to bulk import credentials into Vault (Settings → Data)
+18. Settings page — grouped into General, Autofill, Saving, Security and Data (one group open at a time): popup timeout, dark theme, autofill delay, inline icon, list on focus, fill notice, save banner, default save path, PIN, clipboard clear and more
 19. Optional PIN — nothing is shown, copied or filled until the PIN is entered (see [PIN protection](#pin-protection))
 20. Last used first — when a site has several accounts, the one you used last on that site is listed first (popup and quick fill) with a "last used" mark. Only the host, the secret path and the login are remembered, on this device; Logout clears them
+21. Password check — a report of weak and reused passwords in the selected folders, with links to the site and to the secret in Vault (see [Password check](#password-check))
+22. Keyboard navigation — popup: the search field is focused when it opens, Up and Down move through the accounts, Enter fills, Esc clears the search and then closes the popup. Quick fill list: Alt+Down in a login field opens it (the icon works too), Up, Down, Home and End move, Enter or Space fills, Esc or Tab closes it and returns to the field
+23. List accounts on focus — optional, off by default (Settings → Autofill): the quick fill list opens when you click or Tab into a login field, not when a page focuses the field by script. Only the account names are loaded; the password is requested after you pick an account
+24. Folder messages — when a selected folder is empty, not found, not readable (the token lacks `list` on its `metadata` path) or the token is rejected, the popup says so for that folder and Options marks it
+25. Fill notice — a short message on the page after a fill ("Filled: …"); can be turned off in Settings → Autofill
+26. What's new — after an update to a new minor or major version the popup shows a banner with a link to the release notes (also under About)
+27. Dark theme (Settings → General)
 
 
 ## Authentication Methods
@@ -90,7 +97,7 @@ The token grabber feature allows this plugin to effectively use any Vault authen
 
 ### Where the token is stored
 
-A token from a LDAP / Userpass login is kept in `storage.session` and is gone when you close the browser, so you have to log in again after a restart. A token from Web Login or Token Grabber is kept in `storage.local` and survives a restart.
+A token from a LDAP / Userpass login is kept in `storage.session` and is gone when you close the browser, so you have to log in again after a restart. A token from Web Login, Token Grabber or the Token method is kept in `storage.local` and survives a restart.
 
 ### Save credentials banner
 
@@ -98,7 +105,7 @@ When you submit a login or registration form on a site that is not yet in your V
 
 ### PIN protection
 
-An optional PIN (4–8 digits) keeps credentials hidden from someone who sits down at your unlocked browser. Turn it on in **Settings → PIN protection**.
+An optional PIN (4–8 digits) keeps credentials hidden from someone who sits down at your unlocked browser. Turn it on in **Settings → Security**.
 
 While the extension is locked:
 - the popup shows only the PIN prompt, and asks Vault for nothing
@@ -112,11 +119,21 @@ If you forget the PIN, log out on the Options page. That removes the PIN togethe
 
 The PIN is stored only as a salted PBKDF2-SHA256 hash. **What it does not do:** it is a lock on the extension's screens, not encryption. The Vault token stays in the browser profile, so it does not protect against someone who can read your profile files or use the token directly. Use your operating system's lock screen and a narrow Vault policy for that. The list of paths on the Options page is not hidden.
 
+### Password check
+
+**Options → Check passwords** opens a report of weak and reused passwords in the selected folders. Nothing is read until you press **Check passwords** on that page, and with the PIN on, the PIN is asked first.
+
+- **Weak:** a password whose strength is *Fair* or lower, or that is on a built-in list of 220 common passwords. So `Password1` or `qwerty123` are reported although they have a length, both cases and a digit. The list is part of the extension; no service is asked.
+- **Reused:** entries that share the same password, grouped. An entry stored twice is simply a reused password.
+- **Links:** *Open site* (only when the key of the secret is a plain host name; a key that is a pattern has no link) and *Edit in Vault*, which opens the edit page of the secret in the Vault web UI, so that a password can be changed on the site and in Vault. *Edit in Vault* needs the KV UI of **Vault 1.15 or newer**; everything else in the check works with any supported version.
+
+The check runs in the extension page. Passwords are compared by a SHA-256 digest in memory and are never shown, logged, stored or sent anywhere; the only requests are the `LIST` and `GET` calls to your Vault that read the secrets. A secret that cannot be read is counted and mentioned, it does not stop the check.
+
 ### Export/Import credentials
 
-**Export:** Download all your Vault credentials as a CSV file from the Settings page. The CSV contains paths, usernames, passwords, and URLs in plain text — keep it secure.
+**Export:** Download the credentials of the selected folders as a CSV file (**Settings → Data**). The CSV contains paths, usernames, passwords, and URLs in plain text — keep it secure.
 
-**Import:** Upload a CSV file to bulk import credentials into Vault. The import function:
+**Import:** Upload a CSV file to bulk import credentials into Vault (**Settings → Data**). The import function:
 - Validates CSV format (requires columns: path, username, password, url)
 - Merges with existing credentials (doesn't overwrite)
 - Automatically numbers multiple credentials per site
@@ -132,8 +149,8 @@ admin/gitlab.com,admin@company.com,secretpass456,gitlab.com
 ## Requirements
 
 1. Vault needs to be prepared to use this extension.
-   Usernames and passwords we wish to retrieve from Vault need to be defined in a KV store.
-   Version 1 and 2 of the KV store are supported — only differences are the Vault policies you will have to write.
+   Usernames and passwords we wish to retrieve from Vault need to be defined in a KV store of **version 2**: the extension reads `<mount>/data/...` and lists `<mount>/metadata/...`. KV version 1 is not supported.
+   The token needs `read` on the data paths and `list` on the metadata paths (see [Example policies](#example-policies)).
 
 2. By default, secrets should be created using the following path template:
    `/secret/vaultCreds/[someOrg]/[url]` where:
@@ -171,16 +188,15 @@ Example:
 
 5. Get a Token via the Options page of this extension.
 
+6. Optional: the **Edit in Vault** link of the [password check](#password-check) opens the Vault web UI and needs **Vault 1.15 or newer** (the KV secrets UI of that version). All other features work with the versions listed under [Notes](#notes).
+
 > **Note:** You can store credentials in any KV store within your Vault instance, not just `/secret/vaultCreds`. Specify your custom secrets path in the Options page.
 
 ## Example policies
 
-There are two short docs to get you started with access policies:
+A short doc to get you started with access policies for KV version 2: [access_policies_v2.md](docs/access_policies_v2.md).
 
-- [KV version 1](docs/access_policies_v1.md)
-- [KV version 2](docs/access_policies_v2.md)
-
-If you just installed Vault — you probably have Version 2.
+If the popup says a folder has "No permission", the token lacks `list` on the `metadata` path of that folder.
 
 ## Permissions
 
@@ -203,11 +219,11 @@ The extension exposes no `web_accessible_resources`, so a web page cannot probe 
 - Password history — view previous credential versions stored in Vault
 - Keyboard shortcuts — quick copy without opening popup
 - Vault namespace support (Vault Enterprise)
-- Firefox: update manifestV2 to v2.4.0
+- Firefox support
 
 ## Notes
 
-Tested with Vault 1.0.x and above.
+Tested with Vault 1.0.x and above. The **Edit in Vault** link of the password check needs the web UI of Vault 1.15 or newer.
 
 ## Report a problem
 
@@ -228,37 +244,28 @@ This will run [checks](.pre-commit-config.yaml) before every commit.
 
 ### Setup development Vault instance
 
-Set up a local dev Vault instance using the `./start_dev_environment.sh` script. The script uses Docker (also works with Podman) to start Vault in dev mode and configure a user `admin` with password `foo` for the userpass module. A default VaultCreds secret for `google.com` is included.
+Set up a local dev Vault instance using the `./testing/start_dev_environment.sh` script. The script uses Docker (or Podman: `CONTAINER_ENGINE=podman ./testing/start_dev_environment.sh`) to start Vault 1.21 in dev mode (KV version 2) and configure a user `admin` with password `foo` for the userpass module. Example secrets for `google.com` are included: `admin/google.com` with two accounts and `denied/google.com`.
 
 Vault Web UI is available at http://localhost:8200/ui — login with the `myroot` token.
 
-The script also spins up an openLDAP test server based on [docker-test-openldap](https://github.com/rroemhild/docker-test-openldap) and configures Vault to use it.
+The script also starts an openLDAP test server based on [docker-test-openldap](https://github.com/rroemhild/docker-test-openldap) next to Vault (it shares the network of the Vault container, so Vault reaches it on `localhost`) and configures Vault to use it.
 
-After running the script, log in to the extension like this:
+After running the script, log in to the extension like this (choose **Userpass**, the Vault server URL is `http://127.0.0.1:8200`, the password is `foo`):
 
 ![VaultCreds dev login](docs/VaultCredsDevLogin.png 'VaultCreds dev login')
 
-Use `foo` as the password for the `admin` user.
+This user has access to secrets in the `admin` folder and no access to the `denied` folder, as defined in [dev_default.hcl](testing/dev_default.hcl).
 
-This user has access to secrets in the `Admin` folder and no access to the `Denied` folder, as defined in [dev_default.hcl](dev_default.hcl).
-
-You can also log in as any [Futurama user](https://github.com/rroemhild/docker-test-openldap) from the openLDAP test server. Users from the `admin_staff` group get the `admin` policy applied:
+You can also choose **LDAP** and log in as one of the [Futurama users](https://github.com/rroemhild/docker-test-openldap) of the openLDAP test server, for example `professor` with the password `professor` or `bender` with the password `bender`. Both get the `admin` policy. On the command line:
 
 ```bash
-docker exec -it --env 'VAULT_ADDR=http://127.0.0.1:8200' dev-vault sh -c 'vault login -method=ldap username=admin'
+docker exec -it --env 'VAULT_ADDR=http://127.0.0.1:8200' dev-vault vault login -method=ldap username=professor
 ```
 
-To stop and delete the dev Vault instance:
+To stop and delete the dev Vault instance (use `podman` instead of `docker` for Podman):
 
-**For Docker:**
 ```bash
-docker stop dev-vault dev-ldap
-docker rm dev-vault dev-ldap
+docker rm -f dev-vault dev-ldap
 ```
 
-**For Podman:**
-```bash
-podman pod rm -f vaultcreds-dev
-```
-
-Afterwards it can be recreated with the [start_dev_environment.sh](start_dev_environment.sh) script.
+Afterwards it can be recreated with the [start_dev_environment.sh](testing/start_dev_environment.sh) script.

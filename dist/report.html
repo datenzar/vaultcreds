@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>VaultCreds: Password check</title>
+    <script type="application/javascript" src="browser-polyfill.min.js"></script>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="header">
+      <div class="header__container">
+        <h1 class="h1 title">VaultCreds</h1>
+        <nav role="navigation" class="menu" aria-label="Main Menu">
+          <ul class="menu__links">
+            <li><a href="/popup.html" class="link link--alt">Keys</a></li>
+            <li><a href="/options.html" class="link link--alt">Options</a></li>
+            <li><a href="/settings.html" class="link link--alt">Settings</a></li>
+            <li><a href="/about.html" class="link link--alt">About</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main class="main">
+      <div role="alert" id="notify" aria-live="assertive"></div>
+
+      <div class="about-wrap report">
+        <h2 class="about-title">Password check</h2>
+        <p class="about-desc">
+          Finds weak and reused passwords in the selected folders. The check
+          runs in this window: passwords are not shown, stored or sent anywhere.
+        </p>
+
+        <div class="report__actions">
+          <button type="button" class="button button--primary" id="run-report">
+            Check passwords
+          </button>
+          <span class="report__progress" id="report-progress" role="status" aria-live="polite"></span>
+        </div>
+
+        <div id="report-result" hidden>
+          <p class="report__summary" id="report-summary"></p>
+
+          <section id="report-weak" hidden>
+            <h3 class="whatsnew__group" id="report-weak-title"></h3>
+            <ul class="report__list" id="report-weak-list"></ul>
+          </section>
+
+          <section id="report-reused" hidden>
+            <h3 class="whatsnew__group" id="report-reused-title"></h3>
+            <div id="report-reused-groups"></div>
+          </section>
+
+          <p class="report__ok" id="report-ok" hidden>
+            No weak or reused passwords found.
+          </p>
+        </div>
+      </div>
+    </main>
+
+    <script src="Notify.js"></script>
+    <script src="common.js"></script>
+    <script src="passwords.js"></script>
+    <script src="report.js"></script>
+  </body>
+</html>
