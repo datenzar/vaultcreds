@@ -6,9 +6,6 @@ include:
 
 variables:
   RELEASE_ENABLED: "true"
-  # Overrides the template default (24.10.0): the release plugins need
-  # Node ^22.22.2 || >=24.15. Used by the lint and the release job.
-  NODE_VERSION: "24.19.0"
 
 stages:
   - test
