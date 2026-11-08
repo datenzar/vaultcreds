@@ -578,23 +578,83 @@ a {
 /* ============================================
    Settings page
    ============================================ */
-.settings-section {
-  margin-bottom: 24px;
+.settings-group {
   border-bottom: 1px solid var(--color-border);
-  padding-bottom: 16px;
 }
 
-.settings-section:last-child {
+.settings-group:last-of-type {
   border-bottom: none;
 }
 
-.settings-section h3 {
+.settings-group__title {
+  margin: 0;
+  font-size: inherit;
+}
+
+.settings-group__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 14px 4px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  margin: 0 0 12px 0;
+  cursor: pointer;
+  transition: all 160ms ease;
+}
+
+.settings-group__name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.settings-group__name svg {
+  opacity: 0.6;
+  transition: all 160ms ease;
+}
+
+.settings-group__header:hover,
+.settings-group--open .settings-group__header {
+  color: var(--text-primary);
+}
+
+/* Same hover as the links on the About page */
+.settings-group__header:hover {
+  background: rgba(212, 175, 55, 0.08);
+  color: var(--gold-hover);
+}
+
+.settings-group__header:hover svg {
+  opacity: 1;
+}
+
+.settings-group__header:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
+.settings-group__chevron {
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.settings-group--open .settings-group__chevron {
+  transform: rotate(-135deg);
+}
+
+.settings-group__body {
+  padding: 4px 4px 8px;
 }
 
 .settings-row {
@@ -698,15 +758,27 @@ a {
    Save indicator
    ============================================ */
 .save-indicator {
-  font-size: 0.75rem;
-  color: var(--green);
-  margin-left: 8px;
+  position: fixed;
+  top: 90px;
+  left: 50%;
+  z-index: 10;
+  padding: 8px 20px;
+  border-radius: 6px;
+  background: var(--green);
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  pointer-events: none;
   opacity: 0;
-  transition: opacity 300ms;
+  transform: translate(-50%, -8px);
+  transition:
+    opacity 200ms,
+    transform 200ms;
 }
 
 .save-indicator.visible {
   opacity: 1;
+  transform: translate(-50%, 0);
 }
 
 /* ============================================
