@@ -1268,7 +1268,9 @@ a.button {
   font-size: 11px;
 }
 
-.report__link {
+.report__links {
+  display: flex;
+  gap: 14px;
   margin-left: auto;
 }
 

@@ -1,4 +1,4 @@
-/* global browser Notify initTheme ensureUnlocked getVaultToken storePathComponents checkFolder extractCredentialsSets analyzePasswords siteUrlForKey */
+/* global browser Notify initTheme ensureUnlocked getVaultToken storePathComponents checkFolder extractCredentialsSets analyzePasswords siteUrlForKey vaultSecretEditUrl */
 
 const notify = new Notify(document.querySelector('#notify'))
 
@@ -86,10 +86,16 @@ async function collectEntries() {
   await runPool(tasks, CONCURRENCY, (done) => {
     progress.textContent = `Read ${done} of ${tasks.length} secrets...`
   })
-  return { entries, failed, secretCount: tasks.length }
+  return {
+    entries,
+    failed,
+    secretCount: tasks.length,
+    address,
+    storeComponents,
+  }
 }
 
-function entryRow(entry, extra) {
+function entryRow(entry, extra, vault) {
   const row = document.createElement('li')
   row.className = 'report__row'
 
@@ -99,7 +105,7 @@ function entryRow(entry, extra) {
 
   const detail = document.createElement('span')
   detail.className = 'report__detail'
-  detail.textContent = `${entry.username} · ${entry.folder}/${entry.key}`
+  detail.textContent = `${entry.username} \u00b7 ${entry.folder}/${entry.key}`
   row.append(detail)
 
   if (extra) {
@@ -109,17 +115,29 @@ function entryRow(entry, extra) {
     row.append(badge)
   }
 
+  // Both links open in a new tab: the password is changed on the site and in Vault
+  const links = document.createElement('span')
+  links.className = 'report__links'
   const site = siteUrlForKey(entry.key)
-  if (site) {
-    const link = document.createElement('a')
-    link.className = 'link report__link'
-    link.href = site
-    link.target = '_blank'
-    link.rel = 'noopener noreferrer'
-    link.textContent = 'Open site'
-    row.append(link)
-  }
+  if (site) links.append(reportLink(site, 'Open site'))
+  const secret = vaultSecretEditUrl({
+    ...vault,
+    folder: entry.folder,
+    key: entry.key,
+  })
+  if (secret) links.append(reportLink(secret, 'Edit in Vault'))
+  row.append(links)
   return row
+}
+
+function reportLink(href, text) {
+  const link = document.createElement('a')
+  link.className = 'link'
+  link.href = href
+  link.target = '_blank'
+  link.rel = 'noopener noreferrer'
+  link.textContent = text
+  return link
 }
 
 function plural(count, one, many) {
@@ -127,7 +145,11 @@ function plural(count, one, many) {
 }
 
 // Names only: the analysis result has no password
-function renderReport({ weak, reused }, { failed, secretCount }) {
+function renderReport(
+  { weak, reused },
+  { failed, secretCount, address, storeComponents }
+) {
+  const vault = { address, storeComponents }
   const summary = [
     `Checked ${plural(secretCount - failed, 'secret', 'secrets')}.`,
   ]
@@ -142,7 +164,9 @@ function renderReport({ weak, reused }, { failed, secretCount }) {
   weakSection.hidden = weak.length === 0
   document.getElementById('report-weak-title').textContent =
     `Weak passwords (${weak.length})`
-  for (const entry of weak) weakList.append(entryRow(entry, entry.reason))
+  for (const entry of weak) {
+    weakList.append(entryRow(entry, entry.reason, vault))
+  }
 
   const reusedSection = document.getElementById('report-reused')
   const groups = document.getElementById('report-reused-groups')
@@ -156,7 +180,7 @@ function renderReport({ weak, reused }, { failed, secretCount }) {
     heading.textContent = `The same password in ${group.length} entries`
     const list = document.createElement('ul')
     list.className = 'report__list'
-    for (const entry of group) list.append(entryRow(entry))
+    for (const entry of group) list.append(entryRow(entry, '', vault))
     groups.append(heading, list)
   }
 

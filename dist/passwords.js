@@ -143,3 +143,19 @@ function siteUrlForKey(key) {
     /^(localhost|([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z0-9]([a-z0-9-]*[a-z0-9])?)(:\d{1,5})?(\/[^\s]*)?$/i
   return plain.test(host) ? `https://${host}` : ''
 }
+
+// The secret in the Vault web UI, on the form for a new version of it. The path
+// is the one of the KV secrets engine UI of Vault 1.15 and newer. Returns ""
+// when the Vault address is not an http(s) URL.
+function vaultSecretEditUrl({ address, storeComponents, folder, key }) {
+  let base
+  try {
+    base = new URL(address)
+  } catch {
+    return ''
+  }
+  if (!['http:', 'https:'].includes(base.protocol)) return ''
+  const path = [storeComponents.subPath, folder, key].filter(Boolean).join('/')
+  const root = base.origin + base.pathname.replace(/\/+$/, '')
+  return `${root}/ui/vault/secrets/${encodeURIComponent(storeComponents.root)}/kv/${encodeURIComponent(path)}/details/edit`
+}
