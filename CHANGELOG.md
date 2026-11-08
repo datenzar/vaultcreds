@@ -1,3 +1,45 @@
+## [1.8.0](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.7.0...v1.8.0) (2026-11-08)
+
+### :sparkles: Features
+
+* **a11y:** add keyboard navigation to the popup and quick fill list ([309b4c6](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/309b4c677453a2d8a34abc0d8ace1e654b9793ac))
+* **autofill:** list accounts when a login field is focused ([59e5b73](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/59e5b731e732bd71b4caf9a5a20118059e0e837a))
+* **autofill:** reopen the list on a click in a focused field ([c5ecc99](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/c5ecc99112ca3f2a347f99a594b5c3eeeead5a92))
+* **autofill:** show a short notice after a fill ([9f8cc05](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/9f8cc056bf9f19f8b034523a8cd5d1f7e623051e))
+* **folders:** explain why a selected folder returns nothing ([64993bc](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/64993bcca8f086d42a573ee7a3a0d5d2eb52fc5e))
+* **folders:** show folder warnings in amber ([fc2c964](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/fc2c9642aa3eda0f7528e6b47c45ccd1662be31b))
+* **report:** link entries to their secret in the Vault UI ([642aa96](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/642aa967aedc37ef161fb9f2d4c0c70ef398f009))
+* **report:** report weak and reused passwords in selected folders ([7820e72](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/7820e721473ab1db414b1f9ab544ae11dc18ca76))
+* **settings:** group settings into an accordion ([54b843a](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/54b843a49006bb9c1629859f8f9ffdb37de402a5))
+* **updates:** show what's new after a minor or major update ([09529d7](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/09529d7103bf9003c0def3be86adf9141cd8c237))
+
+### :fire: General Fixes and Stability Improvements
+
+* **dev:** repair the dev environment script ([1d6a207](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/1d6a207482c1e8d8397ad5708c5829ca4d22fc4e))
+* **popup:** mark the default folder as not checked in the save form ([e2e476f](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/e2e476fa9b675b09d2b64a59e29bca6fa97e7abf))
+* **popup:** show the account count on a white badge ([67521d9](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/67521d92af854b47c87be444d99952c0fdca68f5))
+* **quickfill:** follow the dark theme in the dropdown ([92de72d](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/92de72dcc2fead7442054836f76c858ee48c20db))
+* **quickfill:** offer the icon on a split login when locked ([2663dc4](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/2663dc48e0248062af12e75f695022d22fb3c60f))
+* **quickfill:** open the popup from the locked message ([94c5a66](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/94c5a665144adea38c660133dd490d9d9381864a))
+* **secrets:** keep secret folders in one form everywhere ([dee4f03](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/dee4f03852515b60219e29e820b2c553fef59e8c))
+* **security:** give the lock badge its own colour ([fae1849](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/fae184980bab2aa715759ef7c47850cac70e5d76))
+* **security:** keep the credentials badge blue after a restart ([214c136](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/214c13673e5cce4c3bf09f45bac6c66c182a63ee))
+* **security:** keep the lock badge in sync with the PIN lock state ([ce24526](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/ce2452631e52200a4781e41afa4e38b403c824c6))
+* **security:** show the lock badge without a background ([9ba69f2](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/9ba69f2c6f0df85c5d0a793426444181888d687b))
+* **security:** show the time left before the auto lock ([48b11ff](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/48b11ff80012c23575cb421444043b40fe5b8184))
+* **security:** use a dark background for the lock badge ([e6ed621](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/e6ed6216be81cf13a939dfae093858daa6232be7))
+* **settings:** enlarge the saved notice text ([9c351fb](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/9c351fbb6d9466e23e07c3324a9e957d4b8c4454))
+* **settings:** lower the saved notice from the top edge ([31680b3](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/31680b3525ae8042f9fb77fe42c6eedcbd8df9c7))
+* **settings:** reset the default save path when its folder is unchecked ([3b65ff9](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/3b65ff9860511b2fc41a8b7a268d87b42add228f))
+* **settings:** show the saved notice below the header ([5176dab](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/5176dabc8deaca370d27ad32de2ae94ec03945fb))
+* **token:** warn when the token renewal fails ([1149ee2](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/1149ee27128fb552dd589bd9341c93a9bfd7a5ce))
+* **updates:** show the update banner in green ([580c767](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/580c7673d17e32ff6cc9819c7f16bdc6e43d868b))
+
+### :book: Documentation
+
+* **policies:** drop the KV v1 doc and update the KV v2 one ([37a33ce](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/37a33ceb479fabc3a5787812c42981bf0dd640c2))
+* **readme:** describe the password check and match the README to the code ([30fab1e](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/30fab1e80350c8e7cc1cd78f4cf1e6402fdf5de6))
+
 ## [1.7.0](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.6.3...v1.7.0) (2026-11-07)
 
 ### :sparkles: Features

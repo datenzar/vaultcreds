@@ -1,53 +1,49 @@
 {
-  "version": "1.7.0",
-  "date": "2026-11-07",
+  "version": "1.8.0",
+  "date": "2026-11-08",
   "groups": [
     {
       "title": "Features",
       "items": [
         {
-          "scope": "about",
-          "text": "send bug reports by email"
-        },
-        {
-          "scope": "auth",
-          "text": "log in with a user-provided periodic Vault token"
+          "scope": "a11y",
+          "text": "add keyboard navigation to the popup and quick fill list"
         },
         {
           "scope": "autofill",
-          "text": "follow a split login with the password when auto login is on"
+          "text": "list accounts when a login field is focused"
         },
         {
           "scope": "autofill",
-          "text": "list the last used secret first for each site"
+          "text": "reopen the list on a click in a focused field"
         },
         {
           "scope": "autofill",
-          "text": "offer quick fill on split login forms"
+          "text": "show a short notice after a fill"
         },
         {
-          "scope": "popup",
-          "text": "filter the secret list on the client and highlight matches"
+          "scope": "folders",
+          "text": "explain why a selected folder returns nothing"
         },
         {
-          "scope": "security",
-          "text": "add an optional PIN that locks the extension"
+          "scope": "folders",
+          "text": "show folder warnings in amber"
         },
         {
-          "scope": "security",
-          "text": "lock the extension after 10 seconds by default"
+          "scope": "report",
+          "text": "link entries to their secret in the Vault UI"
         },
         {
-          "scope": "security",
-          "text": "lock the extension after 2 minutes by default"
-        },
-        {
-          "scope": "security",
-          "text": "set the PIN unlock time in seconds and lock an open popup"
+          "scope": "report",
+          "text": "report weak and reused passwords in selected folders"
         },
         {
           "scope": "settings",
-          "text": "choose the default save path from the checked paths"
+          "text": "group settings into an accordion"
+        },
+        {
+          "scope": "updates",
+          "text": "show what's new after a minor or major update"
         }
       ]
     },
@@ -55,29 +51,93 @@
       "title": "General Fixes and Stability Improvements",
       "items": [
         {
-          "scope": "auth",
-          "text": "do not revoke a user-provided token on logout"
+          "scope": "dev",
+          "text": "repair the dev environment script"
         },
         {
-          "scope": "autofill",
-          "text": "detect Google sign-in field and press Next on split logins"
+          "scope": "popup",
+          "text": "mark the default folder as not checked in the save form"
         },
         {
-          "scope": "autofill",
-          "text": "honour auto login on the icon and prefer the Next button"
+          "scope": "popup",
+          "text": "show the account count on a white badge"
         },
         {
-          "scope": "autofill",
-          "text": "run auto login on a password-only step"
+          "scope": "quickfill",
+          "text": "follow the dark theme in the dropdown"
+        },
+        {
+          "scope": "quickfill",
+          "text": "offer the icon on a split login when locked"
+        },
+        {
+          "scope": "quickfill",
+          "text": "open the popup from the locked message"
+        },
+        {
+          "scope": "secrets",
+          "text": "keep secret folders in one form everywhere"
+        },
+        {
+          "scope": "security",
+          "text": "give the lock badge its own colour"
+        },
+        {
+          "scope": "security",
+          "text": "keep the credentials badge blue after a restart"
+        },
+        {
+          "scope": "security",
+          "text": "keep the lock badge in sync with the PIN lock state"
+        },
+        {
+          "scope": "security",
+          "text": "show the lock badge without a background"
+        },
+        {
+          "scope": "security",
+          "text": "show the time left before the auto lock"
+        },
+        {
+          "scope": "security",
+          "text": "use a dark background for the lock badge"
+        },
+        {
+          "scope": "settings",
+          "text": "enlarge the saved notice text"
+        },
+        {
+          "scope": "settings",
+          "text": "lower the saved notice from the top edge"
+        },
+        {
+          "scope": "settings",
+          "text": "reset the default save path when its folder is unchecked"
+        },
+        {
+          "scope": "settings",
+          "text": "show the saved notice below the header"
+        },
+        {
+          "scope": "token",
+          "text": "warn when the token renewal fails"
+        },
+        {
+          "scope": "updates",
+          "text": "show the update banner in green"
         }
       ]
     },
     {
-      "title": "Style",
+      "title": "Documentation",
       "items": [
         {
-          "scope": "popup",
-          "text": "keep the CRLF line endings of popup.html"
+          "scope": "policies",
+          "text": "drop the KV v1 doc and update the KV v2 one"
+        },
+        {
+          "scope": "readme",
+          "text": "describe the password check and match the README to the code"
         }
       ]
     }
