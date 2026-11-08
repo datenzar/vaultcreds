@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>VaultCreds: What’s new</title>
+    <script type="application/javascript" src="browser-polyfill.min.js"></script>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="header">
+      <div class="header__container">
+        <h1 class="h1 title">VaultCreds</h1>
+        <nav role="navigation" class="menu" aria-label="Main Menu">
+          <ul class="menu__links">
+            <li><a href="/popup.html" class="link link--alt">Keys</a></li>
+            <li><a href="/options.html" class="link link--alt">Options</a></li>
+            <li><a href="/settings.html" class="link link--alt">Settings</a></li>
+            <li><a href="/about.html" class="link link--alt">About</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main class="main">
+      <div class="about-wrap whatsnew">
+        <h2 class="about-title" id="whatsnew-title">What’s new</h2>
+        <p class="about-desc" id="whatsnew-date"></p>
+        <div id="whatsnew-groups"></div>
+        <p class="about-desc" id="whatsnew-empty" hidden>
+          The release notes are not available.
+        </p>
+      </div>
+    </main>
+
+    <script src="whatsnew.js"></script>
+  </body>
+</html>

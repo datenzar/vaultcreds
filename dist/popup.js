@@ -35,12 +35,30 @@ async function getSettings() {
   }
 }
 
+// After an update to a new minor or major version: a banner with a link to the
+// release notes, until it is dismissed or the notes are opened
+async function showWhatsNew() {
+  const banner = document.getElementById('whats-new')
+  if (!banner) return
+  const { whatsNewPending } = await browser.storage.local.get('whatsNewPending')
+  if (!whatsNewPending) return
+
+  document.getElementById('whats-new-version').textContent =
+    browser.runtime.getManifest().version
+  banner.hidden = false
+  document.getElementById('whats-new-dismiss').addEventListener('click', () => {
+    banner.hidden = true
+    browser.storage.local.remove('whatsNewPending')
+  })
+}
+
 async function mainLoaded() {
   // Nothing is loaded or shown until the PIN (if one is set) is entered
   if (!(await ensureUnlocked({ cancellable: false }))) return
   searchInput.focus()
   await initLockButton()
   await scheduleAutoLock()
+  await showWhatsNew()
 
   const tabs = await browser.tabs.query({ active: true, currentWindow: true })
   for (let tabIndex = 0; tabIndex < tabs.length; tabIndex++) {
