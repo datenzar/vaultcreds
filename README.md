@@ -244,37 +244,28 @@ This will run [checks](.pre-commit-config.yaml) before every commit.
 
 ### Setup development Vault instance
 
-Set up a local dev Vault instance using the `./testing/start_dev_environment.sh` script. The script uses Docker (also works with Podman) to start Vault in dev mode and configure a user `admin` with password `foo` for the userpass module. A default VaultCreds secret for `google.com` is included.
+Set up a local dev Vault instance using the `./testing/start_dev_environment.sh` script. The script uses Docker (or Podman: `CONTAINER_ENGINE=podman ./testing/start_dev_environment.sh`) to start Vault 1.21 in dev mode (KV version 2) and configure a user `admin` with password `foo` for the userpass module. Example secrets for `google.com` are included: `admin/google.com` with two accounts and `denied/google.com`.
 
 Vault Web UI is available at http://localhost:8200/ui — login with the `myroot` token.
 
-The script also spins up an openLDAP test server based on [docker-test-openldap](https://github.com/rroemhild/docker-test-openldap) and configures Vault to use it.
+The script also starts an openLDAP test server based on [docker-test-openldap](https://github.com/rroemhild/docker-test-openldap) next to Vault (it shares the network of the Vault container, so Vault reaches it on `localhost`) and configures Vault to use it.
 
-After running the script, log in to the extension like this:
+After running the script, log in to the extension like this (choose **Userpass**, the Vault server URL is `http://127.0.0.1:8200`, the password is `foo`):
 
 ![VaultCreds dev login](docs/VaultCredsDevLogin.png 'VaultCreds dev login')
 
-Use `foo` as the password for the `admin` user.
-
 This user has access to secrets in the `admin` folder and no access to the `denied` folder, as defined in [dev_default.hcl](testing/dev_default.hcl).
 
-You can also log in as any [Futurama user](https://github.com/rroemhild/docker-test-openldap) from the openLDAP test server. Users from the `admin_staff` group get the `admin` policy applied:
+You can also choose **LDAP** and log in as one of the [Futurama users](https://github.com/rroemhild/docker-test-openldap) of the openLDAP test server, for example `professor` with the password `professor` or `bender` with the password `bender`. Both get the `admin` policy. On the command line:
 
 ```bash
-docker exec -it --env 'VAULT_ADDR=http://127.0.0.1:8200' dev-vault sh -c 'vault login -method=ldap username=admin'
+docker exec -it --env 'VAULT_ADDR=http://127.0.0.1:8200' dev-vault vault login -method=ldap username=professor
 ```
 
-To stop and delete the dev Vault instance:
+To stop and delete the dev Vault instance (use `podman` instead of `docker` for Podman):
 
-**For Docker:**
 ```bash
-docker stop dev-vault dev-ldap
-docker rm dev-vault dev-ldap
-```
-
-**For Podman:**
-```bash
-podman pod rm -f vaultcreds-dev
+docker rm -f dev-vault dev-ldap
 ```
 
 Afterwards it can be recreated with the [start_dev_environment.sh](testing/start_dev_environment.sh) script.
