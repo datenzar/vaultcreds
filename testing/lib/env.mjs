@@ -15,6 +15,12 @@ import http from 'node:http'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
+import {
+  coverageEnabled,
+  createCollector,
+  watchPages,
+  watchServiceWorker,
+} from './coverage.mjs'
 
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -266,26 +272,32 @@ export const chromiumPath = () =>
 
 export async function launchExtension(dist, { profile = 'pw-test' } = {}) {
   const extension = path.resolve(dist)
-  const context = await chromium.launchPersistentContext(
-    fs.mkdtempSync(path.join(os.tmpdir(), `${profile}-`)),
-    {
-      executablePath: chromiumPath(),
-      headless: false,
-      args: [
-        '--headless=new',
-        `--disable-extensions-except=${extension}`,
-        `--load-extension=${extension}`,
-        '--no-sandbox',
-        // The /dev/shm of a container is small
-        '--disable-dev-shm-usage',
-      ],
-    }
-  )
+  const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), `${profile}-`))
+  const context = await chromium.launchPersistentContext(profileDir, {
+    executablePath: chromiumPath(),
+    headless: false,
+    args: [
+      '--headless=new',
+      `--disable-extensions-except=${extension}`,
+      `--load-extension=${extension}`,
+      '--no-sandbox',
+      // The /dev/shm of a container is small
+      '--disable-dev-shm-usage',
+      // The coverage of the service worker is read over this port
+      ...(coverageEnabled() ? ['--remote-debugging-port=0'] : []),
+    ],
+  })
   let [sw] = context.serviceWorkers()
   if (!sw) sw = await context.waitForEvent('serviceworker', { timeout: 30000 })
   const swErrors = []
   sw.on('console', (m) => m.type() === 'error' && swErrors.push(m.text()))
-  return { ctx: context, sw, extId: new URL(sw.url()).host, swErrors }
+  return {
+    ctx: context,
+    sw,
+    extId: new URL(sw.url()).host,
+    swErrors,
+    profileDir,
+  }
 }
 
 // A copy of the extension whose shadow roots are open, so that a test can look
@@ -297,7 +309,9 @@ export function copyWithOpenShadowRoots(dist) {
   const code = fs.readFileSync(file, 'utf8')
   if (!code.includes("mode: 'closed'"))
     throw new Error('no closed shadow root found')
-  fs.writeFileSync(file, code.replaceAll("mode: 'closed'", "mode: 'open'"))
+  // 'closed' and 'open  ' have the same length, so that the lines and offsets
+  // of the code stay the same (the coverage is read from them)
+  fs.writeFileSync(file, code.replaceAll("mode: 'closed'", "mode: 'open'  "))
   return copy
 }
 
@@ -326,7 +340,24 @@ export async function createEnv({
   const checker = createChecker()
   const vault = await startFakeVault({ data, listing, routes })
   const site = await startSite(pages)
-  const { ctx, sw, extId, swErrors } = await launchExtension(dist, { profile })
+  const { ctx, sw, extId, swErrors, profileDir } = await launchExtension(dist, {
+    profile,
+  })
+
+  // With COVERAGE_DIR set, the lines of the extension that ran are collected
+  let coverage = null
+  if (coverageEnabled()) {
+    const collector = createCollector({
+      extId,
+      dist: path.resolve(dist),
+      suite: path.basename(process.argv[1], '.mjs'),
+    })
+    coverage = {
+      collector,
+      pages: watchPages(ctx, collector),
+      worker: await watchServiceWorker({ profile: profileDir, extId }),
+    }
+  }
 
   const VAULT = vault.url
   const SITE = site.url
@@ -477,6 +508,11 @@ export async function createEnv({
     },
     // Closes everything, prints "N/M passed" and ends the process
     finish: async () => {
+      if (coverage) {
+        await coverage.pages.takeAll()
+        coverage.collector.addEntries(await coverage.worker.take())
+        coverage.collector.save()
+      }
       await ctx.close()
       await vault.close()
       await site.close()

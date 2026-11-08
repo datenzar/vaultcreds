@@ -8,7 +8,8 @@
     "lint": "eslint . && prettier --check \"dist/**/*.{js,css}\" \"testing/**/*.mjs\" \".releaserc*.{js,cjs}\" eslint.config.js",
     "format": "prettier --write \"dist/**/*.{js,css}\" \"testing/**/*.mjs\" \".releaserc*.{js,cjs}\" eslint.config.js",
     "test": "node testing/run.mjs",
-    "test:unit": "node testing/run.mjs --unit"
+    "test:unit": "node testing/run.mjs --unit",
+    "test:coverage": "node testing/run.mjs --coverage"
   },
   "devDependencies": {
     "@commitlint/config-conventional": "^21.0.0",

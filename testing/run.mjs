@@ -8,12 +8,23 @@
 //   node testing/run.mjs --list             the names of the tests
 //   node testing/run.mjs --dist path --retries 0 --verbose
 //
+// Every run writes test-output/junit.xml (GitLab shows it in the merge request)
+// and test-output/sonar-test-report.xml (SonarQube, sonar.testExecutionReportPaths);
+// --report-dir changes the directory, --no-report writes nothing.
+//
+// --coverage also takes the code coverage of the extension (the lines of dist/
+// that the browser tests ran, V8 of the test browser) and writes
+// test-output/lcov.info (SonarQube: sonar.javascript.lcov.reportPaths). The
+// unit tests do not run the extension and add nothing to it.
+//
 // The browser is the Chromium of Playwright; CHROMIUM_PATH selects another one.
 
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
+import { mergeCoverage } from './lib/coverage.mjs'
+import { junitXml, sonarXml } from './lib/report.mjs'
 
 const root = import.meta.dirname
 const { values: options, positionals: filters } = parseArgs({
@@ -25,6 +36,12 @@ const { values: options, positionals: filters } = parseArgs({
     dist: { type: 'string', default: path.resolve(root, '../dist') },
     retries: { type: 'string', default: '1' },
     timeout: { type: 'string', default: '420' },
+    'report-dir': {
+      type: 'string',
+      default: path.resolve(root, '../test-output'),
+    },
+    'no-report': { type: 'boolean', default: false },
+    coverage: { type: 'boolean', default: false },
   },
 })
 
@@ -97,9 +114,16 @@ const isGreen = ({ code, output }) => {
 }
 
 const retries = Number(options.retries)
+const coverageDir = path.join(options['report-dir'], 'coverage-raw')
+if (options.coverage) {
+  fs.rmSync(coverageDir, { recursive: true, force: true })
+  // The test files read it and write what they ran into it
+  process.env.COVERAGE_DIR = coverageDir
+}
 let checks = 0
 const failed = []
 const flaky = []
+const results = []
 
 for (const test of tests) {
   let attempt = 0
@@ -131,6 +155,36 @@ for (const test of tests) {
     console.log(shown.map((line) => `      ${line}`).join('\n'))
   }
   if (!green) failed.push(test.name)
+  results.push({
+    name: test.name,
+    file: path.relative(path.resolve(root, '..'), test.file),
+    seconds: result.seconds,
+    output: result.output,
+  })
+}
+
+if (!options['no-report']) {
+  const dir = options['report-dir']
+  fs.mkdirSync(dir, { recursive: true })
+  fs.writeFileSync(path.join(dir, 'junit.xml'), junitXml(results))
+  fs.writeFileSync(path.join(dir, 'sonar-test-report.xml'), sonarXml(results))
+}
+
+if (options.coverage) {
+  const { lcov, summary, total, covered } = mergeCoverage(coverageDir)
+  fs.mkdirSync(options['report-dir'], { recursive: true })
+  fs.writeFileSync(path.join(options['report-dir'], 'lcov.info'), lcov)
+  fs.rmSync(coverageDir, { recursive: true, force: true })
+  console.log('\nLines of the extension run by the browser tests:')
+  for (const { file, lines, covered: hit } of summary) {
+    console.log(
+      `  ${file.padEnd(26)} ${String(hit).padStart(5)} / ${String(lines).padEnd(5)} ${((hit / lines) * 100).toFixed(1).padStart(6)} %`
+    )
+  }
+  // GitLab reads this line as the coverage of the pipeline
+  console.log(
+    `Line coverage: ${total ? ((covered / total) * 100).toFixed(1) : '0.0'}%`
+  )
 }
 
 console.log(

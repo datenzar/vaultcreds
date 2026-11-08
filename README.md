@@ -256,7 +256,7 @@ node testing/suites/keyboard.mjs dist  # one suite on its own
 SHOTS=/tmp/shots npm test -- whats-new # also save the screenshots a suite takes
 ```
 
-A suite that fails is run once more; the summary names the suites that passed only on the retry. In CI the `test` job runs `npm test` in the Playwright image whose version matches `playwright-core` in `package.json` (keep the two in step), and keeps the screenshots as artifacts. `npm run lint` checks the tests too.
+A suite that fails is run once more; the summary names the suites that passed only on the retry. In CI the `test` job runs `npm test` in the Playwright image whose version matches `playwright-core` in `package.json` (keep the two in step), and keeps the screenshots as artifacts. Every run writes `test-output/junit.xml` (GitLab shows it in the merge request) and `test-output/sonar-test-report.xml` (the format that SonarQube reads with `sonar.testExecutionReportPaths`). With `npm run test:coverage` (what CI runs) they also measure which lines of `dist/` the browser tests run: `test-output/lcov.info` (`sonar.javascript.lcov.reportPaths`) and a `Line coverage: N%` line that GitLab shows as the coverage of the pipeline. `npm run lint` checks the tests too.
 
 ### Setup development Vault instance
 
