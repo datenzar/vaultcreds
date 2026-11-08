@@ -55,21 +55,25 @@ test:
       } >> .npmrc
     - npm ci --ignore-scripts
   script:
-    - npm run test:coverage
-  # GitLab shows this number as the coverage of the pipeline
-  coverage: '/Line coverage: (\d+(?:\.\d+)?)%/'
+    - npm test
   artifacts:
     when: always
     expire_in: 1 week
     paths:
       - test-output/
     # Shown in the merge request (the tests tab). test-output/ also holds
-    # sonar-test-report.xml (sonar.testExecutionReportPaths) and lcov.info
-    # (sonar.javascript.lcov.reportPaths) for SonarQube.
+    # sonar-test-report.xml (sonar.testExecutionReportPaths) for SonarQube.
     reports:
       junit: test-output/junit.xml
+  # A merge request that changes neither the extension nor the tests (the
+  # README, the CI file ...) does not need a browser
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - dist/**/*
+        - testing/**/*
+        - package.json
+        - package-lock.json
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
 # Override of the template job: releases from main are started by hand so the

@@ -12,18 +12,12 @@
 // and test-output/sonar-test-report.xml (SonarQube, sonar.testExecutionReportPaths);
 // --report-dir changes the directory, --no-report writes nothing.
 //
-// --coverage also takes the code coverage of the extension (the lines of dist/
-// that the browser tests ran, V8 of the test browser) and writes
-// test-output/lcov.info (SonarQube: sonar.javascript.lcov.reportPaths). The
-// unit tests do not run the extension and add nothing to it.
-//
 // The browser is the Chromium of Playwright; CHROMIUM_PATH selects another one.
 
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
-import { mergeCoverage } from './lib/coverage.mjs'
 import { junitXml, sonarXml } from './lib/report.mjs'
 
 const root = import.meta.dirname
@@ -41,7 +35,6 @@ const { values: options, positionals: filters } = parseArgs({
       default: path.resolve(root, '../test-output'),
     },
     'no-report': { type: 'boolean', default: false },
-    coverage: { type: 'boolean', default: false },
   },
 })
 
@@ -114,12 +107,6 @@ const isGreen = ({ code, output }) => {
 }
 
 const retries = Number(options.retries)
-const coverageDir = path.join(options['report-dir'], 'coverage-raw')
-if (options.coverage) {
-  fs.rmSync(coverageDir, { recursive: true, force: true })
-  // The test files read it and write what they ran into it
-  process.env.COVERAGE_DIR = coverageDir
-}
 let checks = 0
 const failed = []
 const flaky = []
@@ -170,25 +157,9 @@ if (!options['no-report']) {
   fs.writeFileSync(path.join(dir, 'sonar-test-report.xml'), sonarXml(results))
 }
 
-if (options.coverage) {
-  const { lcov, summary, total, covered } = mergeCoverage(coverageDir)
-  fs.mkdirSync(options['report-dir'], { recursive: true })
-  fs.writeFileSync(path.join(options['report-dir'], 'lcov.info'), lcov)
-  fs.rmSync(coverageDir, { recursive: true, force: true })
-  console.log('\nLines of the extension run by the browser tests:')
-  for (const { file, lines, covered: hit } of summary) {
-    console.log(
-      `  ${file.padEnd(26)} ${String(hit).padStart(5)} / ${String(lines).padEnd(5)} ${((hit / lines) * 100).toFixed(1).padStart(6)} %`
-    )
-  }
-  // GitLab reads this line as the coverage of the pipeline
-  console.log(
-    `Line coverage: ${total ? ((covered / total) * 100).toFixed(1) : '0.0'}%`
-  )
-}
-
 console.log(
-  `\n${tests.length - failed.length}/${tests.length} test files passed, ${checks} checks`
+  `
+${tests.length - failed.length}/${tests.length} test files passed, ${checks} checks`
 )
 if (flaky.length > 0) console.log(`Passed only on a retry: ${flaky.join(', ')}`)
 if (failed.length > 0) {
