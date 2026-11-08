@@ -6,3 +6,5 @@ node_modules/
 screenshot.png
 /docker/vault/data
 /docker/vault/logs
+
+test-output/
