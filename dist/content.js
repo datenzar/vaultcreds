@@ -673,7 +673,8 @@ function pageHasCredentials() {
           type: 'has_credentials_for_page',
           hostname: window.location.hostname,
         })
-        .then((found) => found === true)
+        // 'locked' still gets the icon: its list explains how to unlock
+        .then((found) => found === true || found === 'locked')
         .catch(() => false),
     }
   }
