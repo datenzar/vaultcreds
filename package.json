@@ -5,8 +5,10 @@
   "scripts": {
     "release:dry": "semantic-release --dry-run",
     "release": "semantic-release --debug",
-    "lint": "eslint . && prettier --check \"dist/**/*.{js,css}\" \".releaserc*.{js,cjs}\" eslint.config.js",
-    "format": "prettier --write \"dist/**/*.{js,css}\" \".releaserc*.{js,cjs}\" eslint.config.js"
+    "lint": "eslint . && prettier --check \"dist/**/*.{js,css}\" \"testing/**/*.mjs\" \".releaserc*.{js,cjs}\" eslint.config.js",
+    "format": "prettier --write \"dist/**/*.{js,css}\" \"testing/**/*.mjs\" \".releaserc*.{js,cjs}\" eslint.config.js",
+    "test": "node testing/run.mjs",
+    "test:unit": "node testing/run.mjs --unit"
   },
   "devDependencies": {
     "@commitlint/config-conventional": "^21.0.0",
@@ -21,6 +23,7 @@
     "eslint": "^10.14.0",
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.14.0",
+    "playwright-core": "1.65.0",
     "prettier": "^3.9.10",
     "semantic-release": "^25.0.0",
     "semantic-release-chrome": "^3.2.0"

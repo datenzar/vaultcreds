@@ -18,6 +18,48 @@ export default [
     languageOptions: { sourceType: 'module', globals: globals.node },
   },
   {
+    // The browser tests: Node code that also holds the functions run inside the
+    // page and the service worker (page.evaluate, sw.evaluate). Those use the
+    // globals of the extension, which are listed here.
+    files: ['testing/**/*.mjs'],
+    languageOptions: {
+      sourceType: 'module',
+      globals: {
+        ...globals.node,
+        ...globals.browser,
+        chrome: 'readonly',
+        ...Object.fromEntries(
+          [
+            'browser',
+            'createPinRecord',
+            'currentUrl',
+            'getAccountsForPage',
+            'getCredentialsForPage',
+            'getPasswordForAccount',
+            'handleInstalled',
+            'handleLastUsedMessage',
+            'handlePinMessage',
+            'hasCredentialsForPage',
+            'keyMatchesHost',
+            'logout',
+            'mainLoaded',
+            'renewToken',
+            'resetDefaultSubpathIfUnchecked',
+            'saveCredentials',
+            'saveSecretToVault',
+            'secretList',
+            'setLastUsedId',
+            'storePath',
+            'tokenGrabberClick',
+            'unlockForConfiguredTime',
+            'vaultServerAddress',
+            'vaultToken',
+          ].map((name) => [name, 'readonly'])
+        ),
+      },
+    },
+  },
+  {
     files: ['**/*.cjs'],
     languageOptions: { sourceType: 'commonjs', globals: globals.node },
   },

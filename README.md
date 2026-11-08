@@ -242,6 +242,22 @@ pre-commit install
 
 This will run [checks](.pre-commit-config.yaml) before every commit.
 
+### Tests
+
+The browser tests start the unpacked extension in a real Chromium against a fake Vault (no real Vault, token or password is needed) and check what the extension does on small test pages. They live in [testing/](testing/README.md): a shared environment (`testing/lib/env.mjs`), one suite per feature in `testing/suites/`, and unit tests that need no browser in `testing/unit/`.
+
+```bash
+npm ci
+npx playwright-core install chromium   # once: the browser (or set CHROMIUM_PATH to a Chromium)
+npm test                               # all tests
+npm run test:unit                      # only the unit tests
+npm test -- keyboard pin               # the suites whose name contains one of these words
+node testing/suites/keyboard.mjs dist  # one suite on its own
+SHOTS=/tmp/shots npm test -- whats-new # also save the screenshots a suite takes
+```
+
+A suite that fails is run once more; the summary names the suites that passed only on the retry. In CI the `test` job runs `npm test` in the Playwright image whose version matches `playwright-core` in `package.json` (keep the two in step), and keeps the screenshots as artifacts. `npm run lint` checks the tests too.
+
 ### Setup development Vault instance
 
 Set up a local dev Vault instance using the `./testing/start_dev_environment.sh` script. The script uses Docker (or Podman: `CONTAINER_ENGINE=podman ./testing/start_dev_environment.sh`) to start Vault 1.21 in dev mode (KV version 2) and configure a user `admin` with password `foo` for the userpass module. Example secrets for `google.com` are included: `admin/google.com` with two accounts and `denied/google.com`.
