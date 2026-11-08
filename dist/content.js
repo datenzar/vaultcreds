@@ -857,6 +857,14 @@ function attachQuickFillIcon(field) {
       if (!(await getSettings()).listOnFocus) return
       showQuickFillDropdown(anchorFor(), target, { onFocus: true })
     })
+    // A click on a field that already has the focus (after Esc, say) brings the
+    // list back: no focus event comes for it
+    target.addEventListener('pointerdown', async (event) => {
+      if (!event.isTrusted || document.activeElement !== target) return
+      if (document.getElementById('vc-quickfill-dropdown')) return
+      if (!(await getSettings()).listOnFocus) return
+      showQuickFillDropdown(anchorFor(), target, { onFocus: true })
+    })
   }
 }
 
