@@ -188,13 +188,13 @@ function escapeHtml(text) {
   return node.innerHTML
 }
 
-// An empty or missing folder is only a hint; a refused or failed request is an
-// error
-const FOLDER_HINTS = ['empty', 'missing', 'forbidden']
+// An empty, missing or refused folder is a warning (the user can act on it);
+// a failed request is an error
+const FOLDER_WARNINGS = ['empty', 'missing', 'forbidden']
 
 function showFolderIssues() {
   for (const issue of folderIssues) {
-    const level = FOLDER_HINTS.includes(issue.state) ? 'info' : 'error'
+    const level = FOLDER_WARNINGS.includes(issue.state) ? 'warning' : 'error'
     notify.message({
       level,
       message: folderIssueMessage(issue),

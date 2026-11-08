@@ -39,9 +39,20 @@ class Notify {
   }
 
   /**
+   * @param {String} message will be parsed to HTML
+   * @param {Object} options
+   * @param {Boolean} [options.removeOption] wether or not to show the ✖
+   * @param {Number} [options.time] when declared, notification will disappear after Xms
+   * @returns this
+   */
+  warning(message, options) {
+    return this.message({ level: 'warning', message, ...options })
+  }
+
+  /**
    * @param {Object} options
    * @param {String} options.message will be parsed to HTML
-   * @param {String} [options.level] info|error|success
+   * @param {String} [options.level] info|warning|error|success
    * @param {Boolean} [options.removeOption] wether or not to show the ✖
    * @param {Number} [options.time] when declared, notification will disappear after Xms
    * @returns this
