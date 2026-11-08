@@ -38,6 +38,7 @@ async function getSettings() {
 async function mainLoaded() {
   // Nothing is loaded or shown until the PIN (if one is set) is entered
   if (!(await ensureUnlocked({ cancellable: false }))) return
+  searchInput.focus()
   await initLockButton()
   await scheduleAutoLock()
 
@@ -300,6 +301,34 @@ searchInput.addEventListener('keyup', (e) => {
     clearTimeout(searchTimer)
     showResults(searchInput.value.trim())
   }
+})
+
+// Keyboard: Down and Up walk through the secrets (Enter fills, the copy
+// buttons are one Tab away), Up from the first one returns to the search field
+// and Esc clears the search, then closes the popup
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    if (document.activeElement === searchInput && searchInput.value) {
+      event.preventDefault()
+      searchInput.value = ''
+      showResults('')
+    } else {
+      window.close()
+    }
+    return
+  }
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+  const inList = resultList.contains(document.activeElement)
+  if (document.activeElement !== searchInput && !inList) return
+
+  const rows = [...resultList.querySelectorAll('.list__item-button')]
+  const current = rows.findIndex((row) =>
+    row.parentElement.contains(document.activeElement)
+  )
+  const next = current + (event.key === 'ArrowDown' ? 1 : -1)
+  event.preventDefault()
+  if (next < 0) searchInput.focus()
+  else rows[Math.min(next, rows.length - 1)]?.focus()
 })
 
 function extractCredentialsSets(data) {
