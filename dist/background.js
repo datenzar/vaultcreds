@@ -426,6 +426,26 @@ async function getCredentialsForPage(hostname) {
   return results.sort((a, b) => Number(b.lastUsed) - Number(a.lastUsed))
 }
 
+// The quick fill list gets the account names only; the password is asked for
+// after the user picks an account, so a page never receives one on its own
+async function getAccountsForPage(hostname) {
+  const accounts = await getCredentialsForPage(hostname)
+  return accounts.map((account) => ({
+    username: account.username,
+    hostname: account.hostname,
+    id: account.id,
+    lastUsed: account.lastUsed,
+  }))
+}
+
+async function getPasswordForAccount(hostname, id) {
+  const accounts = await getCredentialsForPage(hostname)
+  const account = accounts.find((item) => item.id === id)
+  return account
+    ? { username: account.username, password: account.password }
+    : null
+}
+
 chrome.alarms.onAlarm.addListener(async function (alarm) {
   if (alarm.name === tokenCheckAlarm) {
     await renewToken()
@@ -848,6 +868,26 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
     isUnlocked()
       .then((unlocked) =>
         unlocked ? getCredentialsForPage(message.hostname) : { locked: true }
+      )
+      .then(sendResponse)
+    return true
+  }
+
+  if (message.type === 'get_accounts_for_page') {
+    isUnlocked()
+      .then((unlocked) =>
+        unlocked ? getAccountsForPage(message.hostname) : { locked: true }
+      )
+      .then(sendResponse)
+    return true
+  }
+
+  if (message.type === 'get_password_for_account') {
+    isUnlocked()
+      .then((unlocked) =>
+        unlocked
+          ? getPasswordForAccount(message.hostname, message.id)
+          : { locked: true }
       )
       .then(sendResponse)
     return true

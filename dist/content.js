@@ -30,6 +30,7 @@ const SETTING_DEFAULTS = {
   clipboardTimeout: 30,
   saveBanner: true,
   quickfillEnabled: true,
+  listOnFocus: false,
   fillToast: true,
 }
 
@@ -42,6 +43,7 @@ async function getSettings() {
     'clipboardTimeout',
     'saveBanner',
     'quickfillEnabled',
+    'listOnFocus',
     'fillToast',
   ])
   return {
@@ -54,6 +56,7 @@ async function getSettings() {
     saveBanner: result.saveBanner ?? SETTING_DEFAULTS.saveBanner,
     quickfillEnabled:
       result.quickfillEnabled ?? SETTING_DEFAULTS.quickfillEnabled,
+    listOnFocus: result.listOnFocus ?? SETTING_DEFAULTS.listOnFocus,
     fillToast: result.fillToast ?? SETTING_DEFAULTS.fillToast,
   }
 }
@@ -832,14 +835,74 @@ function attachQuickFillIcon(field) {
   for (const target of new Set([field, usernameField])) {
     if (!target || target.dataset.vcShortcut) continue
     target.dataset.vcShortcut = 'true'
+    // A hidden field has a hidden icon (Google keeps one): anchor to the field
+    const anchorFor = () =>
+      icon.getBoundingClientRect().width > 0 ? icon : target
+
     target.addEventListener('keydown', (event) => {
       if (!event.altKey || event.key !== 'ArrowDown') return
       event.preventDefault()
-      // A hidden field has a hidden icon (Google keeps one): anchor to the field
-      const iconShown = icon.getBoundingClientRect().width > 0
-      showQuickFillDropdown(iconShown ? icon : target, target)
+      const open = document.getElementById('vc-quickfill-dropdown')
+      if (open) {
+        // Opened by a focus: Alt+Down moves into the list
+        ;(open.querySelector('[role="option"]') || open).focus()
+        return
+      }
+      showQuickFillDropdown(anchorFor(), target)
+    })
+
+    // The optional "list accounts on focus": only for a focus the user caused
+    target.addEventListener('focus', async () => {
+      if (!isUserFocus(target)) return
+      if (!(await getSettings()).listOnFocus) return
+      showQuickFillDropdown(anchorFor(), target, { onFocus: true })
+    })
+    // A click on a field that already has the focus (after Esc, say) brings the
+    // list back: no focus event comes for it
+    target.addEventListener('pointerdown', async (event) => {
+      if (!event.isTrusted || document.activeElement !== target) return
+      if (document.getElementById('vc-quickfill-dropdown')) return
+      if (!(await getSettings()).listOnFocus) return
+      showQuickFillDropdown(anchorFor(), target, { onFocus: true })
     })
   }
+}
+
+// A focus counts as the user's own only right after a click on the field (or
+// its label) or a Tab key press. A page that focuses a field by script, e.g.
+// when it loads, must not open the list by itself.
+const USER_FOCUS_WINDOW_MS = 400
+let lastUserInput = null
+document.addEventListener(
+  'pointerdown',
+  (event) => {
+    if (event.isTrusted) {
+      lastUserInput = { at: performance.now(), target: event.target }
+    }
+  },
+  true
+)
+document.addEventListener(
+  'keydown',
+  (event) => {
+    if (event.isTrusted && event.key === 'Tab') {
+      lastUserInput = { at: performance.now(), target: null }
+    }
+  },
+  true
+)
+
+function isUserFocus(field) {
+  const input = lastUserInput
+  lastUserInput = null
+  if (!input || performance.now() - input.at > USER_FOCUS_WINDOW_MS) {
+    return false
+  }
+  if (!input.target) return true
+  return (
+    field.contains(input.target) ||
+    input.target.closest?.('label')?.control === field
+  )
 }
 
 // Colours of the quick fill dropdown, following the dark theme setting
@@ -865,8 +928,38 @@ function quickFillColors(isDark) {
       }
 }
 
-// "field" gets the focus back when the list is closed with the keyboard
-async function showQuickFillDropdown(anchor, field) {
+// The password is asked for only now, after the user picked the account
+async function fillAccount(account) {
+  const credentials = await browser.runtime
+    .sendMessage({
+      type: 'get_password_for_account',
+      hostname: window.location.hostname,
+      id: account.id,
+    })
+    .catch(() => null)
+  if (!credentials || credentials.locked || !credentials.password) return
+
+  // The icon follows the same Auto login switch as the popup
+  const { autoLogin } = await browser.storage.sync.get('autoLogin')
+  browser.runtime
+    .sendMessage({
+      type: 'last_used_set',
+      hostname: window.location.hostname,
+      id: account.id,
+    })
+    .catch(() => {})
+  handleFillCredits({
+    username: credentials.username,
+    password: credentials.password,
+    isUserTriggered: true,
+    autoLogin: autoLogin === true,
+  })
+}
+
+// "field" gets the focus back when the list is closed with the keyboard.
+// With onFocus the list opened by itself: the field keeps the focus (the user
+// may want to type), Down moves into the list, and an empty list stays hidden.
+async function showQuickFillDropdown(anchor, field, { onFocus = false } = {}) {
   // Read before the toggle check, so two quick clicks cannot open two lists
   const isDark =
     (await browser.storage.sync.get('darkTheme')).darkTheme === true
@@ -874,7 +967,7 @@ async function showQuickFillDropdown(anchor, field) {
 
   const existing = document.getElementById('vc-quickfill-dropdown')
   if (existing) {
-    existing.remove()
+    if (!onFocus) existing.remove()
     return
   }
 
@@ -904,13 +997,66 @@ async function showQuickFillDropdown(anchor, field) {
   dropdown.appendChild(loading)
   document.body.appendChild(dropdown)
 
-  // Отримуємо credentials з background
+  let items = []
+  const fieldListeners = []
+  const onDocumentClick = (event) => {
+    if (!dropdown.isConnected) {
+      document.removeEventListener('click', onDocumentClick)
+      return
+    }
+    // The click that focused the field must not close the list it opened
+    if (onFocus && field?.contains(event.target)) return
+    dismiss()
+  }
+  const dismiss = () => {
+    dropdown.remove()
+    document.removeEventListener('click', onDocumentClick)
+    for (const [type, listener] of fieldListeners) {
+      field.removeEventListener(type, listener)
+    }
+  }
+  const close = () => {
+    dismiss()
+    // Not a focus of the user: the list must not open again by itself
+    lastUserInput = null
+    field?.focus()
+  }
+
+  if (onFocus) {
+    // The list is a hint: typing, leaving the field or Esc put it away
+    const listen = (type, listener) => {
+      field.addEventListener(type, listener)
+      fieldListeners.push([type, listener])
+    }
+    listen('keydown', (event) => {
+      if (event.key === 'ArrowDown' && items.length > 0) {
+        event.preventDefault()
+        event.stopPropagation()
+        items[0].focus()
+      } else if (event.key === 'Escape') {
+        event.stopPropagation()
+        dismiss()
+      }
+    })
+    listen('input', dismiss)
+    listen('blur', (event) => {
+      if (!dropdown.contains(event.relatedTarget)) dismiss()
+    })
+  }
+
+  // Закриваємо при кліку поза dropdown
+  setTimeout(() => document.addEventListener('click', onDocumentClick), 0)
+
+  // Names only: no password is sent to the page before the user picks one
   const response = await browser.runtime.sendMessage({
-    type: 'get_credentials_for_page',
+    type: 'get_accounts_for_page',
     hostname: window.location.hostname,
   })
+  // Closed while loading (the user already left the field)
+  if (!dropdown.isConnected) return
 
   dropdown.innerHTML = ''
+  const activators = new Map()
 
   if (response && response.locked) {
     // The PIN is never typed into a web page: unlock in the extension popup.
@@ -929,7 +1075,7 @@ async function showQuickFillDropdown(anchor, field) {
         .sendMessage({ type: 'open_popup' })
         .catch(() => null)
       if (result && result.opened) {
-        dropdown.remove()
+        dismiss()
         return
       }
       locked.style.cssText = hint
@@ -937,7 +1083,11 @@ async function showQuickFillDropdown(anchor, field) {
         'VaultCreds is locked. Click the extension icon and enter the PIN.'
     })
     dropdown.appendChild(locked)
-  } else if (!response || response.length === 0) {
+  } else if (!Array.isArray(response) || response.length === 0) {
+    if (onFocus) {
+      dismiss()
+      return
+    }
     const empty = document.createElement('div')
     empty.style.cssText = `padding:12px 14px;font-size:13px;color:${c.subtext};`
     empty.textContent = 'No credentials found'
@@ -982,44 +1132,23 @@ async function showQuickFillDropdown(anchor, field) {
         item.style.background = c.bg
         item.style.outline = 'none'
       })
-      item.addEventListener('click', async () => {
-        // The icon follows the same Auto login switch as the popup
-        const { autoLogin } = await browser.storage.sync.get('autoLogin')
-        browser.runtime
-          .sendMessage({
-            type: 'last_used_set',
-            hostname: window.location.hostname,
-            id: cred.id,
-          })
-          .catch(() => {})
-        handleFillCredits({
-          username: cred.username,
-          password: cred.password,
-          isUserTriggered: true,
-          autoLogin: autoLogin === true,
-        })
-        dropdown.remove()
+      const pick = () => {
+        dismiss()
+        fillAccount(cred)
+      }
+      activators.set(item, pick)
+      // A click made by the page's own script must not fetch a password
+      item.addEventListener('click', (event) => {
+        if (event.isTrusted) pick()
       })
       dropdown.appendChild(item)
     }
   }
 
-  const items = [...dropdown.querySelectorAll('[role="option"]')]
+  items = [...dropdown.querySelectorAll('[role="option"]')]
   if (items.length > 0) {
     dropdown.setAttribute('role', 'listbox')
     dropdown.setAttribute('aria-label', 'VaultCreds accounts')
-  }
-
-  // Закриваємо при кліку поза dropdown
-  const closeOnOutsideClick = () => dropdown.remove()
-  setTimeout(() => {
-    document.addEventListener('click', closeOnOutsideClick, { once: true })
-  }, 0)
-
-  const close = () => {
-    dropdown.remove()
-    document.removeEventListener('click', closeOnOutsideClick)
-    field?.focus()
   }
 
   // The keys never reach the page, which may have shortcuts of its own
@@ -1043,10 +1172,16 @@ async function showQuickFillDropdown(anchor, field) {
         target = items[last]
         break
       case 'Enter':
-      case ' ':
+      case ' ': {
         event.preventDefault()
-        if (document.activeElement !== dropdown) document.activeElement.click()
+        const activate = activators.get(document.activeElement)
+        if (activate) {
+          if (event.isTrusted) activate()
+        } else if (document.activeElement !== dropdown) {
+          document.activeElement.click()
+        }
         return
+      }
       case 'Escape':
       case 'Tab':
         // Tab would leave the list for the end of the page: back to the field
@@ -1060,9 +1195,12 @@ async function showQuickFillDropdown(anchor, field) {
     target?.focus()
   })
 
-  // The first account (or the hint, when there is none) takes the focus
-  const first = items[0] || dropdown.firstElementChild || dropdown
-  first.focus()
+  // The first account (or the hint, when there is none) takes the focus; a list
+  // that opened by itself leaves the focus in the field
+  if (!onFocus) {
+    const first = items[0] || dropdown.firstElementChild || dropdown
+    first.focus()
+  }
 }
 
 detectFormSubmit()
