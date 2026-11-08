@@ -1207,3 +1207,81 @@ body.dark-theme .last-used {
 .whatsnew__list li {
   margin-bottom: 4px;
 }
+
+/* A link that looks like a button (Options: "Check passwords") */
+a.button {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  font-size: 13.3333px;
+}
+
+/* ============================================
+   Password report
+   ============================================ */
+.report__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 1rem 0;
+}
+
+.report__progress {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.report__summary {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin: 0 0 0.5rem;
+}
+
+.report__list {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+}
+
+.report__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border-light);
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.report__detail {
+  color: var(--text-secondary);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.report__badge {
+  background: var(--amber);
+  color: #fff;
+  border-radius: 10px;
+  padding: 1px 8px;
+  font-size: 11px;
+}
+
+.report__link {
+  margin-left: auto;
+}
+
+.report__group {
+  margin: 1rem 0 0.25rem;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.report__ok {
+  padding: 10px;
+  border-left: 5px solid var(--green-alt);
+  background: var(--green);
+  color: #fff;
+}

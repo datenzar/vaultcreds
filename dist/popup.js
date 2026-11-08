@@ -1,5 +1,5 @@
 /* eslint-disable no-prototype-builtins */
-/* global browser Notify storePathComponents getVaultToken ensureUnlocked isPinUnlocked pinStatus checkFolder folderIssueMessage */
+/* global browser Notify storePathComponents getVaultToken ensureUnlocked isPinUnlocked pinStatus checkFolder folderIssueMessage getPasswordStrength extractCredentialsSets */
 
 const notify = new Notify(document.querySelector('#notify'))
 const resultList = document.getElementById('resultList')
@@ -349,35 +349,6 @@ document.addEventListener('keydown', (event) => {
   else rows[Math.min(next, rows.length - 1)]?.focus()
 })
 
-function extractCredentialsSets(data) {
-  const keys = Object.keys(data)
-  const credentials = []
-
-  for (const key of keys) {
-    if (key.startsWith('username')) {
-      const passwordField = 'password' + key.substring(8)
-      if (data[passwordField]) {
-        credentials.push({
-          username: data[key],
-          password: data['password' + key.substring(8)],
-          title: data.hasOwnProperty('title' + key.substring(8))
-            ? data['title' + key.substring(8)]
-            : data.hasOwnProperty('title')
-              ? data['title']
-              : '',
-          comment: data.hasOwnProperty('comment' + key.substring(8))
-            ? data['comment' + key.substring(8)]
-            : data.hasOwnProperty('comment')
-              ? data['comment']
-              : '',
-        })
-      }
-    }
-  }
-
-  return credentials
-}
-
 // Appends text to the node and wraps the first occurrence of query in <mark>
 function appendHighlighted(node, text, query) {
   const start = query ? text.toLowerCase().indexOf(query.toLowerCase()) : -1
@@ -715,28 +686,6 @@ function generatePassword(length = 20) {
     password += charset[randomIndex]
   }
   return password
-}
-
-function getPasswordStrength(password) {
-  if (!password) return { score: 0, label: '', color: '' }
-
-  let score = 0
-  if (password.length >= 8) score++
-  if (password.length >= 14) score++
-  if (/[a-z]/.test(password) && /[A-Z]/.test(password)) score++
-  if (/[0-9]/.test(password)) score++
-  if (/[^a-zA-Z0-9]/.test(password)) score++
-
-  const levels = [
-    { label: 'Very weak', color: '#dc3545' },
-    { label: 'Weak', color: '#dc3545' },
-    { label: 'Fair', color: '#ffc107' },
-    { label: 'Good', color: '#28a745' },
-    { label: 'Strong', color: '#1c96fc' },
-    { label: 'Very strong', color: '#166efd' },
-  ]
-
-  return { score, ...levels[score] }
 }
 
 function updateStrengthIndicator(password) {
