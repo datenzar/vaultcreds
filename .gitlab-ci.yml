@@ -6,6 +6,7 @@ include:
 
 variables:
   RELEASE_ENABLED: "true"
+  SONAR_ENABLED: "true"
 
 stages:
   - test
@@ -75,6 +76,15 @@ test:
         - package.json
         - package-lock.json
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# The template's SonarQube job (SONAR_ENABLED) also takes the test report of the
+# test job. optional: the test job is skipped when a merge request changes
+# neither the extension nor the tests.
+sonarqube:
+  needs:
+    - job: test
+      artifacts: true
+      optional: true
 
 # Override of the template job: releases from main are started by hand so the
 # release can be linked to a milestone (fill the release_milestone input in the
