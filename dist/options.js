@@ -542,35 +542,41 @@ async function webLoginClick() {
 
 document.addEventListener('DOMContentLoaded', mainLoaded, false)
 
-browser.runtime.onMessage.addListener(async function (message) {
+// The background gets the token of the Vault tab and passes it on
+async function saveFetchedToken(message) {
+  const Path = document.getElementById('storeBox')
+
+  try {
+    await browser.storage.sync.set({ storePath: Path.value })
+  } catch {
+    await browser.storage.local.set({ storePath: Path.value })
+  }
+
+  // Web login / token grabber: the token comes from the user's own Vault session
+  await setVaultToken(message.token, { persistent: true })
+  await browser.storage.local.set({ vaultAddress: message.address })
+  await browser.storage.sync.set({ vaultAddress: message.address })
+
+  const storePath = (await browser.storage.sync.get('storePath')).storePath
+  await querySecrets(
+    message.address,
+    message.token,
+    message.policies,
+    storePath
+  )
+}
+
+// Only the messages meant for this page are answered. An async listener answers
+// every message (with undefined) and, while this page is open, wins against the
+// background: the popup then got no answer to "pin_status" and showed "locked".
+browser.runtime.onMessage.addListener(function (message) {
   switch (message.type) {
-    case 'fetch_token': {
-      const Path = document.getElementById('storeBox')
-
-      try {
-        await browser.storage.sync.set({ storePath: Path.value })
-      } catch {
-        await browser.storage.local.set({ storePath: Path.value })
-      }
-
-      // Web login / token grabber: the token comes from the user's own Vault session
-      await setVaultToken(message.token, { persistent: true })
-      await browser.storage.local.set({ vaultAddress: message.address })
-      await browser.storage.sync.set({ vaultAddress: message.address })
-
-      const storePath = (await browser.storage.sync.get('storePath')).storePath
-      await querySecrets(
-        message.address,
-        message.token,
-        message.policies,
-        storePath
-      )
-      break
-    }
+    case 'fetch_token':
+      return saveFetchedToken(message)
     case 'token_missing':
       notify.error('Failed to find Vault info from current tab')
-      break
+      return Promise.resolve()
     default:
-      break
+      return undefined
   }
 })
