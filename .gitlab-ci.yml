@@ -6,6 +6,7 @@ include:
 
 variables:
   RELEASE_ENABLED: "true"
+  SONAR_ENABLED: "true"
 
 stages:
   - test
@@ -34,6 +35,56 @@ lint:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# The browser tests (testing/): the unpacked extension in a real Chromium against
+# a fake Vault. The image has the Chromium that matches the playwright-core
+# version of package.json (keep the two in step). It is an ARM64 runner: the image
+# is multi-arch. Screenshots of the runs are kept as artifacts.
+test:
+  image: mcr.microsoft.com/playwright:v1.65.0-noble
+  stage: test
+  timeout: 45m
+  variables:
+    SHOTS: test-output
+  before_script:
+    # Registry auth with the job token, needed for the private @main package
+    # (same lines as in the lint job)
+    - |
+      {
+        echo "@${CI_PROJECT_ROOT_NAMESPACE}:registry=${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/npm/"
+        echo "${CI_API_V4_URL#https?}/projects/${CI_PROJECT_ID}/packages/npm/:_authToken=\${CI_JOB_TOKEN}"
+      } >> .npmrc
+    - npm ci --ignore-scripts
+  script:
+    - npm test
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - test-output/
+    # Shown in the merge request (the tests tab). test-output/ also holds
+    # sonar-test-report.xml (sonar.testExecutionReportPaths) for SonarQube.
+    reports:
+      junit: test-output/junit.xml
+  # A merge request that changes neither the extension nor the tests (the
+  # README, the CI file ...) does not need a browser
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - dist/**/*
+        - testing/**/*
+        - package.json
+        - package-lock.json
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# The template's SonarQube job (SONAR_ENABLED) also takes the test report of the
+# test job. optional: the test job is skipped when a merge request changes
+# neither the extension nor the tests.
+sonarqube:
+  needs:
+    - job: test
+      artifacts: true
+      optional: true
 
 # Override of the template job: releases from main are started by hand so the
 # release can be linked to a milestone (fill the release_milestone input in the
