@@ -42,6 +42,7 @@ lint:
 # is multi-arch. Screenshots of the runs are kept as artifacts.
 # The suites are split over parallel jobs (run.mjs reads CI_NODE_INDEX and
 # CI_NODE_TOTAL); every job writes its own junit-N.xml and sonar-test-report-N.xml.
+# Keep sonar.testExecutionReportPaths (sonar-project.properties) equal to "parallel".
 test:
   image: mcr.microsoft.com/playwright:v1.65.0-noble
   stage: test
