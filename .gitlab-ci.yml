@@ -47,7 +47,7 @@ test:
   image: mcr.microsoft.com/playwright:v1.65.0-noble
   stage: test
   timeout: 45m
-  parallel: 4
+  parallel: 5
   variables:
     SHOTS: test-output
   before_script:

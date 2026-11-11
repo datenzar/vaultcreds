@@ -259,7 +259,7 @@ node testing/suites/keyboard.mjs dist  # one suite on its own
 SHOTS=/tmp/shots npm test -- whats-new # also save the screenshots a suite takes
 ```
 
-A suite that fails is run once more; the summary names the suites that passed only on the retry. In CI the `test` job is split over 4 parallel jobs (`parallel: 4`; `run.mjs` reads `CI_NODE_INDEX` and `CI_NODE_TOTAL`, or `--shard N/M` locally, and deals the tests out in turn) and runs `npm test` in the Playwright image whose version matches `playwright-core` in `package.json` (keep the two in step), and keeps the screenshots as artifacts. Every run writes `test-output/junit.xml` (`junit-N.xml` for a part of a split run) (GitLab shows it in the merge request) and `test-output/sonar-test-report.xml` (the format that SonarQube reads with `sonar.testExecutionReportPaths`). `npm run lint` checks the tests too.
+A suite that fails is run once more; the summary names the suites that passed only on the retry. In CI the `test` job is split over 5 parallel jobs (`parallel: 5`; `run.mjs` reads `CI_NODE_INDEX` and `CI_NODE_TOTAL`, or `--shard N/M` locally, and deals the tests out in turn) and runs `npm test` in the Playwright image whose version matches `playwright-core` in `package.json` (keep the two in step), and keeps the screenshots as artifacts. Every run writes `test-output/junit.xml` (`junit-N.xml` for a part of a split run) (GitLab shows it in the merge request) and `test-output/sonar-test-report.xml` (the format that SonarQube reads with `sonar.testExecutionReportPaths`). `npm run lint` checks the tests too.
 
 ### Setup development Vault instance
 
