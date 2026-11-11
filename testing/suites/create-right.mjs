@@ -1,4 +1,4 @@
-/* global canSaveNewAccount saveSecretToVault */
+/* global canSaveNewAccount */
 // A new account is offered for saving only when the token may write it (#72).
 // The banner lives in a closed shadow root: the test looks into an open copy.
 import { createEnv, copyWithOpenShadowRoots } from '../lib/env.mjs'

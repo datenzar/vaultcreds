@@ -225,11 +225,20 @@ await step('rights cannot be checked: no update offer', async () => {
 })
 await page.close()
 
-// A save offer for an unknown username does not depend on this right
+// A new account needs the right to write the secret too (#72). The secret of
+// this host exists, so a new account in it is a new version: "update"
 rights = ['read', 'list']
 page = await fresh()
 await submit(page, 'erin', 'pw-erin')
-await step('read-only token: a new account is still offered', async () => {
+await step('read-only token: a new account is not offered either', async () => {
+  return (await banner(page)) === null || 'a banner'
+})
+await page.close()
+
+rights = ['read', 'update']
+page = await fresh()
+await submit(page, 'erin', 'pw-erin')
+await step('a token that can update: a new account is offered', async () => {
   return (await banner(page))?.button === 'Save' || 'no banner'
 })
 await page.close()
