@@ -28,7 +28,7 @@
         <h2 class="about-title">Password check</h2>
         <p class="about-desc">
           Finds weak and reused passwords in the selected folders. The check
-          runs in this window: passwords are not shown, stored or sent anywhere.
+          runs in this window: passwords are not shown, stored or sent anywhere. Only a password that you generate here is shown, once.
         </p>
 
         <div class="report__actions">
@@ -37,6 +37,8 @@
           </button>
           <span class="report__progress" id="report-progress" role="status" aria-live="polite"></span>
         </div>
+
+        <output class="report__generated" id="report-generated" hidden></output>
 
         <div id="report-result" hidden>
           <p class="report__summary" id="report-summary"></p>

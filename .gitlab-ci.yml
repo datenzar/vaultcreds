@@ -40,10 +40,14 @@ lint:
 # a fake Vault. The image has the Chromium that matches the playwright-core
 # version of package.json (keep the two in step). It is an ARM64 runner: the image
 # is multi-arch. Screenshots of the runs are kept as artifacts.
+# The suites are split over parallel jobs (run.mjs reads CI_NODE_INDEX and
+# CI_NODE_TOTAL); every job writes its own junit-N.xml and sonar-test-report-N.xml.
+# Keep sonar.testExecutionReportPaths (sonar-project.properties) equal to "parallel".
 test:
   image: mcr.microsoft.com/playwright:v1.65.0-noble
   stage: test
   timeout: 45m
+  parallel: 5
   variables:
     SHOTS: test-output
   before_script:
@@ -63,9 +67,9 @@ test:
     paths:
       - test-output/
     # Shown in the merge request (the tests tab). test-output/ also holds
-    # sonar-test-report.xml (sonar.testExecutionReportPaths) for SonarQube.
+    # sonar-test-report-N.xml (sonar.testExecutionReportPaths) for SonarQube.
     reports:
-      junit: test-output/junit.xml
+      junit: test-output/junit*.xml
   # A merge request that changes neither the extension nor the tests (the
   # README, the CI file ...) does not need a browser
   rules:

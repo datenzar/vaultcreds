@@ -49,6 +49,7 @@ What `env` gives a suite: `ctx` (the browser context), `sw` (the service worker,
 `run.mjs` turns the `PASS` / `FAIL` lines of every file into two reports in `test-output/` (`--report-dir` changes it, `--no-report` writes nothing):
 
 - `junit.xml`: for GitLab. The CI job publishes it, so the tests are listed in the merge request.
+- A run that is split (`--shard N/M`, or a parallel CI job, see below) writes `junit-N.xml` and `sonar-test-report-N.xml`, so the parts do not overwrite each other.
 - `sonar-test-report.xml`: for SonarQube ("generic test execution", `sonar.testExecutionReportPaths`).
 
 The time of a check is not measured: the time of its file is shared out evenly between the checks of that file. A file that crashes before it prints a check is reported as one failed check, with the end of its output.

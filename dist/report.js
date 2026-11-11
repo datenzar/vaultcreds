@@ -1,4 +1,4 @@
-/* global browser Notify html initTheme ensureUnlocked getVaultToken storePathComponents checkFolder extractCredentialsSets analyzePasswords siteUrlForKey vaultSecretEditUrl */
+/* global browser Notify html initTheme ensureUnlocked getVaultToken storePathComponents checkFolder extractCredentialsSets analyzePasswords generatePassword siteUrlForKey vaultSecretEditUrl */
 
 const notify = new Notify(document.querySelector('#notify'))
 
@@ -126,8 +126,105 @@ function entryRow(entry, extra, vault) {
     key: entry.key,
   })
   if (secret) links.append(reportLink(secret, 'Edit in Vault'))
+
+  const regenerate = document.createElement('button')
+  regenerate.type = 'button'
+  regenerate.className = 'button report__generate'
+  regenerate.textContent = 'Generate and save'
+  regenerate.addEventListener('click', () => askToReplace(row, entry))
+  links.append(regenerate)
   row.append(links)
   return row
+}
+
+// The password of an entry is replaced only after the user has confirmed it
+// for this very entry
+function askToReplace(row, entry) {
+  row.querySelector('.report__confirm')?.remove()
+  const confirm = document.createElement('fieldset')
+  confirm.className = 'report__confirm'
+
+  const question = document.createElement('span')
+  question.textContent = `Replace the password of ${entry.username} in ${entry.folder}/${entry.key}? A new version is saved in Vault; the old one stays in its history.`
+
+  const yes = document.createElement('button')
+  yes.type = 'button'
+  yes.className = 'button button--primary'
+  yes.textContent = 'Replace'
+  yes.addEventListener('click', () => replacePassword(entry))
+
+  const no = document.createElement('button')
+  no.type = 'button'
+  no.className = 'button'
+  no.textContent = 'Cancel'
+  no.addEventListener('click', () => confirm.remove())
+
+  confirm.append(question, yes, no)
+  row.append(confirm)
+}
+
+// The only place where a password is shown: the new one, once
+const generated = document.getElementById('report-generated')
+
+function clearGenerated() {
+  generated.textContent = ''
+  generated.hidden = true
+}
+
+function showGenerated(entry, password) {
+  clearGenerated()
+  const text = document.createElement('p')
+  text.textContent = `New password for ${entry.username} in ${entry.folder}/${entry.key}. It is shown only now: set it on the site before leaving this page.`
+
+  const value = document.createElement('code')
+  value.className = 'report__password'
+  value.textContent = password
+
+  const copy = document.createElement('button')
+  copy.type = 'button'
+  copy.className = 'button'
+  copy.textContent = 'Copy'
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(password)
+      copy.textContent = 'Copied'
+    } catch {
+      copy.textContent = 'Copy failed'
+    }
+  })
+
+  const done = document.createElement('button')
+  done.type = 'button'
+  done.className = 'button'
+  done.textContent = 'Hide'
+  done.addEventListener('click', clearGenerated)
+
+  generated.append(text, value, copy, done)
+  const site = siteUrlForKey(entry.key)
+  if (site) generated.append(reportLink(site, 'Open site'))
+  generated.hidden = false
+}
+
+async function replacePassword(entry) {
+  notify.clear()
+  if (!(await ensureUnlocked({ cancellable: true }))) return
+  const password = generatePassword(20)
+  const answer = await browser.runtime.sendMessage({
+    type: 'set_account_password',
+    folder: entry.folder,
+    key: entry.key,
+    username: entry.username,
+    password,
+  })
+  if (!answer?.ok) {
+    notify.error(
+      `The password was not changed: ${answer?.error || 'no answer'}`
+    )
+    return
+  }
+  showGenerated(entry, password)
+  // The list is checked again: the entry should be gone from it
+  await runReport()
 }
 
 function reportLink(href, text) {

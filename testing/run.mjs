@@ -7,10 +7,17 @@
 //   node testing/run.mjs keyboard pin       the suites whose name contains one of these
 //   node testing/run.mjs --list             the names of the tests
 //   node testing/run.mjs --dist path --retries 0 --verbose
+//   node testing/run.mjs --shard 2/3        the second of three equal parts
+//
+// A CI job with "parallel: N" is sharded by itself: GitLab sets CI_NODE_INDEX
+// and CI_NODE_TOTAL, and every job runs its part of the tests. The tests are
+// dealt out in turn, so that the parts are about equal and no test is run twice.
 //
 // Every run writes test-output/junit.xml (GitLab shows it in the merge request)
 // and test-output/sonar-test-report.xml (SonarQube, sonar.testExecutionReportPaths);
-// --report-dir changes the directory, --no-report writes nothing.
+// --report-dir changes the directory, --no-report writes nothing. A shard writes
+// junit-2.xml and sonar-test-report-2.xml, so that the reports of the parts of
+// one pipeline do not overwrite each other.
 //
 // The browser is the Chromium of Playwright; CHROMIUM_PATH selects another one.
 
@@ -35,8 +42,27 @@ const { values: options, positionals: filters } = parseArgs({
       default: path.resolve(root, '../test-output'),
     },
     'no-report': { type: 'boolean', default: false },
+    shard: { type: 'string' },
   },
 })
+
+// "2/3" (the option, or the variables of a parallel CI job): { index, total }.
+// null when the tests are not split.
+function parseShard() {
+  const { CI_NODE_INDEX: nodeIndex, CI_NODE_TOTAL: nodeTotal } = process.env
+  const text =
+    options.shard ?? (nodeTotal ? `${nodeIndex ?? 1}/${nodeTotal}` : null)
+  if (text === null) return null
+  const [index, total] = text.split('/').map(Number)
+  const valid =
+    /^\d+\/\d+$/.test(text) && index >= 1 && total >= 1 && index <= total
+  if (!valid) {
+    console.error(`Invalid shard "${text}": expected N/M with 1 <= N <= M`)
+    process.exit(2)
+  }
+  return total === 1 ? null : { index, total }
+}
+const shard = parseShard()
 
 const files = (dir) =>
   fs
@@ -56,13 +82,20 @@ if (filters.length > 0) {
   )
 }
 
-if (options.list) {
-  for (const test of tests) console.log(`${test.kind}/${test.name}`)
-  process.exit(0)
-}
 if (tests.length === 0) {
   console.error('No test matches', filters.join(' '))
   process.exit(2)
+}
+if (shard) {
+  tests = tests.filter(
+    (_, position) => position % shard.total === shard.index - 1
+  )
+  console.log(`Part ${shard.index} of ${shard.total}: ${tests.length} tests`)
+}
+
+if (options.list) {
+  for (const test of tests) console.log(`${test.kind}/${test.name}`)
+  process.exit(0)
 }
 
 // Runs one test file; resolves { code, output, seconds }
@@ -153,8 +186,12 @@ for (const test of tests) {
 if (!options['no-report']) {
   const dir = options['report-dir']
   fs.mkdirSync(dir, { recursive: true })
-  fs.writeFileSync(path.join(dir, 'junit.xml'), junitXml(results))
-  fs.writeFileSync(path.join(dir, 'sonar-test-report.xml'), sonarXml(results))
+  const part = shard ? `-${shard.index}` : ''
+  fs.writeFileSync(path.join(dir, `junit${part}.xml`), junitXml(results))
+  fs.writeFileSync(
+    path.join(dir, `sonar-test-report${part}.xml`),
+    sonarXml(results)
+  )
 }
 
 console.log(
