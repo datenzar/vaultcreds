@@ -1,5 +1,5 @@
 /* eslint-disable no-prototype-builtins */
-/* global browser Notify storePathComponents getVaultToken ensureUnlocked isPinUnlocked pinStatus checkFolder folderIssueMessage getPasswordStrength extractCredentialsSets */
+/* global browser Notify html storePathComponents getVaultToken ensureUnlocked isPinUnlocked pinStatus checkFolder folderIssueMessage getPasswordStrength extractCredentialsSets */
 
 const notify = new Notify(document.querySelector('#notify'))
 const resultList = document.getElementById('resultList')
@@ -74,8 +74,9 @@ async function mainLoaded() {
   await showTokenWarning(Boolean(vaultToken))
   if (!vaultToken || vaultToken.length === 0) {
     return notify.clear().info(
-      `No Vault-Token information available.<br>
-      Please use the <a href="/options.html" class="link">options page</a> to login.`,
+      html`No Vault-Token information available.<br />
+        Please use the <a href="/options.html" class="link">options page</a> to
+        login.`,
       { removeOption: false }
     )
   }
@@ -201,12 +202,6 @@ async function getCredentialSets(entry) {
   return credentialsCache.get(entry.urlPath)
 }
 
-function escapeHtml(text) {
-  const node = document.createElement('div')
-  node.textContent = text
-  return node.innerHTML
-}
-
 // An empty, missing or refused folder is a warning (the user can act on it);
 // a failed request is an error
 const FOLDER_WARNINGS = ['empty', 'missing', 'forbidden']
@@ -294,7 +289,7 @@ async function showResults(query) {
   } else if (matches === 0) {
     notify.info(
       query
-        ? `No results for "${escapeHtml(query)}"`
+        ? `No results for "${query}"`
         : 'No matching key found for this page.',
       { removeOption: false }
     )

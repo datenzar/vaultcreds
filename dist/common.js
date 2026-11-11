@@ -1,5 +1,5 @@
 /* eslint-disable no-unused-vars */
-/* global browser chrome */
+/* global browser chrome html */
 
 // Vault token storage. A token from a password login is kept in
 // storage.session (gone when the browser closes); a token from web login or
@@ -80,19 +80,18 @@ function folderIssueLabel(result) {
   return labels[result.state] ?? null
 }
 
-// One sentence for the popup. The text goes through innerHTML (Notify), so the
-// folder name is escaped here.
+// One sentence for the popup (an html`...` of Notify.js: the folder name is
+// escaped there)
 function folderIssueMessage(result) {
-  const node = document.createElement('div')
-  node.textContent = result.folder.replace(/\/+$/, '')
-  const name = `<b>${node.innerHTML}</b>`
+  const name = html`<b>${result.folder.replace(/\/+$/, '')}</b>`
   const messages = {
-    empty: `Folder ${name} has no secrets.`,
-    forbidden: `No permission to read folder ${name} (HTTP 403).`,
-    missing: `Folder ${name} was not found, or it is empty.`,
-    unauthorized: `Vault rejected the token for folder ${name}. Try re-login.`,
-    error: `Vault could not read folder ${name} (HTTP ${result.status}).`,
-    network: `Cannot reach Vault to read folder ${name}.`,
+    empty: html`Folder ${name} has no secrets.`,
+    forbidden: html`No permission to read folder ${name} (HTTP 403).`,
+    missing: html`Folder ${name} was not found, or it is empty.`,
+    unauthorized: html`Vault rejected the token for folder ${name}. Try
+    re-login.`,
+    error: html`Vault could not read folder ${name} (HTTP ${result.status}).`,
+    network: html`Cannot reach Vault to read folder ${name}.`,
   }
   return messages[result.state] ?? null
 }

@@ -1,4 +1,4 @@
-/* global browser Notify initTheme ensureUnlocked getVaultToken storePathComponents checkFolder extractCredentialsSets analyzePasswords siteUrlForKey vaultSecretEditUrl */
+/* global browser Notify html initTheme ensureUnlocked getVaultToken storePathComponents checkFolder extractCredentialsSets analyzePasswords siteUrlForKey vaultSecretEditUrl */
 
 const notify = new Notify(document.querySelector('#notify'))
 
@@ -198,14 +198,16 @@ async function runReport() {
     const collected = await collectEntries()
     if (collected.error === 'login') {
       notify.info(
-        'Log in on the <a href="/options.html" class="link">options page</a> first.',
+        html`Log in on the
+          <a href="/options.html" class="link">options page</a> first.`,
         { removeOption: false }
       )
       return
     }
     if (collected.error === 'folders') {
       notify.info(
-        'No folders are selected. Choose them on the <a href="/options.html" class="link">options page</a>.',
+        html`No folders are selected. Choose them on the
+          <a href="/options.html" class="link">options page</a>.`,
         { removeOption: false }
       )
       return
