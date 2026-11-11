@@ -11,9 +11,7 @@ const { step, sleep, sw, SITE, pageErrors, open, shot, finish } = env
 await open(SITE + '/', 'site')
 await sleep(1500)
 const names = async (p) => {
-  await p.evaluate(() =>
-    document.getElementById('vc-quickfill-dropdown')?.remove()
-  )
+  await p.evaluate(() => __qf.host()?.remove())
   const t = await clickQuickFill(p)
   return t.split('\n').filter(Boolean)
 }
@@ -22,9 +20,7 @@ const clickQuickFill = async (p) => {
     document.querySelector('div[style*="2147483646"]')?.click()
   )
   await sleep(1500)
-  return p.evaluate(
-    () => document.getElementById('vc-quickfill-dropdown')?.innerText || ''
-  )
+  return p.evaluate(() => __qf.list()?.innerText || '')
 }
 
 const toastText = (p) =>

@@ -139,18 +139,18 @@ await page.keyboard.press('Alt+ArrowDown')
 await sleep(1500)
 const dd = () =>
   page.evaluate(() => {
-    const d = document.getElementById('vc-quickfill-dropdown')
+    const d = __qf.list()
     return d
       ? {
           open: true,
           focus:
-            document.activeElement.getAttribute('role') === 'option'
-              ? document.activeElement.innerText.split('\n')[0]
-              : document.activeElement.id || document.activeElement.tagName,
+            __qf.active().getAttribute('role') === 'option'
+              ? __qf.active().innerText.split('\n')[0]
+              : __qf.active().id || __qf.active().tagName,
         }
       : {
           open: false,
-          focus: document.activeElement.id || document.activeElement.tagName,
+          focus: __qf.active().id || __qf.active().tagName,
         }
   })
 await step(
@@ -163,17 +163,15 @@ await step(
 await step('dropdown: items are options of a listbox', async () =>
   page.evaluate(
     () =>
-      document.getElementById('vc-quickfill-dropdown').getAttribute('role') ===
-        'listbox' &&
-      document.querySelectorAll('#vc-quickfill-dropdown [role=option]')
-        .length === 2
+      __qf.list().getAttribute('role') === 'listbox' &&
+      __qf.all('[role=option]').length === 2
   )
 )
 await step(
   'dropdown: the focused account has an outline',
   async () =>
     (await page.evaluate(
-      () => getComputedStyle(document.activeElement).outlineStyle
+      () => getComputedStyle(__qf.active()).outlineStyle
     )) !== 'none'
 )
 const before = await page.evaluate(() => window.__keys)
@@ -229,7 +227,7 @@ await step(
     const v = await page.evaluate(() => [
       document.getElementById('username').value,
       document.getElementById('pw').value,
-      !!document.getElementById('vc-quickfill-dropdown'),
+      !!__qf.list(),
     ])
     return (
       (v[0] === 'bob' && v[1] === 'b0b-pw' && v[2] === false) ||
@@ -282,7 +280,7 @@ await step(
   'split login (hidden icon): the list opens next to the username field',
   async () =>
     g.evaluate(() => {
-      const d = document.getElementById('vc-quickfill-dropdown')
+      const d = __qf.list()
       if (!d) return 'no list'
       const r = d.getBoundingClientRect(),
         f = document.getElementById('identifierId').getBoundingClientRect()
@@ -299,7 +297,7 @@ await step(
     })
 )
 await step('split login: the first account is focused there too', async () =>
-  g.evaluate(() => document.activeElement.getAttribute('role') === 'option')
+  g.evaluate(() => __qf.active().getAttribute('role') === 'option')
 )
 
 // locked: the hint takes the focus and Esc closes the list
@@ -315,18 +313,14 @@ await sleep(1500)
 await step('locked: the hint is focused', async () =>
   lk.evaluate(
     () =>
-      document.activeElement.getAttribute('role') === 'button' &&
-      /locked/i.test(document.activeElement.innerText)
+      __qf.active().getAttribute('role') === 'button' &&
+      /locked/i.test(__qf.active().innerText)
   )
 )
 await lk.keyboard.press('Escape')
 await sleep(200)
 await step('locked: Esc closes the hint and returns to the field', async () =>
-  lk.evaluate(
-    () =>
-      !document.getElementById('vc-quickfill-dropdown') &&
-      document.activeElement.id === 'username'
-  )
+  lk.evaluate(() => !__qf.list() && document.activeElement.id === 'username')
 )
 await sw.evaluate(async () => {
   await chrome.storage.local.remove('pinHash')

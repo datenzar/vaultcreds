@@ -300,6 +300,14 @@ export async function launchExtension(dist, { profile = 'pw-test' } = {}) {
 
 // A copy of the extension whose shadow roots are open, so that a test can look
 // into the save banner and the fill notice (the real ones are closed on purpose)
+function hasClosedShadowRoots(dist) {
+  const code = fs.readFileSync(
+    path.join(path.resolve(dist), 'content.js'),
+    'utf8'
+  )
+  return code.includes("mode: 'closed'")
+}
+
 export function copyWithOpenShadowRoots(dist) {
   const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'ext-open-shadow-'))
   fs.cpSync(path.resolve(dist), copy, { recursive: true })
@@ -318,6 +326,8 @@ export function copyWithOpenShadowRoots(dist) {
 // options.dist     the extension directory (default: the first argument)
 // options.data, options.listing, options.routes   see startFakeVault
 // options.pages    the pages of the web site (default: FORM_PAGES)
+// options.realShadowRoots  keep the shadow roots closed (default: a copy with
+//                  open roots, which the suites can look into)
 // options.sync     extra or changed settings in storage.sync
 // options.local    extra or changed values in storage.local (a vaultToken
 //                  of "tok" is set; pass { vaultToken: null } for no token)
@@ -330,8 +340,15 @@ export async function createEnv({
   sync = {},
   local: localValues = {},
   profile,
+  realShadowRoots = false,
 } = {}) {
   if (!dist) throw new Error('Usage: node <suite> <extension dir>')
+  // The save banner, the fill notice and the quick fill list are in closed
+  // shadow roots. The suites look into them, so they run a copy with open
+  // roots, unless the suite is about the real (closed) ones
+  if (!realShadowRoots && hasClosedShadowRoots(dist)) {
+    dist = copyWithOpenShadowRoots(dist)
+  }
 
   const checker = createChecker()
   const vault = await startFakeVault({ data, listing, routes })
@@ -384,6 +401,23 @@ export async function createEnv({
     const page = await ctx.newPage()
     page.on('pageerror', (e) => pageErrors.push(`${label}: ${e.message}`))
     page.on('dialog', (dialog) => dialog.accept())
+    // The quick fill list is in a closed shadow root. The tests run a copy of
+    // the extension with open roots (copyWithOpenShadowRoots) and look in with
+    // these helpers: host() is the element on the page, list() the list itself,
+    // all(selector) the elements in it
+    await page.addInitScript(() => {
+      const host = () => document.getElementById('vc-quickfill')
+      const list = () =>
+        host()?.shadowRoot?.getElementById('vc-quickfill-dropdown') ?? null
+      window.__qf = {
+        host,
+        list,
+        // The element with the focus: inside the list, or else on the page
+        active: () =>
+          host()?.shadowRoot?.activeElement ?? document.activeElement,
+        all: (selector) => [...(list()?.querySelectorAll(selector) ?? [])],
+      }
+    })
     await page.goto(url)
     return page
   }
@@ -411,9 +445,7 @@ export async function createEnv({
       icon?.click()
     }, iconSelector)
     await sleep(1500)
-    return page.evaluate(
-      () => document.getElementById('vc-quickfill-dropdown')?.innerText || ''
-    )
+    return page.evaluate(() => __qf.list()?.innerText || '')
   }
 
   const env = {
@@ -446,9 +478,7 @@ export async function createEnv({
       ),
     // The accounts the quick fill list shows, one per line
     names: async (page) => {
-      await page.evaluate(() =>
-        document.getElementById('vc-quickfill-dropdown')?.remove()
-      )
+      await page.evaluate(() => __qf.host()?.remove())
       const text = await clickQuickFill(page)
       return text.split('\n').filter(Boolean)
     },
@@ -456,9 +486,9 @@ export async function createEnv({
     // by the extension on purpose
     pick: async (page, user) => {
       const box = await page.evaluate((u) => {
-        const item = [
-          ...document.querySelectorAll('#vc-quickfill-dropdown > div'),
-        ].find((d) => d.innerText.startsWith(u))
+        const item = [...__qf.all(':scope > div')].find((d) =>
+          d.innerText.startsWith(u)
+        )
         if (!item) return null
         const rect = item.getBoundingClientRect()
         return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }

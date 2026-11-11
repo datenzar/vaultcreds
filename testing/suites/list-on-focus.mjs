@@ -23,8 +23,8 @@ const fresh = async (url = '/full') => {
 }
 const state = (p) =>
   p.evaluate(() => {
-    const d = document.getElementById('vc-quickfill-dropdown')
-    const a = document.activeElement
+    const d = __qf.list()
+    const a = __qf.active()
     return {
       open: !!d,
       items: d ? d.querySelectorAll('[role=option]').length : 0,
@@ -264,9 +264,7 @@ pg = await fresh()
 await pg.click('#username')
 await sleep(1500)
 await clearMsgs()
-await pg.evaluate(() =>
-  document.querySelector('#vc-quickfill-dropdown [role=option]').click()
-)
+await pg.evaluate(() => __qf.all('[role=option]')[0].click())
 await sleep(1200)
 await step(
   'a click made by the page script fills nothing and fetches no password',

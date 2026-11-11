@@ -30,6 +30,7 @@ export default [
         chrome: 'readonly',
         ...Object.fromEntries(
           [
+            '__qf', // the helper of testing/lib/env.mjs for the quick fill list
             'browser',
             'createPinRecord',
             'currentUrl',

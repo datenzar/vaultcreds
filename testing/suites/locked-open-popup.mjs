@@ -10,9 +10,7 @@ const { step, sleep, sw, SITE, pageErrors, open, lockNow, pinSend, finish } =
 const pg = await open(SITE + '/', 'site')
 await sleep(1500)
 const names = async (p) => {
-  await p.evaluate(() =>
-    document.getElementById('vc-quickfill-dropdown')?.remove()
-  )
+  await p.evaluate(() => __qf.host()?.remove())
   const t = await clickQuickFill(p)
   return t.split('\n').filter(Boolean)
 }
@@ -21,9 +19,7 @@ const clickQuickFill = async (p) => {
     document.querySelector('div[style*="2147483646"]')?.click()
   )
   await sleep(1500)
-  return p.evaluate(
-    () => document.getElementById('vc-quickfill-dropdown')?.innerText || ''
-  )
+  return p.evaluate(() => __qf.list()?.innerText || '')
 }
 
 const stub = (mode) =>
@@ -35,12 +31,8 @@ const stub = (mode) =>
     }
   }, mode)
 const calls = () => sw.evaluate(() => globalThis.__calls)
-const dropText = (p) =>
-  p.evaluate(
-    () => document.getElementById('vc-quickfill-dropdown')?.innerText || ''
-  )
-const dropEl = (p) =>
-  p.evaluate(() => !!document.getElementById('vc-quickfill-dropdown'))
+const dropText = (p) => p.evaluate(() => __qf.list()?.innerText || '')
+const dropEl = (p) => p.evaluate(() => !!__qf.list())
 await pinSend({ type: 'pin_set', pin: '1234' })
 await lockNow()
 await sleep(500)
@@ -52,9 +44,7 @@ await step(
   async () => {
     const t = await dropText(pg)
     const css = await pg.evaluate(
-      () =>
-        getComputedStyle(document.querySelector('#vc-quickfill-dropdown > div'))
-          .cursor
+      () => getComputedStyle(__qf.all(':scope > div')[0]).cursor
     )
     return (
       (/locked/.test(t) && /Click here/.test(t) && css === 'pointer') || t + css
@@ -64,9 +54,7 @@ await step(
 await step(
   'clicking it asks the extension to open the popup, and the list closes',
   async () => {
-    await pg.evaluate(() =>
-      document.querySelector('#vc-quickfill-dropdown > div').click()
-    )
+    await pg.evaluate(() => __qf.all(':scope > div')[0].click())
     await sleep(800)
     return (
       ((await calls()) === 1 && !(await dropEl(pg))) ||
@@ -79,15 +67,11 @@ await names(pg)
 await step(
   'popup cannot be opened: the old text stays as a fallback',
   async () => {
-    await pg.evaluate(() =>
-      document.querySelector('#vc-quickfill-dropdown > div').click()
-    )
+    await pg.evaluate(() => __qf.all(':scope > div')[0].click())
     await sleep(800)
     const t = await dropText(pg)
     const css = await pg.evaluate(
-      () =>
-        getComputedStyle(document.querySelector('#vc-quickfill-dropdown > div'))
-          .cursor
+      () => getComputedStyle(__qf.all(':scope > div')[0]).cursor
     )
     return (
       (/Click the extension icon and enter the PIN/.test(t) &&

@@ -21,9 +21,7 @@ const {
 const pg = await open(SITE + '/', 'site')
 await sleep(1500)
 const names = async (p) => {
-  await p.evaluate(() =>
-    document.getElementById('vc-quickfill-dropdown')?.remove()
-  )
+  await p.evaluate(() => __qf.host()?.remove())
   const t = await clickQuickFill(p)
   return t.split('\n').filter(Boolean)
 }
@@ -32,16 +30,14 @@ const clickQuickFill = async (p) => {
     document.querySelector('div[style*="2147483646"]')?.click()
   )
   await sleep(1500)
-  return p.evaluate(
-    () => document.getElementById('vc-quickfill-dropdown')?.innerText || ''
-  )
+  return p.evaluate(() => __qf.list()?.innerText || '')
 }
 // A real mouse click: a click made by a script is ignored on purpose
 const pickInDropdown = async (p, user) => {
   const box = await p.evaluate((u) => {
-    const el = [
-      ...document.querySelectorAll('#vc-quickfill-dropdown > div'),
-    ].find((d) => d.innerText.startsWith(u))
+    const el = [...__qf.all(':scope > div')].find((d) =>
+      d.innerText.startsWith(u)
+    )
     if (!el) return null
     const r = el.getBoundingClientRect()
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
