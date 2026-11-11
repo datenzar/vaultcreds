@@ -1,6 +1,33 @@
 /* eslint-disable no-unused-vars */
 /* global browser chrome html */
 
+// What the token may do with a Vault path (sys/capabilities-self): a list of
+// capabilities, or null when Vault cannot tell. The path is the data path of a
+// KV v2 secret.
+async function vaultCapabilities({ address, token, path }) {
+  try {
+    const response = await fetch(`${address}/v1/sys/capabilities-self`, {
+      method: 'POST',
+      headers: { 'X-Vault-Token': token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ paths: [path] }),
+    })
+    if (!response.ok) return null
+    const answer = await response.json()
+    return (
+      answer.capabilities ?? answer.data?.capabilities ?? answer[path] ?? []
+    )
+  } catch {
+    return null
+  }
+}
+
+function capabilitiesAllow(capabilities, needed) {
+  return (
+    capabilities !== null &&
+    (capabilities.includes('root') || capabilities.includes(needed))
+  )
+}
+
 // Vault token storage. A token from a password login is kept in
 // storage.session (gone when the browser closes); a token from web login or
 // the token grabber is kept in storage.local. Only one of them is stored at a

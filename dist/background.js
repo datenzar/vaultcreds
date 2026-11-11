@@ -956,22 +956,62 @@ function accountDataPath(account) {
   return `${root}/data/${subPath}/${secretFolder(account.secret)}${account.key}`
 }
 
-// Whether the token may write the secret. A token that can only read it (a
-// policy with just "read") must not be offered an update that Vault refuses.
-// When Vault cannot tell, the answer is no.
-async function canUpdateAccount(account) {
-  const path = accountDataPath(account)
+// What the token may do with a Vault path (sys/capabilities-self): a list of
+// capabilities, or null when Vault cannot tell
+async function tokenCapabilities(vault, path) {
   try {
-    const answer = await account.vault.post('/sys/capabilities-self', {
+    const answer = await vault.post('/sys/capabilities-self', {
       paths: [path],
     })
-    const capabilities =
+    return (
       answer.capabilities ?? answer.data?.capabilities ?? answer[path] ?? []
-    return capabilities.includes('update') || capabilities.includes('root')
+    )
   } catch (error) {
-    console.warn('Cannot check the right to update the secret:', error.message)
-    return false
+    console.warn('Cannot check the rights on the secret:', error.message)
+    return null
   }
+}
+
+// A token that can only read a secret (a policy with just "read") must not be
+// offered a save or an update that Vault refuses. When Vault cannot tell
+// (capabilities is null), the answer is no.
+function allows(capabilities, needed) {
+  return (
+    capabilities !== null &&
+    (capabilities.includes('root') || capabilities.includes(needed))
+  )
+}
+
+async function canUpdateAccount(account) {
+  const capabilities = await tokenCapabilities(
+    account.vault,
+    accountDataPath(account)
+  )
+  return allows(capabilities, 'update')
+}
+
+// Whether a new account of the host may be saved to the default folder: a
+// secret that exists gets a new version (update), a new one is created
+async function canSaveNewAccount(hostname, accounts) {
+  const folder = (await storage.sync.get('defaultSubpath')) || 'main'
+  const key = clearHostname(hostname)
+  const exists = accounts.some(
+    (account) =>
+      secretFolder(account.secret) === secretFolder(folder) &&
+      account.key === key
+  )
+  const { root, subPath } = storePathComponents(
+    await storage.sync.get('storePath')
+  )
+  const vault = new Vault(
+    await getVaultToken(),
+    await storage.sync.get('vaultAddress')
+  )
+  const capabilities = await tokenCapabilities(
+    vault,
+    `${root}/data/${subPath}/${secretFolder(folder)}${key}`
+  )
+  return allows(capabilities, exists ? 'update' : 'create')
 }
 
 // After a login form was submitted: offer to save an unknown account, or to
@@ -985,7 +1025,8 @@ async function checkCredentialsExist(message, sender) {
   // No offer while locked: it would have to read the stored secrets
   if (!(await isUnlocked())) return
 
-  const known = (await readAccountsForHost(message.hostname)).filter(
+  const accounts = await readAccountsForHost(message.hostname)
+  const known = accounts.filter(
     (account) => account.username === message.username
   )
   // The same password in any copy of the account: nothing has changed
@@ -993,6 +1034,8 @@ async function checkCredentialsExist(message, sender) {
   const update = known.length > 0
   // A known account that this token cannot write: nothing to offer
   if (update && !(await canUpdateAccount(known[0]))) return
+  // A new account that this token cannot write to the default folder: the same
+  if (!update && !(await canSaveNewAccount(message.hostname, accounts))) return
 
   await chrome.storage.session.set({
     pendingSave: {
@@ -1098,6 +1141,7 @@ async function saveCredentials(message) {
   const secretPath = `${vaultAddress}/v1/${storeComponents.root}/data/${storeComponents.subPath}/${message.subPath}/${hostname}`
 
   let existingData
+  let exists = false
   try {
     const res = await fetch(secretPath, {
       headers: { 'X-Vault-Token': vaultToken },
@@ -1106,6 +1150,7 @@ async function saveCredentials(message) {
     if (res.ok) {
       const result = await res.json()
       existingData = result.data?.data || {}
+      exists = true
     } else if (res.status === 404) {
       existingData = {}
     } else {
@@ -1131,6 +1176,19 @@ async function saveCredentials(message) {
       counter++
     }
     newIndex = `.${counter}`
+  }
+
+  // A clear message instead of Vault's "permission denied". When Vault cannot
+  // tell, the write is tried: Vault has the last word.
+  const needed = exists ? 'update' : 'create'
+  const capabilities = await tokenCapabilities(
+    new Vault(vaultToken, vaultAddress),
+    `${storeComponents.root}/data/${storeComponents.subPath}/${message.subPath}/${hostname}`
+  )
+  if (capabilities !== null && !allows(capabilities, needed)) {
+    throw new Error(
+      `The token has no right to ${needed} the secret ${message.subPath}/${hostname}`
+    )
   }
 
   const saveRes = await fetch(secretPath, {

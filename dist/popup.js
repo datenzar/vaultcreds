@@ -1,5 +1,5 @@
 /* eslint-disable no-prototype-builtins */
-/* global browser Notify html storePathComponents getVaultToken ensureUnlocked isPinUnlocked pinStatus checkFolder folderIssueMessage getPasswordStrength generatePassword extractCredentialsSets */
+/* global browser Notify html storePathComponents getVaultToken ensureUnlocked isPinUnlocked pinStatus checkFolder folderIssueMessage getPasswordStrength generatePassword extractCredentialsSets vaultCapabilities capabilitiesAllow */
 
 const notify = new Notify(document.querySelector('#notify'))
 const resultList = document.getElementById('resultList')
@@ -585,6 +585,7 @@ async function saveSecretToVault(title, username, password, subPath = 'main') {
   const secretPath = `${vaultAddress}/v1/${storeComponents.root}/data/${storeComponents.subPath}/${cleanSubPath}/${title}`
 
   let existingData = {}
+  let exists = false
   try {
     const response = await fetch(secretPath, {
       headers: { 'X-Vault-Token': vaultToken },
@@ -592,6 +593,7 @@ async function saveSecretToVault(title, username, password, subPath = 'main') {
     if (response.ok) {
       const result = await response.json()
       existingData = result.data?.data || {}
+      exists = true
     }
   } catch {
     /* новий секрет */
@@ -621,6 +623,20 @@ async function saveSecretToVault(title, username, password, subPath = 'main') {
     if (!confirm) {
       throw new Error('Cancelled by user')
     }
+  }
+
+  // A clear message instead of Vault's "permission denied". When Vault cannot
+  // tell, the write is tried: Vault has the last word.
+  const needed = exists ? 'update' : 'create'
+  const capabilities = await vaultCapabilities({
+    address: vaultAddress,
+    token: vaultToken,
+    path: `${storeComponents.root}/data/${storeComponents.subPath}/${cleanSubPath}/${title}`,
+  })
+  if (capabilities !== null && !capabilitiesAllow(capabilities, needed)) {
+    throw new Error(
+      `The token has no right to ${needed} the secret ${cleanSubPath}/${title}`
+    )
   }
 
   const usernameKey = newIndex ? `username${newIndex}` : 'username'
