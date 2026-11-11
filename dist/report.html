@@ -35,7 +35,7 @@
           <button type="button" class="button button--primary" id="run-report">
             Check passwords
           </button>
-          <span class="report__progress" id="report-progress" role="status" aria-live="polite"></span>
+          <output class="report__progress" id="report-progress"></output>
         </div>
 
         <output class="report__generated" id="report-generated" hidden></output>
@@ -44,12 +44,12 @@
           <p class="report__summary" id="report-summary"></p>
 
           <section id="report-weak" hidden>
-            <h3 class="whatsnew__group" id="report-weak-title"></h3>
+            <h3 class="whatsnew__group" id="report-weak-title">Weak passwords</h3>
             <ul class="report__list" id="report-weak-list"></ul>
           </section>
 
           <section id="report-reused" hidden>
-            <h3 class="whatsnew__group" id="report-reused-title"></h3>
+            <h3 class="whatsnew__group" id="report-reused-title">Reused passwords</h3>
             <div id="report-reused-groups"></div>
           </section>
 
