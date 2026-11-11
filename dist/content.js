@@ -876,10 +876,10 @@ function attachQuickFillIcon(field) {
     target.addEventListener('keydown', (event) => {
       if (!event.altKey || event.key !== 'ArrowDown') return
       event.preventDefault()
-      const open = document.getElementById('vc-quickfill-dropdown')
-      if (open) {
+      if (quickFill?.host.isConnected) {
         // Opened by a focus: Alt+Down moves into the list
-        ;(open.querySelector('[role="option"]') || open).focus()
+        const { list } = quickFill
+        ;(list.querySelector('[role="option"]') || list).focus()
         return
       }
       showQuickFillDropdown(anchorFor(), target)
@@ -895,7 +895,7 @@ function attachQuickFillIcon(field) {
     // list back: no focus event comes for it
     target.addEventListener('pointerdown', async (event) => {
       if (!event.isTrusted || document.activeElement !== target) return
-      if (document.getElementById('vc-quickfill-dropdown')) return
+      if (quickFill?.host.isConnected) return
       if (!(await getSettings()).listOnFocus) return
       showQuickFillDropdown(anchorFor(), target, { onFocus: true })
     })
@@ -990,6 +990,11 @@ async function fillAccount(account) {
   })
 }
 
+// The open quick fill list: { host, list }, or null. The list lives in a closed
+// shadow root (#65), so the page cannot find it with getElementById and the
+// script keeps its own reference.
+let quickFill = null
+
 // "field" gets the focus back when the list is closed with the keyboard.
 // With onFocus the list opened by itself: the field keeps the focus (the user
 // may want to type), Down moves into the list, and an empty list stays hidden.
@@ -999,17 +1004,26 @@ async function showQuickFillDropdown(anchor, field, { onFocus = false } = {}) {
     (await browser.storage.sync.get('darkTheme')).darkTheme === true
   const c = quickFillColors(isDark)
 
-  const existing = document.getElementById('vc-quickfill-dropdown')
-  if (existing) {
-    if (!onFocus) existing.remove()
+  if (quickFill?.host.isConnected) {
+    if (!onFocus) quickFill.host.remove()
     return
   }
+
+  // The list lives in a closed shadow root: page scripts cannot read the
+  // account names, watch the list or restyle it. `all: initial` on the host
+  // stops inherited page styles from leaking in.
+  const host = document.createElement('div')
+  host.id = 'vc-quickfill'
+  host.style.cssText = `
+    all: initial;
+    position: absolute;
+    z-index: 2147483647;
+  `
+  const root = host.attachShadow({ mode: 'closed' })
 
   const dropdown = document.createElement('div')
   dropdown.id = 'vc-quickfill-dropdown'
   dropdown.style.cssText = `
-    position: absolute;
-    z-index: 2147483647;
     background: ${c.bg};
     border: 0.5px solid ${c.border};
     border-radius: 8px;
@@ -1022,19 +1036,21 @@ async function showQuickFillDropdown(anchor, field, { onFocus = false } = {}) {
   // The list ends at the right edge of the anchor and stays inside the window
   const rect = anchor.getBoundingClientRect()
   const left = Math.max(8, rect.right - 200)
-  dropdown.style.top = `${rect.bottom + window.scrollY + 6}px`
-  dropdown.style.left = `${left + window.scrollX}px`
+  host.style.top = `${rect.bottom + window.scrollY + 6}px`
+  host.style.left = `${left + window.scrollX}px`
 
   const loading = document.createElement('div')
   loading.style.cssText = `padding:12px 14px;font-size:13px;color:${c.subtext};`
   loading.textContent = 'Loading...'
   dropdown.appendChild(loading)
-  document.body.appendChild(dropdown)
+  root.appendChild(dropdown)
+  document.body.appendChild(host)
+  quickFill = { host, list: dropdown }
 
   let items = []
   const fieldListeners = []
   const onDocumentClick = (event) => {
-    if (!dropdown.isConnected) {
+    if (!host.isConnected) {
       document.removeEventListener('click', onDocumentClick)
       return
     }
@@ -1043,7 +1059,7 @@ async function showQuickFillDropdown(anchor, field, { onFocus = false } = {}) {
     dismiss()
   }
   const dismiss = () => {
-    dropdown.remove()
+    host.remove()
     document.removeEventListener('click', onDocumentClick)
     for (const [type, listener] of fieldListeners) {
       field.removeEventListener(type, listener)
@@ -1074,7 +1090,8 @@ async function showQuickFillDropdown(anchor, field, { onFocus = false } = {}) {
     })
     listen('input', dismiss)
     listen('blur', (event) => {
-      if (!dropdown.contains(event.relatedTarget)) dismiss()
+      // Seen from the page, a focus inside the list is on the host
+      if (event.relatedTarget !== host) dismiss()
     })
   }
 
@@ -1087,7 +1104,7 @@ async function showQuickFillDropdown(anchor, field, { onFocus = false } = {}) {
     hostname: window.location.hostname,
   })
   // Closed while loading (the user already left the field)
-  if (!dropdown.isConnected) return
+  if (!host.isConnected) return
 
   dropdown.innerHTML = ''
   const activators = new Map()
@@ -1154,7 +1171,7 @@ async function showQuickFillDropdown(anchor, field, { onFocus = false } = {}) {
         () => (item.style.background = c.hover)
       )
       item.addEventListener('mouseleave', () => {
-        if (document.activeElement !== item) item.style.background = c.bg
+        if (root.activeElement !== item) item.style.background = c.bg
       })
       // The focused account is marked like the hovered one, plus an outline
       item.addEventListener('focus', () => {
@@ -1189,7 +1206,7 @@ async function showQuickFillDropdown(anchor, field, { onFocus = false } = {}) {
   dropdown.tabIndex = -1
   dropdown.addEventListener('keydown', (event) => {
     event.stopPropagation()
-    const index = items.indexOf(document.activeElement)
+    const index = items.indexOf(root.activeElement)
     const last = items.length - 1
     let target
     switch (event.key) {
@@ -1208,11 +1225,11 @@ async function showQuickFillDropdown(anchor, field, { onFocus = false } = {}) {
       case 'Enter':
       case ' ': {
         event.preventDefault()
-        const activate = activators.get(document.activeElement)
+        const activate = activators.get(root.activeElement)
         if (activate) {
           if (event.isTrusted) activate()
-        } else if (document.activeElement !== dropdown) {
-          document.activeElement.click()
+        } else if (root.activeElement !== dropdown) {
+          root.activeElement.click()
         }
         return
       }
