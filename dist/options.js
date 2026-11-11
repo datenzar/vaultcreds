@@ -1,4 +1,4 @@
-/* global browser chrome Notify storePathComponents getVaultToken setVaultToken clearVaultToken checkFolder folderIssueLabel */
+/* global browser chrome Notify html storePathComponents getVaultToken setVaultToken clearVaultToken checkFolder folderIssueLabel */
 
 const notify = new Notify(document.querySelector('#notify'))
 
@@ -109,9 +109,12 @@ async function querySecrets(
   document.getElementById('logout').style.display = 'block'
   notify.clear()
   if (policies) {
-    notify.info(`Attached policies: <br />${policies.join('<br />')}`, {
-      removeOption: true,
-    })
+    notify.info(
+      html`Attached policies: ${policies.map((name) => html`<br />${name}`)}`,
+      {
+        removeOption: true,
+      }
+    )
   }
 
   const storeComponents = storePathComponents(storePath)
@@ -349,10 +352,11 @@ async function authToVault(
     }
   )
   if (!apiResponse.ok) {
-    notify.error(`
-      There was an error while calling<br>
-      ${vaultServer}/v1/auth/${authMethod}/login/${username}<br>
-      Please check if your username, password and authentication method are correct.
+    notify.error(html`
+      There was an error while calling<br />
+      ${vaultServer}/v1/auth/${authMethod}/login/${username}<br />
+      Please check if your username, password and authentication method are
+      correct.
     `)
     return
   }

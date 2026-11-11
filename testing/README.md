@@ -4,13 +4,13 @@ Run them with `npm test` (see the README, "Tests"). This file is about how they 
 
 ## Layout
 
-| Path | What |
-| --- | --- |
-| `lib/env.mjs` | The shared environment: a fake Vault, a small web site, the unpacked extension in Chromium, and the helpers every suite uses |
-| `suites/*.mjs` | One browser suite per feature. A suite is a plain script: `node testing/suites/<name>.mjs <extension dir>` |
-| `unit/*.mjs` | Tests without a browser (the plain functions of `dist/passwords.js`) |
-| `run.mjs` | Runs everything, retries a failed suite once, prints a summary |
-| `start_dev_environment.sh`, `dev_default.hcl` | A real dev Vault with Docker, for trying the extension by hand |
+| Path                                          | What                                                                                                                         |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `lib/env.mjs`                                 | The shared environment: a fake Vault, a small web site, the unpacked extension in Chromium, and the helpers every suite uses |
+| `suites/*.mjs`                                | One browser suite per feature. A suite is a plain script: `node testing/suites/<name>.mjs <extension dir>`                   |
+| `unit/*.mjs`                                  | Tests without a browser (the plain functions of `dist/passwords.js`)                                                         |
+| `run.mjs`                                     | Runs everything, retries a failed suite once, prints a summary                                                               |
+| `start_dev_environment.sh`, `dev_default.hcl` | A real dev Vault with Docker, for trying the extension by hand                                                               |
 
 A suite prints one `PASS` / `FAIL` line per check and `N/M passed` at the end; it exits with 1 when a check failed.
 
@@ -34,13 +34,13 @@ await env.finish() // closes everything, prints "N/M passed", sets the exit code
 
 `createEnv` options (all optional):
 
-| Option | Meaning |
-| --- | --- |
-| `data` | The secrets of the fake Vault, `{ 'folder/key': { username, password, ... } }` (default: `DEFAULT_DATA`) |
-| `listing` | What `LIST` returns; `''` is the root of the store (default: `DEFAULT_LISTING`) |
-| `routes` | `({ method, path, json, respond }) => true` answers a request itself before the default routes; `respond(-1, {}, '')` drops the connection |
-| `pages` | The web site: `FORM_PAGES` (default, split login, normal login, a form that is not a login) or `LOGIN_PAGES` (a login that submits to a second page) |
-| `sync`, `local` | Changes to what is stored in `storage.sync` and `storage.local` (a `vaultToken` of `tok` is set; `{ vaultToken: null }` for none) |
+| Option          | Meaning                                                                                                                                              |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data`          | The secrets of the fake Vault, `{ 'folder/key': { username, password, ... } }` (default: `DEFAULT_DATA`)                                             |
+| `listing`       | What `LIST` returns; `''` is the root of the store (default: `DEFAULT_LISTING`)                                                                      |
+| `routes`        | `({ method, path, json, respond }) => true` answers a request itself before the default routes; `respond(-1, {}, '')` drops the connection           |
+| `pages`         | The web site: `FORM_PAGES` (default, split login, normal login, a form that is not a login) or `LOGIN_PAGES` (a login that submits to a second page) |
+| `sync`, `local` | Changes to what is stored in `storage.sync` and `storage.local` (a `vaultToken` of `tok` is set; `{ vaultToken: null }` for none)                    |
 
 What `env` gives a suite: `ctx` (the browser context), `sw` (the service worker, for `sw.evaluate`), `extId`, `VAULT` and `SITE` (the URLs), `vault.requests` (what the extension asked the fake Vault), `open(url)`, `openPopupOver(tab)`, `names(page)` / `pick(page, name)` / `icons(page)` for the quick fill list, `shot(page, name)` (saved only when `SHOTS` is set) and more; see the file.
 
