@@ -126,14 +126,14 @@ function entryRow(entry, extra, vault) {
     key: entry.key,
   })
   if (secret) links.append(reportLink(secret, 'Edit in Vault'))
-  row.append(links)
 
   const regenerate = document.createElement('button')
   regenerate.type = 'button'
   regenerate.className = 'button report__generate'
   regenerate.textContent = 'Generate and save'
   regenerate.addEventListener('click', () => askToReplace(row, entry))
-  row.append(regenerate)
+  links.append(regenerate)
+  row.append(links)
   return row
 }
 
