@@ -872,6 +872,15 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
     )
   }
 
+  if (message.type === 'set_account_password') {
+    // Only the extension's own pages (the password report) may write
+    if (!sender.url?.startsWith(chrome.runtime.getURL(''))) return
+    setAccountPassword(message)
+      .then(() => sendResponse({ ok: true }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }))
+    return true
+  }
+
   if (message.type === 'get_secret_list') {
     isUnlocked().then(async (unlocked) => {
       // Locked: no path names, the caller falls back to the default sub path
@@ -1022,6 +1031,52 @@ async function updateCredentials(message) {
       ...account.data,
       [`password${account.suffix}`]: message.password,
     },
+  })
+  return true
+}
+
+// Writes a new password for one account of a secret that the password report
+// names by folder and key. The folder must be one of the selected ones.
+async function setAccountPassword({ folder, key, username, password }) {
+  if (!(await isUnlocked())) {
+    throw new Error('VaultCreds is locked. Enter the PIN in the popup.')
+  }
+  const validInput = [folder, key, username, password].every(
+    (value) => typeof value === 'string' && value.length > 0
+  )
+  if (!validInput || password.length > 1000 || key.includes('..')) {
+    throw new Error('Invalid request')
+  }
+  const vaultToken = await getVaultToken()
+  const vaultAddress = await storage.sync.get('vaultAddress')
+  const secrets = (await storage.sync.get('secrets', [])) || []
+  if (!vaultToken || !vaultAddress) throw new Error('Not logged in')
+  const wanted = secretFolder(folder)
+  const secret = secrets.find((item) => secretFolder(item) === wanted)
+  if (!secret) throw new Error('The folder is not selected')
+
+  const vault = new Vault(vaultToken, vaultAddress)
+  const account = {
+    secret,
+    key,
+    vault,
+    storeComponents: storePathComponents(await storage.sync.get('storePath')),
+  }
+  const stored = await vault.get(`/${accountDataPath(account)}`)
+  const data = stored.data.data
+  const usernameKey = Object.keys(data).find(
+    (name) =>
+      (name === 'username' || name.startsWith('username.')) &&
+      data[name] === username
+  )
+  if (!usernameKey) throw new Error('The saved account was not found')
+
+  if (!(await canUpdateAccount(account))) {
+    throw new Error('The token has no right to update this secret')
+  }
+  const suffix = usernameKey.substring('username'.length)
+  await vault.post(`/${accountDataPath(account)}`, {
+    data: { ...data, [`password${suffix}`]: password },
   })
   return true
 }

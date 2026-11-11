@@ -32,6 +32,24 @@ function extractCredentialsSets(data) {
   return credentials
 }
 
+// A random password from the browser's secure generator. A value is dropped
+// when it would make some characters more likely than others.
+const PASSWORD_CHARSET =
+  'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*-_+='
+
+function generatePassword(length = 20) {
+  const limit = 256 - (256 % PASSWORD_CHARSET.length)
+  let password = ''
+  while (password.length < length) {
+    for (const value of crypto.getRandomValues(new Uint8Array(length))) {
+      if (value < limit && password.length < length) {
+        password += PASSWORD_CHARSET[value % PASSWORD_CHARSET.length]
+      }
+    }
+  }
+  return password
+}
+
 function getPasswordStrength(password) {
   if (!password) return { score: 0, label: '', color: '' }
 
