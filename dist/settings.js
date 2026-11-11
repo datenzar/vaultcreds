@@ -1,4 +1,4 @@
-/* global browser Notify applyTheme storePathComponents getVaultToken ensureUnlocked pinStatus */
+/* global browser Notify applyTheme storePathComponents getVaultToken ensureUnlocked pinStatus encryptExport decryptExport looksLikeEncryptedExport parseEncryptedExport passphraseProblem */
 
 const notify = new Notify(document.querySelector('#notify'))
 
@@ -123,8 +123,11 @@ function bindFields() {
   }
 }
 
-async function exportCSV() {
-  if (!(await ensureUnlocked({ cancellable: true }))) return
+const IMPORT_BUTTON_TEXT = 'Import'
+
+// The credentials of the selected folders as the text of a CSV file, and how
+// many there are. null when there is no login to Vault (a message is shown).
+async function collectExportCsv() {
   const vaultToken = await getVaultToken()
   const vaultAddress = (await browser.storage.sync.get('vaultAddress'))
     .vaultAddress
@@ -133,12 +136,8 @@ async function exportCSV() {
 
   if (!vaultToken || !vaultAddress) {
     notify.error('Not logged in to Vault')
-    return
+    return null
   }
-
-  const btn = document.getElementById('export-csv-btn')
-  btn.textContent = 'Exporting...'
-  btn.disabled = true
 
   const storeComponents = storePathComponents(storePath)
   const rows = [['path', 'username', 'password', 'url']]
@@ -184,22 +183,138 @@ async function exportCSV() {
   const csv = rows
     .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
     .join('\n')
-  const blob = new Blob([csv], { type: 'text/csv' })
-  const url = URL.createObjectURL(blob)
+  return { csv, count: rows.length - 1 }
+}
+
+function downloadText(text, type, extension) {
+  const url = URL.createObjectURL(new Blob([text], { type }))
   const a = document.createElement('a')
   a.href = url
-  a.download = `vaultcreds-export-${new Date().toISOString().slice(0, 10)}.csv`
+  a.download = `vaultcreds-export-${new Date().toISOString().slice(0, 10)}.${extension}`
   a.click()
   URL.revokeObjectURL(url)
+}
 
-  btn.textContent = 'Export CSV'
-  btn.disabled = false
-  notify
-    .clear()
-    .success(
-      'Exported successfully! Keep this file safe — it contains plain text passwords.',
-      { removeOption: true }
-    )
+async function exportCSV() {
+  if (!(await ensureUnlocked({ cancellable: true }))) return
+
+  const btn = document.getElementById('export-csv-btn')
+  btn.textContent = 'Exporting...'
+  btn.disabled = true
+  try {
+    const collected = await collectExportCsv()
+    if (!collected) return
+    downloadText(collected.csv, 'text/csv', 'csv')
+    notify
+      .clear()
+      .success(
+        'Exported successfully! Keep this file safe — it contains plain text passwords.',
+        { removeOption: true }
+      )
+  } finally {
+    btn.textContent = 'Export CSV'
+    btn.disabled = false
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The encrypted export: the same CSV, encrypted with a passphrase (#67). The
+// passphrase lives only in the form and is cleared when the form closes.
+// ---------------------------------------------------------------------------
+
+function closePassphraseForm(form) {
+  form.hidden = true
+  for (const input of form.querySelectorAll('input')) input.value = ''
+  form.querySelector('output').textContent = ''
+}
+
+async function openExportPassphraseForm() {
+  // The PIN comes first: nothing about the export is asked while locked
+  if (!(await ensureUnlocked({ cancellable: true }))) return
+  const form = document.getElementById('export-passphrase-form')
+  form.hidden = false
+  document.getElementById('export-passphrase').focus()
+}
+
+async function exportEncrypted() {
+  const form = document.getElementById('export-passphrase-form')
+  const error = document.getElementById('export-passphrase-error')
+  const passphrase = document.getElementById('export-passphrase').value
+  const repeated = document.getElementById('export-passphrase-repeat').value
+  error.textContent = passphraseProblem(passphrase, repeated)
+  if (error.textContent) return
+  // The time to unlock may have passed while the form was open
+  if (!(await ensureUnlocked({ cancellable: true }))) return
+
+  const btn = document.getElementById('export-passphrase-submit')
+  btn.textContent = 'Encrypting...'
+  btn.disabled = true
+  try {
+    const collected = await collectExportCsv()
+    if (!collected) return
+    if (collected.count === 0) {
+      error.textContent =
+        'Nothing to export: the selected folders hold no credentials'
+      return
+    }
+    const text = await encryptExport(collected.csv, passphrase)
+    downloadText(text, 'application/json', 'vaultcreds')
+    closePassphraseForm(form)
+    notify
+      .clear()
+      .success(
+        `Exported ${collected.count} credentials to an encrypted file. Keep the passphrase: a lost passphrase cannot be recovered.`,
+        { removeOption: true }
+      )
+  } catch (e) {
+    console.error('Encrypted export failed:', e.message)
+    error.textContent = `Export failed: ${e.message}`
+  } finally {
+    btn.textContent = 'Encrypt and download'
+    btn.disabled = false
+  }
+}
+
+// Asks for the passphrase of an encrypted export until it opens the file.
+// Resolves with the text inside, or null when the user gives up.
+function decryptWithPassphraseForm(fileText) {
+  const form = document.getElementById('import-passphrase-form')
+  const input = document.getElementById('import-passphrase')
+  const error = document.getElementById('import-passphrase-error')
+  const btn = document.getElementById('import-passphrase-submit')
+  form.hidden = false
+  input.focus()
+
+  return new Promise((resolve) => {
+    const finish = (result) => {
+      form.onsubmit = null
+      document.getElementById('import-passphrase-cancel').onclick = null
+      closePassphraseForm(form)
+      resolve(result)
+    }
+    document.getElementById('import-passphrase-cancel').onclick = () =>
+      finish(null)
+    form.onsubmit = async (event) => {
+      event.preventDefault()
+      if (!input.value) {
+        error.textContent = 'Enter the passphrase'
+        return
+      }
+      btn.textContent = 'Decrypting...'
+      btn.disabled = true
+      try {
+        finish(await decryptExport(fileText, input.value))
+      } catch (e) {
+        // Nothing was imported: the user can try again or cancel
+        error.textContent = e.message
+        input.value = ''
+        input.focus()
+      } finally {
+        btn.textContent = 'Decrypt and import'
+        btn.disabled = false
+      }
+    }
+  })
 }
 
 function parseCSV(text) {
@@ -259,12 +374,28 @@ async function importCSV(file) {
 
   const btn = document.getElementById('import-csv-btn')
   const statusEl = document.getElementById('import-status')
-  btn.textContent = 'Importing...'
-  btn.disabled = true
   statusEl.textContent = ''
 
+  // An encrypted export is opened first; a wrong passphrase or a damaged file
+  // stops here, before anything is written to Vault
+  let text = await file.text()
+  if (looksLikeEncryptedExport(text)) {
+    try {
+      parseEncryptedExport(text)
+    } catch (e) {
+      statusEl.textContent = 'Import failed'
+      statusEl.style.color = '#ff6b6b'
+      notify.error(`Import failed: ${e.message}`)
+      return
+    }
+    text = await decryptWithPassphraseForm(text)
+    if (text === null) return
+  }
+
+  btn.textContent = 'Importing...'
+  btn.disabled = true
+
   try {
-    const text = await file.text()
     const rows = parseCSV(text)
 
     if (rows.length < 2) {
@@ -371,7 +502,7 @@ async function importCSV(file) {
       }
     }
 
-    btn.textContent = 'Import CSV'
+    btn.textContent = IMPORT_BUTTON_TEXT
     btn.disabled = false
     statusEl.textContent = `Imported: ${imported}, Failed: ${failed}`
     statusEl.style.color = failed > 0 ? '#ff6b6b' : '#51cf66'
@@ -384,7 +515,7 @@ async function importCSV(file) {
       )
   } catch (e) {
     console.error(e)
-    btn.textContent = 'Import CSV'
+    btn.textContent = IMPORT_BUTTON_TEXT
     btn.disabled = false
     statusEl.textContent = 'Import failed'
     statusEl.style.color = '#ff6b6b'
@@ -398,6 +529,23 @@ document.getElementById('export-csv-btn').addEventListener('click', () => {
   )
   if (confirmed) exportCSV().catch(console.error)
 })
+
+document
+  .getElementById('export-encrypted-btn')
+  .addEventListener('click', () => {
+    openExportPassphraseForm().catch(console.error)
+  })
+document
+  .getElementById('export-passphrase-form')
+  .addEventListener('submit', (event) => {
+    event.preventDefault()
+    exportEncrypted().catch(console.error)
+  })
+document
+  .getElementById('export-passphrase-cancel')
+  .addEventListener('click', () => {
+    closePassphraseForm(document.getElementById('export-passphrase-form'))
+  })
 
 document.getElementById('import-csv-btn').addEventListener('click', () => {
   document.getElementById('import-csv-input').click()
