@@ -141,9 +141,8 @@ function entryRow(entry, extra, vault) {
 // for this very entry
 function askToReplace(row, entry) {
   row.querySelector('.report__confirm')?.remove()
-  const confirm = document.createElement('div')
+  const confirm = document.createElement('fieldset')
   confirm.className = 'report__confirm'
-  confirm.setAttribute('role', 'group')
 
   const question = document.createElement('span')
   question.textContent = `Replace the password of ${entry.username} in ${entry.folder}/${entry.key}? A new version is saved in Vault; the old one stays in its history.`
