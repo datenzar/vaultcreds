@@ -17,7 +17,7 @@ A Browser extension to leverage HashiCorp Vault as Credential Storage for teams.
 6. Auto-login option — automatically submits the form after filling credentials
 7. Copy username & password to clipboard
 8. Save new credentials directly from the popup
-9. Offer to save credentials — when you submit a login/registration form on an unknown site, VaultCreds detects it and offers to save the credentials to Vault via an animated banner
+9. Offer to save credentials — when you submit a login/registration form on an unknown site, VaultCreds detects it and offers to save the credentials to Vault via an animated banner; when the password of a known account has changed, it offers to update it
 10. Password generator with strength indicator
 11. Multiple credential sets per site (username, username.1, username.2...)
 12. Auto token renewal — keeps your Vault token alive in the background
@@ -102,6 +102,8 @@ A token from a LDAP / Userpass login is kept in `storage.session` and is gone wh
 ### Save credentials banner
 
 When you submit a login or registration form on a site that is not yet in your Vault, VaultCreds will show a banner in the top-right corner of the page offering to save the credentials. The banner persists across redirects (e.g. after a successful login). You can choose which Vault path (subPath) to save to directly from the banner.
+
+When the site is already in your Vault and you submit the same username with a **different password**, the banner asks "Update password?" instead. Accepting it writes the new password as a new version of the secret (Vault KV v2 keeps the old one, so you can get it back); the other accounts and fields of the secret are kept. The stored password is compared in the extension's background and is never sent to the page. In a password change form (current password, new password, its copy) the new password is the one typed twice. Nothing is offered while the extension is locked by the PIN, when the password is the same, when **Show save banner** is off, or when your token may only read the secret (the right is checked with Vault's `sys/capabilities-self`; if Vault cannot tell, no update is offered). A change form without a username field is not detected.
 
 ### PIN protection
 

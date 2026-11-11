@@ -88,7 +88,12 @@ browser.runtime.onMessage.addListener((request) => {
         // page shows it from the pending save. Showing it on both pages made
         // it pop up, vanish and pop up again.
         if (s.saveBanner && !pageIsNavigating) {
-          showSaveBanner(request.hostname, request.username, request.password)
+          showSaveBanner(
+            request.hostname,
+            request.username,
+            request.password,
+            request.update
+          )
         }
       })
       break
@@ -416,7 +421,23 @@ async function checkPendingSave() {
   const currentHostname = window.location.hostname.replace(/^www\./, '')
   if (response.hostname.replace(/^www\./, '') !== currentHostname) return
 
-  showSaveBanner(response.hostname, response.username, response.password)
+  showSaveBanner(
+    response.hostname,
+    response.username,
+    response.password,
+    response.update
+  )
+}
+
+// The password a submitted form is about. A password change form has the
+// current password, the new one and its copy: the new one is the value that is
+// typed twice. Any other form (a login, a sign up) is about its first password.
+function newPasswordIn(form) {
+  const values = [...form.querySelectorAll('input[type="password"]')]
+    .map((node) => node.value)
+    .filter(Boolean)
+  if (values.length >= 3 && values[1] === values[2]) return values[1]
+  return values[0] ?? ''
 }
 
 function detectFormSubmit() {
@@ -429,8 +450,8 @@ function detectFormSubmit() {
       if (!settings.saveBanner) return
 
       const form = e.target
-      const passwordNode = form.querySelector('input[type="password"]')
-      if (!passwordNode || !passwordNode.value) return
+      const password = newPasswordIn(form)
+      if (!password) return
 
       const usernameNode = findUsernameNodeIn(form, false)
       if (!usernameNode || !usernameNode.value) return
@@ -439,14 +460,16 @@ function detectFormSubmit() {
         type: 'check_credentials_exist',
         hostname: window.location.hostname,
         username: usernameNode.value,
-        password: passwordNode.value,
+        password,
       })
     },
     true
   )
 }
 
-async function showSaveBanner(hostname, username, password) {
+// update: the account is already in Vault with another password, so the banner
+// offers to write the new one instead of asking where to save a new account
+async function showSaveBanner(hostname, username, password, update = false) {
   const existing = document.getElementById('vaultcreds-banner')
   if (existing) existing.remove()
 
@@ -484,9 +507,11 @@ async function showSaveBanner(hostname, username, password) {
           '0 8px 4px -4px rgba(10,10,10,0.1), 0 6px 8px -2px rgba(10,10,10,0.05)',
       }
 
-  const secretList = (await browser.runtime.sendMessage({
-    type: 'get_secret_list',
-  })) || [settings.defaultSubpath]
+  const secretList = update
+    ? []
+    : (await browser.runtime.sendMessage({ type: 'get_secret_list' })) || [
+        settings.defaultSubpath,
+      ]
 
   const secretPaths = secretList
     .map((p) => p.replace(/\/+$/, ''))
@@ -527,13 +552,13 @@ async function showSaveBanner(hostname, username, password) {
         <path d="M5 7V5a3 3 0 016 0v2" stroke="#1c96fc" stroke-width="1.5" stroke-linecap="round"/>
         <circle cx="8" cy="11" r="1" fill="#1c96fc"/>
       </svg>
-      <span style="font-size:13px;font-weight:600;color:${c.text};">VaultCreds — Save password?</span>
+      <span style="font-size:13px;font-weight:600;color:${c.text};">VaultCreds — ${update ? 'Update password?' : 'Save password?'}</span>
     </div>
     <div style="background:${c.infoBg};border-radius:6px;padding:8px 10px;margin-bottom:10px;">
       <div id="vc-hostname" style="color:${c.subtext};font-size:12px;margin-bottom:2px;"></div>
       <div id="vc-username" style="color:${c.text};font-weight:600;font-size:12px;"></div>
     </div>
-    <div style="margin-bottom:10px;">
+    <div id="vc-path-row" style="margin-bottom:10px;">
       <label style="font-size:11px;font-weight:600;color:${c.subtext};display:block;margin-bottom:4px;">Save to:</label>
       <select id="vc-path-select" style="
         width:100%;
@@ -548,7 +573,7 @@ async function showSaveBanner(hostname, username, password) {
       "></select>
     </div>
     <div style="display:flex;gap:8px;">
-      <button id="vc-save-btn" style="flex:1;box-sizing:border-box;height:32px;background:#1c96fc;color:#fff;border:none;border-radius:6px;padding:0;font-size:13px;font-weight:600;line-height:1;cursor:pointer;">Save</button>
+      <button id="vc-save-btn" style="flex:1;box-sizing:border-box;height:32px;background:#1c96fc;color:#fff;border:none;border-radius:6px;padding:0;font-size:13px;font-weight:600;line-height:1;cursor:pointer;">${update ? 'Update' : 'Save'}</button>
       <button id="vc-ignore-btn" style="flex:1;box-sizing:border-box;height:32px;background:transparent;color:${c.ignoreColor};border:1px solid ${c.ignoreBorder};border-radius:6px;padding:0;font-size:13px;line-height:1;cursor:pointer;">Ignore</button>
     </div>
   `
@@ -558,6 +583,7 @@ async function showSaveBanner(hostname, username, password) {
   card.querySelector('#vc-hostname').textContent = hostname
   card.querySelector('#vc-username').textContent = `Login: ${username}`
   const pathSelect = card.querySelector('#vc-path-select')
+  card.querySelector('#vc-path-row').hidden = update
   for (const path of secretPaths) {
     pathSelect.add(
       new Option(path, path, false, path === settings.defaultSubpath)
@@ -607,14 +633,22 @@ async function showSaveBanner(hostname, username, password) {
   }
 
   card.querySelector('#vc-save-btn').addEventListener('click', () => {
-    const subPath = pathSelect.value || settings.defaultSubpath
-    browser.runtime.sendMessage({
-      type: 'save_credentials',
-      hostname,
-      username,
-      password,
-      subPath,
-    })
+    if (update) {
+      browser.runtime.sendMessage({
+        type: 'update_credentials',
+        hostname,
+        username,
+        password,
+      })
+    } else {
+      browser.runtime.sendMessage({
+        type: 'save_credentials',
+        hostname,
+        username,
+        password,
+        subPath: pathSelect.value || settings.defaultSubpath,
+      })
+    }
     closeBanner(banner)
   })
 
