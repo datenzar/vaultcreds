@@ -1353,3 +1353,49 @@ a.button {
   background: var(--green);
   color: #fff;
 }
+
+/* ============================================
+   Password generator options (save form)
+   ============================================ */
+.generator-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: -6px 0 15px;
+  padding: 8px 10px;
+  min-width: 0;
+  border: 1px solid var(--color-border-light);
+  border-radius: 2px;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+}
+
+.generator-options[hidden] {
+  display: none;
+}
+
+.generator-options legend {
+  padding: 0 4px;
+  font-weight: 700;
+}
+
+.generator-options__length {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-basis: 100%;
+}
+
+.generator-options__length .input {
+  width: 70px;
+  height: 30px;
+  font-size: 0.9rem;
+}
+
+.generator-options__group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}

@@ -1,5 +1,5 @@
 /* eslint-disable no-prototype-builtins */
-/* global browser Notify html storePathComponents getVaultToken ensureUnlocked isPinUnlocked pinStatus checkFolder folderIssueMessage getPasswordStrength generatePassword extractCredentialsSets vaultCapabilities capabilitiesAllow */
+/* global browser Notify html storePathComponents getVaultToken ensureUnlocked isPinUnlocked pinStatus checkFolder folderIssueMessage getPasswordStrength generatePassword normalizeGeneratorOptions extractCredentialsSets vaultCapabilities capabilitiesAllow */
 
 const notify = new Notify(document.querySelector('#notify'))
 const resultList = document.getElementById('resultList')
@@ -699,17 +699,74 @@ function updateStrengthIndicator(password) {
     return
   }
 
-  const { score, label: text, color } = getPasswordStrength(password)
+  const { score, label: text, color, common } = getPasswordStrength(password)
   container.style.display = 'block'
-  bar.style.width = `${(score / 5) * 100}%`
+  // A sliver stays visible for the lowest score, so the bar never looks empty
+  bar.style.width = `${Math.max(score / 5, 0.08) * 100}%`
   bar.style.background = color
   label.style.color = color
-  label.textContent = text
+  label.textContent = common ? `${text}: a common password` : text
+}
+
+// The options of the password generator (length and character groups). They
+// are shown in the save form and kept in storage.sync for the next time.
+const GENERATOR_GROUP_IDS = {
+  lower: 'generator-lower',
+  upper: 'generator-upper',
+  digits: 'generator-digits',
+  symbols: 'generator-symbols',
+}
+
+async function storedGeneratorOptions() {
+  const { generatorOptions } =
+    await browser.storage.sync.get('generatorOptions')
+  return normalizeGeneratorOptions(generatorOptions)
+}
+
+function showGeneratorOptions(options) {
+  document.getElementById('generator-length').value = options.length
+  for (const [group, id] of Object.entries(GENERATOR_GROUP_IDS)) {
+    document.getElementById(id).checked = options[group]
+  }
+}
+
+function readGeneratorOptions() {
+  const options = { length: document.getElementById('generator-length').value }
+  for (const [group, id] of Object.entries(GENERATOR_GROUP_IDS)) {
+    options[group] = document.getElementById(id).checked
+  }
+  return options
+}
+
+async function initGeneratorOptions() {
+  const panel = document.getElementById('generator-options')
+  const toggle = document.getElementById('generator-toggle')
+  if (!panel || !toggle) return
+
+  showGeneratorOptions(await storedGeneratorOptions())
+  toggle.addEventListener('click', () => {
+    panel.hidden = !panel.hidden
+    toggle.setAttribute('aria-expanded', String(!panel.hidden))
+  })
+  panel.addEventListener('change', async (event) => {
+    const typed = readGeneratorOptions()
+    // The last group cannot be switched off: a password needs characters
+    const noGroup = !Object.keys(GENERATOR_GROUP_IDS).some((g) => typed[g])
+    if (noGroup && event.target.type === 'checkbox') {
+      event.target.checked = true
+      return
+    }
+    const options = normalizeGeneratorOptions(typed)
+    showGeneratorOptions(options)
+    await browser.storage.sync.set({ generatorOptions: options })
+  })
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  initGeneratorOptions()
   document.getElementById('generate-pass')?.addEventListener('click', () => {
-    const pass = generatePassword(20)
+    // What the form shows now, also when it was not stored yet
+    const pass = generatePassword(readGeneratorOptions())
     document.getElementById('new-password').value = pass
     document.getElementById('new-password').type = 'text'
     updateStrengthIndicator(pass)
