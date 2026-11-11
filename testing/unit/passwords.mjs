@@ -16,7 +16,7 @@ const ctx = { crypto: webcrypto, TextEncoder, URL }
 vm.createContext(ctx)
 vm.runInContext(
   fs.readFileSync(path.join(dist, 'passwords.js'), 'utf8') +
-    ';this.api={COMMON_PASSWORDS,weakReason,passwordDigest,analyzePasswords,siteUrlForKey,vaultSecretEditUrl,getPasswordStrength,extractCredentialsSets}',
+    ';this.api={COMMON_PASSWORDS,weakReason,passwordDigest,analyzePasswords,siteUrlForKey,vaultSecretEditUrl,getPasswordStrength,extractCredentialsSets,generatePassword,normalizeGeneratorOptions,randomIndex,PASSWORD_GROUPS,GENERATOR_DEFAULTS}',
   ctx
 )
 const a = ctx.api
@@ -31,9 +31,38 @@ t(
   String(a.COMMON_PASSWORDS.size)
 )
 t(
-  'Password1 is weak although the indicator says Good',
-  a.getPasswordStrength('Password1').label === 'Good' &&
-    a.weakReason('Password1') === 'Common password'
+  'Password1: the indicator says Very weak and the report Common password',
+  a.getPasswordStrength('Password1').label === 'Very weak' &&
+    a.getPasswordStrength('Password1').score === 0 &&
+    a.getPasswordStrength('Password1').common === true &&
+    a.weakReason('Password1') === 'Common password',
+  JSON.stringify(a.getPasswordStrength('Password1'))
+)
+t(
+  'every common password is Very weak in the indicator',
+  [...a.COMMON_PASSWORDS].every(
+    (w) => a.getPasswordStrength(w.toUpperCase()).score === 0
+  )
+)
+t(
+  'the indicator and the report agree on every sample',
+  [
+    'abc',
+    'Zx9',
+    'Password1',
+    'qwerty123',
+    'lkjhgfds9',
+    'Aa1xxxxxxxxx',
+    'Tr0ub4dor&3xK9!',
+  ].every((w) => {
+    const strength = a.getPasswordStrength(w)
+    const weak = strength.common || strength.score <= 2
+    return (a.weakReason(w) !== '') === weak
+  })
+)
+t(
+  'a password that is not common is not marked common',
+  a.getPasswordStrength('Tr0ub4dor&3xK9!').common === false
 )
 t(
   'the check ignores case of a common password',
@@ -280,6 +309,147 @@ t(
   }) === '' &&
     edit({ address: '', storeComponents: sc, folder: 'main', key: 'a.com' }) ===
       ''
+)
+// ---- the generator (#66)
+const G = a.PASSWORD_GROUPS
+const only = (password, ...groups) => {
+  const allowed = groups.map((g) => G[g]).join('')
+  return [...password].every((c) => allowed.includes(c))
+}
+const uses = (password, group) =>
+  [...password].some((c) => G[group].includes(c))
+const many = (options, count = 200) =>
+  Array.from({ length: count }, () => a.generatePassword(options))
+
+t(
+  'generator: the default is 20 characters from all four groups',
+  many(undefined).every(
+    (p) =>
+      p.length === 20 &&
+      only(p, 'lower', 'upper', 'digits', 'symbols') &&
+      ['lower', 'upper', 'digits', 'symbols'].every((g) => uses(p, g))
+  )
+)
+t(
+  'generator: the length is respected',
+  [12, 13, 20, 33, 64].every((length) =>
+    many({ length }, 20).every((p) => p.length === length)
+  )
+)
+t(
+  'generator: only the chosen groups are used',
+  many({
+    length: 16,
+    lower: true,
+    upper: false,
+    digits: true,
+    symbols: false,
+  }).every((p) => only(p, 'lower', 'digits')) &&
+    many({
+      length: 16,
+      lower: false,
+      upper: false,
+      digits: false,
+      symbols: true,
+    }).every((p) => only(p, 'symbols')) &&
+    many({
+      length: 16,
+      lower: false,
+      upper: true,
+      digits: false,
+      symbols: false,
+    }).every((p) => only(p, 'upper'))
+)
+t(
+  'generator: every chosen group gives at least one character',
+  many(
+    { length: 12, lower: true, upper: true, digits: true, symbols: true },
+    500
+  ).every((p) =>
+    ['lower', 'upper', 'digits', 'symbols'].every((g) => uses(p, g))
+  )
+)
+t(
+  'generator: the characters of a group are not always in the same place',
+  new Set(
+    many({ length: 12 }, 300).map((p) =>
+      [...p].findIndex((c) => G.digits.includes(c))
+    )
+  ).size > 6
+)
+t(
+  'generator: two passwords are not the same',
+  new Set(many(undefined, 500)).size === 500
+)
+t(
+  'generator: a generated password is never weak for the report',
+  many(undefined).every((p) => a.weakReason(p) === '') &&
+    many({ length: 12 }).every((p) => a.weakReason(p) === '')
+)
+
+const norm = (o) => JSON.stringify(a.normalizeGeneratorOptions(o))
+t(
+  'options: nothing stored gives the defaults',
+  norm(undefined) === JSON.stringify(a.GENERATOR_DEFAULTS) &&
+    norm(null) === norm({}) &&
+    norm('x') === norm({}),
+  norm(undefined)
+)
+t(
+  'options: the length is kept inside 12-64',
+  a.normalizeGeneratorOptions({ length: 3 }).length === 12 &&
+    a.normalizeGeneratorOptions({ length: 500 }).length === 64 &&
+    a.normalizeGeneratorOptions({ length: '32' }).length === 32 &&
+    a.normalizeGeneratorOptions({ length: 'abc' }).length === 20 &&
+    a.normalizeGeneratorOptions({ length: 16.9 }).length === 16
+)
+t(
+  'options: no group chosen means all groups',
+  norm({
+    length: 20,
+    lower: false,
+    upper: false,
+    digits: false,
+    symbols: false,
+  }) === JSON.stringify(a.GENERATOR_DEFAULTS)
+)
+t(
+  'options: a value that is not true or false falls back to the default',
+  a.normalizeGeneratorOptions({ lower: 'no', digits: 0 }).lower === true &&
+    a.normalizeGeneratorOptions({ lower: 'no', digits: 0 }).digits === true
+)
+
+// No modulo bias: with a source that gives every byte value equally often,
+// every index must come out equally often as well. (With a plain "value %
+// bound" the low indexes would come out more often.)
+{
+  const real = ctx.crypto
+  let next = 0
+  ctx.crypto = {
+    getRandomValues: (array) => {
+      // One byte value for a call, each of the 256 values in turn
+      array.fill(next++ % 256)
+      return array
+    },
+  }
+  const fair = [3, 10, 26, 62, 74, 100].every((bound) => {
+    next = 0
+    const counts = new Array(bound).fill(0)
+    // 256 - (256 % bound) accepted values in every round of 256
+    const accepted = 256 - (256 % bound)
+    for (let i = 0; i < accepted * 4; i++) counts[a.randomIndex(bound)]++
+    return counts.every((count) => count === counts[0])
+  })
+  ctx.crypto = real
+  t('randomIndex: every index is equally likely (no modulo bias)', fair)
+}
+t(
+  'randomIndex: the result is always below the bound',
+  [1, 2, 7, 74, 256].every((bound) =>
+    Array.from({ length: 300 }, () => a.randomIndex(bound)).every(
+      (v) => Number.isInteger(v) && v >= 0 && v < bound
+    )
+  )
 )
 const failed = results.filter((x) => !x).length
 console.log(`${results.length - failed}/${results.length} passed`)
