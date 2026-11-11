@@ -231,9 +231,7 @@ const clickQuickFill = async (pg) => {
     document.querySelector('div[style*="2147483646"]')?.click()
   )
   await sleep(1500)
-  return pg.evaluate(
-    () => document.getElementById('vc-quickfill-dropdown')?.innerText || ''
-  )
+  return pg.evaluate(() => __qf.list()?.innerText || '')
 }
 await step(
   'locked: the in-page dropdown shows no credentials and asks to unlock',
@@ -250,9 +248,7 @@ await step(
   async () => (await site2.locator('input[placeholder="PIN"]').count()) === 0
 )
 await sw.evaluate(() => unlockForConfiguredTime())
-await site2.evaluate(() =>
-  document.getElementById('vc-quickfill-dropdown')?.remove()
-)
+await site2.evaluate(() => __qf.host()?.remove())
 await step('unlocked: the dropdown lists the credentials', async () => {
   const text = await clickQuickFill(site2)
   return /alice/.test(text) || 'dropdown=' + JSON.stringify(text)

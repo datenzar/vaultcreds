@@ -9,9 +9,7 @@ const { step, sleep, sw, SITE, pageErrors, open, finish } = env
 const pg = await open(SITE + '/', 'site')
 await sleep(1500)
 const names = async (p) => {
-  await p.evaluate(() =>
-    document.getElementById('vc-quickfill-dropdown')?.remove()
-  )
+  await p.evaluate(() => __qf.host()?.remove())
   const t = await clickQuickFill(p)
   return t.split('\n').filter(Boolean)
 }
@@ -20,16 +18,14 @@ const clickQuickFill = async (p) => {
     document.querySelector('div[style*="2147483646"]')?.click()
   )
   await sleep(1500)
-  return p.evaluate(
-    () => document.getElementById('vc-quickfill-dropdown')?.innerText || ''
-  )
+  return p.evaluate(() => __qf.list()?.innerText || '')
 }
 // A real mouse click: a click made by a script is ignored on purpose
 const pickInDropdown = async (p, user) => {
   const box = await p.evaluate((u) => {
-    const el = [
-      ...document.querySelectorAll('#vc-quickfill-dropdown > div'),
-    ].find((d) => d.innerText.startsWith(u))
+    const el = [...__qf.all(':scope > div')].find((d) =>
+      d.innerText.startsWith(u)
+    )
     if (!el) return null
     const r = el.getBoundingClientRect()
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
@@ -43,7 +39,7 @@ const setDark = (v) =>
 const styles = (p) =>
   p.evaluate(() => {
     document.activeElement.blur()
-    const d = document.getElementById('vc-quickfill-dropdown')
+    const d = __qf.list()
     const item = d.querySelector('div')
     const spans = item.querySelectorAll('span')
     const cs = (e, k) => getComputedStyle(e)[k]
@@ -59,7 +55,7 @@ const styles = (p) =>
 const hover = (p) =>
   p.evaluate(() => {
     document.activeElement.blur()
-    const i = document.querySelector('#vc-quickfill-dropdown > div')
+    const i = __qf.all(':scope > div')[0]
     i.dispatchEvent(new MouseEvent('mouseenter'))
     const a = getComputedStyle(i).backgroundColor
     i.dispatchEvent(new MouseEvent('mouseleave'))
@@ -106,9 +102,8 @@ await step('dark theme: the "last used" mark is readable', async () => {
   const s = await styles(pg)
   const mark = await pg.evaluate(
     () =>
-      [...document.querySelectorAll('#vc-quickfill-dropdown span')].find((e) =>
-        /last used/.test(e.textContent)
-      )?.style.color || ''
+      [...__qf.all('span')].find((e) => /last used/.test(e.textContent))?.style
+        .color || ''
   )
   return (
     (/last used/.test(n.join('|')) &&
@@ -118,18 +113,14 @@ await step('dark theme: the "last used" mark is readable', async () => {
   )
 })
 await step('two quick clicks do not open two dropdowns', async () => {
-  await pg.evaluate(() =>
-    document.getElementById('vc-quickfill-dropdown')?.remove()
-  )
+  await pg.evaluate(() => __qf.host()?.remove())
   await pg.evaluate(() => {
     const i = document.querySelector('div[style*="2147483646"]')
     i.click()
     i.click()
   })
   await sleep(1500)
-  const n = await pg.evaluate(
-    () => document.querySelectorAll('#vc-quickfill-dropdown').length
-  )
+  const n = await pg.evaluate(() => (__qf.list() ? 1 : 0))
   return n <= 1 || n
 })
 await step(

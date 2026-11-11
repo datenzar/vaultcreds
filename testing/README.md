@@ -58,6 +58,6 @@ The time of a check is not measured: the time of its file is shared out evenly b
 
 - The fake Vault is a raw TCP server because Node's HTTP parser rejects the `LIST` method that Vault uses.
 - A click made by a page script on a quick fill account is ignored by the extension on purpose, so `pick` uses a real mouse click.
-- The save banner and the fill notice live in closed shadow roots. `fill-notice` runs on a copy of the extension where they are open (`copyWithOpenShadowRoots`).
+- The save banner, the fill notice and the quick fill list live in closed shadow roots. `createEnv` runs a copy of the extension where they are open (`copyWithOpenShadowRoots`), so a suite can look into them: in the page, `__qf.list()` is the quick fill list, `__qf.all(selector)` the elements in it, `__qf.host()` its host and `__qf.active()` the element with the focus. `quickfill-closed-shadow` passes `realShadowRoots: true` and tests the real, closed roots.
 - The browser is the Chromium of Playwright; `CHROMIUM_PATH` selects another one. An extension needs a full Chromium, not the headless shell.
 - The tests wait for pages with fixed delays; on a slow machine a suite can fail once, which is why the runner retries it.
