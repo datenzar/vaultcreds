@@ -1353,3 +1353,13 @@ a.button {
   background: var(--green);
   color: #fff;
 }
+
+/* The result of an import (Settings, Data) */
+#import-status {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+#import-status:empty {
+  display: none;
+}
