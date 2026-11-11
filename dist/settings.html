@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <div class="save-indicator" id="save-indicator" role="status" aria-live="polite">✓ Saved</div>
+    <output class="save-indicator" id="save-indicator">✓ Saved</output>
 
     <header class="header">
       <div class="header__container">
@@ -44,7 +44,7 @@
             <span class="settings-group__chevron" aria-hidden="true"></span>
           </button>
         </h2>
-        <div class="settings-group__body" id="group-general" role="region" aria-labelledby="header-general" hidden>
+        <section class="settings-group__body" id="group-general" aria-labelledby="header-general" hidden>
           <div class="settings-row">
             <div class="settings-label-group">
               <strong>Popup auto-close</strong>
@@ -63,7 +63,7 @@
               <span class="toggle-slider"></span>
             </label>
           </div>
-        </div>
+        </section>
       </section>
 
       <section class="settings-group" data-group="autofill">
@@ -76,7 +76,7 @@
             <span class="settings-group__chevron" aria-hidden="true"></span>
           </button>
         </h2>
-        <div class="settings-group__body" id="group-autofill" role="region" aria-labelledby="header-autofill" hidden>
+        <section class="settings-group__body" id="group-autofill" aria-labelledby="header-autofill" hidden>
           <div class="settings-row">
             <div class="settings-label-group">
               <strong>Autofill delay</strong>
@@ -117,7 +117,7 @@
               <span class="toggle-slider"></span>
             </label>
           </div>
-        </div>
+        </section>
       </section>
 
       <section class="settings-group" data-group="saving">
@@ -130,7 +130,7 @@
             <span class="settings-group__chevron" aria-hidden="true"></span>
           </button>
         </h2>
-        <div class="settings-group__body" id="group-saving" role="region" aria-labelledby="header-saving" hidden>
+        <section class="settings-group__body" id="group-saving" aria-labelledby="header-saving" hidden>
           <div class="settings-row">
             <div class="settings-label-group">
               <strong>Show save banner</strong>
@@ -157,7 +157,7 @@
             </div>
             <select class="input-small" id="setting-default-subpath" style="width: 140px; text-align: left;"></select>
           </div>
-        </div>
+        </section>
       </section>
 
       <section class="settings-group" data-group="security">
@@ -170,7 +170,7 @@
             <span class="settings-group__chevron" aria-hidden="true"></span>
           </button>
         </h2>
-        <div class="settings-group__body" id="group-security" role="region" aria-labelledby="header-security" hidden>
+        <section class="settings-group__body" id="group-security" aria-labelledby="header-security" hidden>
           <div class="settings-row">
             <div class="settings-label-group">
               <strong>PIN</strong>
@@ -228,7 +228,7 @@
             </div>
             <input type="number" class="input-small" id="setting-clipboard-timeout" min="10" max="120" value="30" />
           </div>
-        </div>
+        </section>
       </section>
 
       <section class="settings-group" data-group="data">
@@ -241,7 +241,7 @@
             <span class="settings-group__chevron" aria-hidden="true"></span>
           </button>
         </h2>
-        <div class="settings-group__body" id="group-data" role="region" aria-labelledby="header-data" hidden>
+        <section class="settings-group__body" id="group-data" aria-labelledby="header-data" hidden>
           <div class="settings-row">
             <div class="settings-label-group">
               <strong>Export credentials</strong>
@@ -258,7 +258,7 @@
             <input type="file" id="import-csv-input" accept=".csv" style="display: none;" />
             <button class="button" id="import-csv-btn">Import CSV</button>
           </div>
-        </div>
+        </section>
       </section>
 
     </main>
