@@ -374,7 +374,10 @@ async function hasCredentialsForPage(hostname) {
   return false
 }
 
-async function getCredentialsForPage(hostname) {
+// Every account of a host with the place where it is stored (folder, key and
+// the suffix of its username/password fields). Only the background uses this:
+// the data holds the passwords of the whole secret.
+async function readAccountsForHost(hostname) {
   const vaultToken = await getVaultToken()
   const vaultAddress = await storage.sync.get('vaultAddress')
   const secretList = await storage.sync.get('secrets', [])
@@ -407,8 +410,12 @@ async function getCredentialsForPage(hostname) {
             results.push({
               username: data[uKey],
               password: data[pKey],
-              hostname: key,
-              id: credentialId(secret, key, data[uKey]),
+              secret,
+              key,
+              suffix,
+              data,
+              storeComponents,
+              vault,
             })
           }
         }
@@ -417,6 +424,16 @@ async function getCredentialsForPage(hostname) {
       continue
     }
   }
+  return results
+}
+
+async function getCredentialsForPage(hostname) {
+  const results = (await readAccountsForHost(hostname)).map((account) => ({
+    username: account.username,
+    password: account.password,
+    hostname: account.key,
+    id: credentialId(account.secret, account.key, account.username),
+  }))
 
   const lastUsedId = await getLastUsedId(hostname)
   for (const item of results) {
@@ -849,6 +866,12 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
       })
   }
 
+  if (message.type === 'update_credentials') {
+    updateCredentials(message).catch((error) =>
+      console.error('Failed to update credentials:', error)
+    )
+  }
+
   if (message.type === 'get_secret_list') {
     isUnlocked().then(async (unlocked) => {
       // Locked: no path names, the caller falls back to the default sub path
@@ -918,47 +941,56 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   }
 })
 
+// The Vault path of the secret that holds an account (a KV v2 data path)
+function accountDataPath(account) {
+  const { root, subPath } = account.storeComponents
+  return `${root}/data/${subPath}/${secretFolder(account.secret)}${account.key}`
+}
+
+// Whether the token may write the secret. A token that can only read it (a
+// policy with just "read") must not be offered an update that Vault refuses.
+// When Vault cannot tell, the answer is no.
+async function canUpdateAccount(account) {
+  const path = accountDataPath(account)
+  try {
+    const answer = await account.vault.post('/sys/capabilities-self', {
+      paths: [path],
+    })
+    const capabilities =
+      answer.capabilities ?? answer.data?.capabilities ?? answer[path] ?? []
+    return capabilities.includes('update') || capabilities.includes('root')
+  } catch (error) {
+    console.warn('Cannot check the right to update the secret:', error.message)
+    return false
+  }
+}
+
+// After a login form was submitted: offer to save an unknown account, or to
+// update the password of a known one that changed. The stored password stays
+// here; the page is only told which of the two offers it is.
 async function checkCredentialsExist(message, sender) {
   const vaultToken = await getVaultToken()
   const vaultAddress = await storage.sync.get('vaultAddress')
-  const secretList = await storage.sync.get('secrets', [])
-  const storePath = await storage.sync.get('storePath')
 
   if (!vaultToken || !vaultAddress) return
-  // No save offer while locked: it would have to read the stored secrets
+  // No offer while locked: it would have to read the stored secrets
   if (!(await isUnlocked())) return
 
-  const storeComponents = storePathComponents(storePath)
-  const hostname = clearHostname(message.hostname)
-  const vault = new Vault(vaultToken, vaultAddress)
-
-  for (const secret of secretList) {
-    try {
-      const secretKeys = await vault.list(
-        `/${storeComponents.root}/metadata/${storeComponents.subPath}/${secretFolder(secret)}`
-      )
-      for (const key of secretKeys.data.keys) {
-        if (hostname === clearHostname(key)) {
-          const credentials = await vault.get(
-            `/${storeComponents.root}/data/${storeComponents.subPath}/${secretFolder(secret)}${key}`
-          )
-          const data = credentials.data.data
-          const usernames = Object.entries(data)
-            .filter(([k]) => k === 'username' || k.startsWith('username.'))
-            .map(([, v]) => v)
-          if (usernames.includes(message.username)) return
-        }
-      }
-    } catch {
-      continue
-    }
-  }
+  const known = (await readAccountsForHost(message.hostname)).filter(
+    (account) => account.username === message.username
+  )
+  // The same password in any copy of the account: nothing has changed
+  if (known.some((account) => account.password === message.password)) return
+  const update = known.length > 0
+  // A known account that this token cannot write: nothing to offer
+  if (update && !(await canUpdateAccount(known[0]))) return
 
   await chrome.storage.session.set({
     pendingSave: {
       hostname: message.hostname,
       username: message.username,
       password: message.password,
+      update,
       tabId: sender.tab.id,
       createdAt: Date.now(),
     },
@@ -970,8 +1002,28 @@ async function checkCredentialsExist(message, sender) {
       hostname: message.hostname,
       username: message.username,
       password: message.password,
+      update,
     })
     .catch(() => {})
+}
+
+// Writes the new password of a known account as a new version of its secret
+async function updateCredentials(message) {
+  if (!(await isUnlocked())) {
+    throw new Error('VaultCreds is locked. Enter the PIN in the popup.')
+  }
+  const account = (await readAccountsForHost(message.hostname)).find(
+    (item) => item.username === message.username
+  )
+  if (!account) throw new Error('The saved account was not found')
+
+  await account.vault.post(`/${accountDataPath(account)}`, {
+    data: {
+      ...account.data,
+      [`password${account.suffix}`]: message.password,
+    },
+  })
+  return true
 }
 
 async function saveCredentials(message) {

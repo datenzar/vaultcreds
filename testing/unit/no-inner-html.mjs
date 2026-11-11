@@ -16,9 +16,9 @@ const t = (name, ok, extra = '') => {
 
 // What may be assigned: nothing, a fixed character, the markup of a SafeHtml
 // (Notify.js), or a template whose only values are the colours and the size
-// that content.js computes itself
+// that content.js computes itself, or a choice between two fixed texts
 const FIXED = ["''", "'✖'", 'message.markup']
-const SAFE_VALUE = /^\$\{(c\.\w+|svgSize)\}$/
+const SAFE_VALUE = /^\$\{(c\.\w+|svgSize|update \? '[^'$]*' : '[^'$]*')\}$/
 
 function problem(source) {
   const found = []

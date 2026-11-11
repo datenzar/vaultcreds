@@ -153,6 +153,16 @@ export async function startFakeVault({
       }
     }
 
+    // What the token may do with a path (every right unless a test says else)
+    if (pathname === '/v1/sys/capabilities-self') {
+      const paths = JSON.parse(body || '{}').paths ?? []
+      const all = ['create', 'delete', 'list', 'read', 'update']
+      return json(200, {
+        capabilities: all,
+        ...Object.fromEntries(paths.map((path) => [path, all])),
+      })
+    }
+
     if (pathname === '/v1/auth/token/lookup-self') {
       return json(200, { data: { ttl: 7200 } })
     }
