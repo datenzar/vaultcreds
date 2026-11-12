@@ -16,7 +16,7 @@ const ctx = { crypto: webcrypto, TextEncoder, URL }
 vm.createContext(ctx)
 vm.runInContext(
   fs.readFileSync(path.join(dist, 'passwords.js'), 'utf8') +
-    ';this.api={COMMON_PASSWORDS,weakReason,passwordDigest,analyzePasswords,siteUrlForKey,vaultSecretEditUrl,getPasswordStrength,extractCredentialsSets,generatePassword,normalizeGeneratorOptions,randomIndex,PASSWORD_GROUPS,GENERATOR_DEFAULTS}',
+    ';this.api={COMMON_PASSWORDS,weakReason,passwordDigest,analyzePasswords,siteUrlForKey,vaultSecretEditUrl,getPasswordStrength,strengthGradient,STRENGTH_LEVELS,extractCredentialsSets,generatePassword,normalizeGeneratorOptions,randomIndex,PASSWORD_GROUPS,GENERATOR_DEFAULTS}',
   ctx
 )
 const a = ctx.api
@@ -37,6 +37,16 @@ t(
     a.getPasswordStrength('Password1').common === true &&
     a.weakReason('Password1') === 'Common password',
   JSON.stringify(a.getPasswordStrength('Password1'))
+)
+t(
+  'gradient: one stop for every level, at the end of a bar of that score',
+  a.strengthGradient() ===
+    'linear-gradient(90deg, ' +
+      a.STRENGTH_LEVELS.map(
+        (level, score) => `${level.color} ${score * 20}%`
+      ).join(', ') +
+      ')' && a.STRENGTH_LEVELS.length === 6,
+  a.strengthGradient()
 )
 t(
   'every common password is Very weak in the indicator',

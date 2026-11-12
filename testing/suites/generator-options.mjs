@@ -175,6 +175,45 @@ await step('the bar is never empty for a typed password', async () => {
   return width > 0 || 'width=' + width
 })
 
+// ---- the bar shows a part of one gradient over the whole scale
+const barStyle = (page) =>
+  page.evaluate(() => {
+    const bar = document.getElementById('strength-bar')
+    const style = getComputedStyle(bar)
+    return {
+      image: style.backgroundImage,
+      // The width of the gradient, in widths of the track
+      scale:
+        (Number.parseFloat(style.backgroundSize) / 100) *
+        (bar.getBoundingClientRect().width /
+          bar.parentElement.getBoundingClientRect().width),
+    }
+  })
+await popup.fill('#new-password', 'Password1x')
+// The width of the bar is animated
+await sleep(500)
+let bar = await barStyle(popup)
+await step('the bar is filled with a gradient from red to green', async () => {
+  return (
+    (bar.image.startsWith('linear-gradient') &&
+      bar.image.includes('rgb(220, 53, 69)') &&
+      bar.image.includes('rgb(30, 126, 52)')) ||
+    bar.image
+  )
+})
+await step(
+  'the gradient is as wide as the track for a partly filled bar',
+  async () => {
+    return Math.abs(bar.scale - 1) < 0.02 || 'scale=' + bar.scale
+  }
+)
+await popup.fill('#new-password', 'Tr0ub4dor&3xK9!')
+await sleep(500)
+bar = await barStyle(popup)
+await step('the gradient is as wide as the track for a full bar', async () => {
+  return Math.abs(bar.scale - 1) < 0.02 || 'scale=' + bar.scale
+})
+
 // ---- stored options that are broken do not break the generator
 await sw.evaluate(() =>
   chrome.storage.sync.set({ generatorOptions: { length: 'x', lower: 7 } })
