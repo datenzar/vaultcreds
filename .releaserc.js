@@ -5,6 +5,8 @@ import { CHROME_PACKAGE, FIREFOX_PACKAGE } from './build/package.mjs'
 import {
   prepare as packageExtension,
   publish as publishToStore,
+  publishAmo,
+  verifyAmo,
   verifyConditions as verifyStore,
 } from './build/release.mjs'
 
@@ -114,8 +116,10 @@ if (isPrereleaseBranch) {
   // - prepare (writes the version into dist/manifest.json and zips the
   //   extension for Chrome and for Firefox) runs BEFORE the git plugin, so the
   //   bumped manifest is part of the single release commit
-  // - publish (Chrome Web Store upload, the step that can fail) runs LAST,
-  //   after the tag is pushed and the GitLab release exists
+  // - publish (Chrome Web Store upload, the step that can fail) runs after the
+  //   tag is pushed and the GitLab release exists
+  // - the steps of addons.mozilla.org: the keys are checked with the other
+  //   conditions, the Firefox variant is sent as the very last step
   // dist/whatsnew.json (the notes shown after an update) is written before the
   // zips, so the packages and the release commit both carry it
   config.plugins.push(
@@ -142,7 +146,8 @@ if (isPrereleaseBranch) {
       '@semantic-release/gitlab',
       { assets: releaseAssets, ...(milestones.length ? { milestones } : {}) },
     ],
-    [{ publish: publishToStore }, storeOptions]
+    [{ publish: publishToStore }, storeOptions],
+    [{ verifyConditions: verifyAmo, publish: publishAmo }, {}]
   )
 }
 

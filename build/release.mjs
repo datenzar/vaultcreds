@@ -4,16 +4,22 @@
 // - prepare: the version goes into dist/manifest.json, then both zips are
 //   built (build/package.mjs)
 // - publish: the zip of Chrome goes to the Chrome Web Store (build/webstore.mjs)
+// - verifyAmo, publishAmo: the same two steps for addons.mozilla.org, which
+//   gets the Firefox variant (build/amo.mjs)
 //
-// WEBSTORE_UPLOAD=skip releases without the store: the zips are still built
-// and attached to the GitLab release, nothing is uploaded.
-// The options: { extensionId, publisherId } (the item of the store).
+// WEBSTORE_UPLOAD=skip releases without the Chrome Web Store, AMO_UPLOAD=skip
+// without addons.mozilla.org: the zips are still built and attached to the
+// GitLab release, nothing is sent to the skipped store.
+// The options of the Chrome steps: { extensionId, publisherId } (the item of
+// the store).
 
 import path from 'node:path'
+import { amoAccess, publishToAmo } from './amo.mjs'
 import { buildPackages, CHROME_PACKAGE } from './package.mjs'
 import { publishToStore, verifyStore } from './webstore.mjs'
 
 const skipsStore = (env) => env.WEBSTORE_UPLOAD === 'skip'
+const skipsAmo = (env) => env.AMO_UPLOAD === 'skip'
 
 export async function verifyConditions(item, { env = process.env, logger }) {
   if (skipsStore(env)) {
@@ -52,4 +58,26 @@ export async function publish(
     env,
     logger,
   })
+}
+
+export async function verifyAmo(pluginConfig, { env = process.env, logger }) {
+  if (skipsAmo(env)) {
+    logger.log(
+      'AMO_UPLOAD=skip: the keys of addons.mozilla.org are not checked'
+    )
+    return
+  }
+  amoAccess(env)
+  logger.log('The keys of addons.mozilla.org are set')
+}
+
+export async function publishAmo(
+  pluginConfig,
+  { cwd = process.cwd(), env = process.env, logger }
+) {
+  if (skipsAmo(env)) {
+    logger.log('AMO_UPLOAD=skip: nothing is sent to addons.mozilla.org')
+    return false
+  }
+  return publishToAmo({ dist: path.join(cwd, 'dist'), env, logger })
 }
