@@ -107,22 +107,35 @@ function generatePassword(options) {
   return characters.join('')
 }
 
+// The levels of a password, by score (0 to 5)
+const STRENGTH_LEVELS = [
+  { label: 'Very weak', color: '#dc3545' },
+  { label: 'Weak', color: '#dc3545' },
+  { label: 'Fair', color: '#ffc107' },
+  { label: 'Good', color: '#8bc34a' },
+  { label: 'Strong', color: '#28a745' },
+  { label: 'Very strong', color: '#1e7e34' },
+]
+
+// The colours of all levels as one CSS gradient over the whole scale: the
+// colour of a level is at the place where a bar of that score ends, so the
+// bar changes colour smoothly as it grows and does not jump between levels
+function strengthGradient() {
+  const last = STRENGTH_LEVELS.length - 1
+  const stops = STRENGTH_LEVELS.map(
+    ({ color }, score) => `${color} ${(score / last) * 100}%`
+  )
+  return `linear-gradient(90deg, ${stops.join(', ')})`
+}
+
 // The strength of a password, 0 (Very weak) to 5 (Very strong). A common
 // password is Very weak whatever its length and characters, so the indicator
 // of the save form and the password report never disagree.
 function getPasswordStrength(password) {
   if (!password) return { score: 0, label: '', color: '', common: false }
 
-  const levels = [
-    { label: 'Very weak', color: '#dc3545' },
-    { label: 'Weak', color: '#dc3545' },
-    { label: 'Fair', color: '#ffc107' },
-    { label: 'Good', color: '#28a745' },
-    { label: 'Strong', color: '#1c96fc' },
-    { label: 'Very strong', color: '#166efd' },
-  ]
   if (COMMON_PASSWORDS.has(password.toLowerCase())) {
-    return { score: 0, ...levels[0], common: true }
+    return { score: 0, ...STRENGTH_LEVELS[0], common: true }
   }
 
   let score = 0
@@ -132,7 +145,7 @@ function getPasswordStrength(password) {
   if (/[0-9]/.test(password)) score++
   if (/[^a-zA-Z0-9]/.test(password)) score++
 
-  return { score, ...levels[score], common: false }
+  return { score, ...STRENGTH_LEVELS[score], common: false }
 }
 
 // The most common passwords. A password in this list is Very weak whatever its

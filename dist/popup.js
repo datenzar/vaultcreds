@@ -1,5 +1,5 @@
 /* eslint-disable no-prototype-builtins */
-/* global browser Notify html storePathComponents getVaultToken ensureUnlocked isPinUnlocked pinStatus checkFolder folderIssueMessage getPasswordStrength generatePassword normalizeGeneratorOptions extractCredentialsSets vaultCapabilities capabilitiesAllow */
+/* global browser Notify html storePathComponents getVaultToken ensureUnlocked isPinUnlocked pinStatus checkFolder folderIssueMessage getPasswordStrength strengthGradient generatePassword normalizeGeneratorOptions extractCredentialsSets vaultCapabilities capabilitiesAllow */
 
 const notify = new Notify(document.querySelector('#notify'))
 const resultList = document.getElementById('resultList')
@@ -702,8 +702,11 @@ function updateStrengthIndicator(password) {
   const { score, label: text, color, common } = getPasswordStrength(password)
   container.style.display = 'block'
   // A sliver stays visible for the lowest score, so the bar never looks empty
-  bar.style.width = `${Math.max(score / 5, 0.08) * 100}%`
-  bar.style.background = color
+  const filled = Math.max(score / 5, 0.08)
+  bar.style.width = `${filled * 100}%`
+  // The gradient covers the whole scale, the bar shows its part up to the score
+  bar.style.backgroundImage = strengthGradient()
+  bar.style.backgroundSize = `${100 / filled}% 100%`
   label.style.color = color
   label.textContent = common ? `${text}: a common password` : text
 }
