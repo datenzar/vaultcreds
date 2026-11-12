@@ -5,10 +5,12 @@
   "scripts": {
     "release:dry": "semantic-release --dry-run",
     "release": "semantic-release --debug",
-    "lint": "eslint . && prettier --check \"dist/**/*.{js,css}\" \"testing/**/*.mjs\" \".releaserc*.{js,cjs}\" eslint.config.js",
-    "format": "prettier --write \"dist/**/*.{js,css}\" \"testing/**/*.mjs\" \".releaserc*.{js,cjs}\" eslint.config.js",
+    "lint": "eslint . && prettier --check \"dist/**/*.{js,css}\" \"testing/**/*.mjs\" \"build/**/*.mjs\" \".releaserc*.{js,cjs}\" eslint.config.js",
+    "format": "prettier --write \"dist/**/*.{js,css}\" \"testing/**/*.mjs\" \"build/**/*.mjs\" \".releaserc*.{js,cjs}\" eslint.config.js",
     "test": "node testing/run.mjs",
-    "test:unit": "node testing/run.mjs --unit"
+    "test:unit": "node testing/run.mjs --unit",
+    "test:firefox": "node testing/firefox/smoke.mjs",
+    "build:firefox": "node build/firefox.mjs"
   },
   "devDependencies": {
     "@commitlint/config-conventional": "^21.0.0",

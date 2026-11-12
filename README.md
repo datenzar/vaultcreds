@@ -7,6 +7,8 @@ A Browser extension to leverage HashiCorp Vault as Credential Storage for teams.
 **Get it:**\
 &nbsp;&nbsp; [VaultCreds - Chrome Store](https://chrome.google.com/webstore/detail/vaultcreds/ffinancpjakjcadlpiohnjncgleefmpj)
 
+**Firefox** (128 or newer): the same code runs in Firefox, see [Firefox](#firefox).
+
 ## Current features
 
 1. Connect to Vault via multiple authentication methods: LDAP, Userpass, Web Login, a periodic Token, or Token Grabber
@@ -157,6 +159,18 @@ admin/gitlab.com,admin@company.com,secretpass456,gitlab.com
 
 **Encrypted file format:** JSON with the fields `format` (`vaultcreds-export`), `version` (`1`), `kdf` (PBKDF2 with SHA-256, 600 000 iterations, a random salt), `cipher` (AES-GCM, a random IV) and `data` (the encrypted CSV, base64). The header is authenticated together with the data, so a changed file is refused.
 
+## Firefox
+
+The extension works in Firefox 128 or newer. Firefox needs another manifest than Chrome (an event page instead of a service worker, and an id of the extension), so the Firefox variant is built from `dist/`; the code is the same.
+
+```bash
+npm run build:firefox   # writes firefox-dist/ (dist/ with the manifest for Firefox)
+```
+
+To try it: open `about:debugging#/runtime/this-firefox`, press **Load Temporary Add-on...** and choose `firefox-dist/manifest.json`. A temporary add-on stays until Firefox is closed. A normal Firefox installs for good only an extension that Mozilla has signed, so a permanent installation needs the package from addons.mozilla.org (not published yet).
+
+The id of the extension in Firefox is `afteroot@gmail.com`; the settings (`storage.sync`) belong to it. The permissions are the same as in Chrome.
+
 ## Requirements
 
 1. Vault needs to be prepared to use this extension.
@@ -230,7 +244,7 @@ The extension exposes no `web_accessible_resources`, so a web page cannot probe 
 - Password history — view previous credential versions stored in Vault
 - Keyboard shortcuts — quick copy without opening popup
 - Vault namespace support (Vault Enterprise)
-- Firefox support
+- Publish the Firefox variant on addons.mozilla.org
 
 ## Notes
 
@@ -268,6 +282,8 @@ SHOTS=/tmp/shots npm test -- whats-new # also save the screenshots a suite takes
 ```
 
 A suite that fails is run once more; the summary names the suites that passed only on the retry. In CI the `test` job is split over 5 parallel jobs (`parallel: 5`; `run.mjs` reads `CI_NODE_INDEX` and `CI_NODE_TOTAL`, or `--shard N/M` locally, and deals the tests out in turn) and runs `npm test` in the Playwright image whose version matches `playwright-core` in `package.json` (keep the two in step), and keeps the screenshots as artifacts. Every run writes `test-output/junit.xml` (`junit-N.xml` for a part of a split run) (GitLab shows it in the merge request) and `test-output/sonar-test-report.xml` (the format that SonarQube reads with `sonar.testExecutionReportPaths`). `npm run lint` checks the tests too.
+
+**Firefox:** `npm run test:firefox` builds the Firefox variant, installs it into a headless Firefox (the `firefox` of the `PATH`, or `FIREFOX_PATH`) the way `about:debugging` does, and walks through the main flows: login on the Options page, the quick fill icon and list, the popup, the save banner. In CI it is the `test-firefox` job.
 
 ### Setup development Vault instance
 

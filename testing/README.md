@@ -9,6 +9,8 @@ Run them with `npm test` (see the README, "Tests"). This file is about how they 
 | `lib/env.mjs` | The shared environment: a fake Vault, a small web site, the unpacked extension in Chromium, and the helpers every suite uses |
 | `suites/*.mjs` | One browser suite per feature. A suite is a plain script: `node testing/suites/<name>.mjs <extension dir>` |
 | `unit/*.mjs` | Tests without a browser (the plain functions of `dist/passwords.js`) |
+| `firefox/smoke.mjs` | The main flows in a real Firefox, with the Firefox variant of the extension (`npm run test:firefox`) |
+| `lib/firefox.mjs` | A headless Firefox with the extension, for `firefox/smoke.mjs` |
 | `run.mjs` | Runs everything, retries a failed suite once, prints a summary |
 | `start_dev_environment.sh`, `dev_default.hcl` | A real dev Vault with Docker, for trying the extension by hand |
 
@@ -60,4 +62,5 @@ The time of a check is not measured: the time of its file is shared out evenly b
 - A click made by a page script on a quick fill account is ignored by the extension on purpose, so `pick` uses a real mouse click.
 - The save banner, the fill notice and the quick fill list live in closed shadow roots. `createEnv` runs a copy of the extension where they are open (`copyWithOpenShadowRoots`), so a suite can look into them: in the page, `__qf.list()` is the quick fill list, `__qf.all(selector)` the elements in it, `__qf.host()` its host and `__qf.active()` the element with the focus. `quickfill-closed-shadow` passes `realShadowRoots: true` and tests the real, closed roots.
 - The browser is the Chromium of Playwright; `CHROMIUM_PATH` selects another one. An extension needs a full Chromium, not the headless shell.
+- Playwright cannot load an extension into Firefox, so `lib/firefox.mjs` talks to Marionette, the remote control built into Firefox (no package is needed). A page of the extension (`moz-extension:`) cannot be the target of a remote navigation: the browser itself opens it, which is why Firefox is started with `--remote-allow-system-access`. `evaluate` of a Firefox page sees the DOM and `browser`, not the `let` and `const` variables of the page scripts. The Firefox suite is not part of `npm test` (the Playwright image has no Firefox).
 - The tests wait for pages with fixed delays; on a slow machine a suite can fail once, which is why the runner retries it.
