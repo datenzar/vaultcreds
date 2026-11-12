@@ -16,7 +16,8 @@ stages:
 # merge request pipelines run code from the branch, so this job gets its own
 # minimal setup (no git identity, no release job config) and installs with
 # `npm ci --ignore-scripts` so no dependency lifecycle script is executed.
-# The release credentials (GOOGLE_*) must be protected CI/CD variables.
+# The release credentials (GOOGLE_*, see build/webstore.mjs) must be protected
+# CI/CD variables.
 lint:
   image: node:${NODE_VERSION}
   stage: test

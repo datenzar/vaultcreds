@@ -167,7 +167,7 @@ The extension works in Firefox 128 or newer. Firefox needs another manifest than
 npm run build:firefox   # writes firefox-dist/ (dist/ with the manifest for Firefox)
 ```
 
-To try it: open `about:debugging#/runtime/this-firefox`, press **Load Temporary Add-on...** and choose `firefox-dist/manifest.json`. A temporary add-on stays until Firefox is closed. A normal Firefox installs for good only an extension that Mozilla has signed, so a permanent installation needs the package from addons.mozilla.org (not published yet).
+To try it: open `about:debugging#/runtime/this-firefox`, press **Load Temporary Add-on...** and choose `firefox-dist/manifest.json`. A temporary add-on stays until Firefox is closed. A normal Firefox installs for good only an extension that Mozilla has signed, so a permanent installation needs the package from addons.mozilla.org (not published yet). Every release on GitLab has the Firefox package as a zip (`vaultcreds-firefox.zip`, not signed).
 
 The id of the extension in Firefox is `afteroot@gmail.com`; the settings (`storage.sync`) belong to it. The permissions are the same as in Chrome.
 
@@ -284,6 +284,20 @@ SHOTS=/tmp/shots npm test -- whats-new # also save the screenshots a suite takes
 A suite that fails is run once more; the summary names the suites that passed only on the retry. In CI the `test` job is split over 5 parallel jobs (`parallel: 5`; `run.mjs` reads `CI_NODE_INDEX` and `CI_NODE_TOTAL`, or `--shard N/M` locally, and deals the tests out in turn) and runs `npm test` in the Playwright image whose version matches `playwright-core` in `package.json` (keep the two in step), and keeps the screenshots as artifacts. Every run writes `test-output/junit.xml` (`junit-N.xml` for a part of a split run) (GitLab shows it in the merge request) and `test-output/sonar-test-report.xml` (the format that SonarQube reads with `sonar.testExecutionReportPaths`). `npm run lint` checks the tests too.
 
 **Firefox:** `npm run test:firefox` builds the Firefox variant, installs it into a headless Firefox (the `firefox` of the `PATH`, or `FIREFOX_PATH`) the way `about:debugging` does, and walks through the main flows: login on the Options page, the quick fill icon and list, the popup, the save banner. In CI it is the `test-firefox` job.
+
+### Release
+
+A release is started by hand: the `release` job of a pipeline on `main` (semantic-release, `.releaserc.js`). The steps of the extension are in `build/`:
+
+- `build/package.mjs` writes the version of the release into `dist/manifest.json` and builds two zips: `vaultcreds.zip` (Chrome) and `vaultcreds-firefox.zip` (the Firefox variant). The same files always give the same zip. Both are attached to the GitLab release.
+- `build/webstore.mjs` uploads `vaultcreds.zip` to the Chrome Web Store (API v2) and sends it for publishing. It is the last step: the tag and the GitLab release exist before it.
+
+```bash
+npm run package                        # the dry run: both zips from a copy of dist/, nothing is uploaded
+npm run package -- --version 1.2.3 --out /tmp/packages
+```
+
+The upload needs the protected CI variables `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_REFRESH_TOKEN`; their values are never written to the job log. The item of the store is named in `.releaserc.js` by the id of the extension and the id of the publisher account (the Account page of the Developer Dashboard); neither is a secret. A release with the variable `WEBSTORE_UPLOAD=skip` builds the zips and makes the GitLab release, but does not talk to the store.
 
 ### Setup development Vault instance
 
