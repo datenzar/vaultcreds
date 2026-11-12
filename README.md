@@ -297,7 +297,7 @@ npm run package                        # the dry run: both zips from a copy of d
 npm run package -- --version 1.2.3 --out /tmp/packages
 ```
 
-The upload needs the protected CI variables `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` and `GOOGLE_PUBLISHER_ID` (the publisher id of the Developer Dashboard, on its Account page). Their values are never written to the job log. A release with the variable `WEBSTORE_UPLOAD=skip` builds the zips and makes the GitLab release, but does not talk to the store.
+The upload needs the protected CI variables `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_REFRESH_TOKEN`; their values are never written to the job log. The item of the store is named in `.releaserc.js` by the id of the extension and the id of the publisher account (the Account page of the Developer Dashboard); neither is a secret. A release with the variable `WEBSTORE_UPLOAD=skip` builds the zips and makes the GitLab release, but does not talk to the store.
 
 ### Setup development Vault instance
 

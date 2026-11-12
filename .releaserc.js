@@ -36,8 +36,12 @@ for (const title of milestones) {
 
 const releaseCommitMessage =
   'chore(Release): ${nextRelease.version} \n\n${nextRelease.notes}'
-// The item of the extension in the Chrome Web Store
-const storeOptions = { extensionId: 'ffinancpjakjcadlpiohnjncgleefmpj' }
+// The item of the extension in the Chrome Web Store: the id of the extension
+// and the id of the publisher account (neither is a secret)
+const storeOptions = {
+  extensionId: 'ffinancpjakjcadlpiohnjncgleefmpj',
+  publisherId: '98272eef-85a0-47a8-bdd4-c93bcb43de9d',
+}
 // The packages of the release, attached to the GitLab release
 const releaseAssets = [
   { path: CHROME_PACKAGE, label: 'Chrome extension (zip)', type: 'package' },

@@ -21,12 +21,12 @@ const t = (name, ok, extra = '') => {
 }
 
 const EXTENSION = 'abcdefghijklmnopabcdefghijklmnop'
+const item = { extensionId: EXTENSION, publisherId: 'pub-1' }
 const ITEM = `publishers/pub-1/items/${EXTENSION}`
 const env = {
   GOOGLE_CLIENT_ID: 'client-id-value',
   GOOGLE_CLIENT_SECRET: 'client-secret-value',
   GOOGLE_REFRESH_TOKEN: 'refresh-token-value',
-  GOOGLE_PUBLISHER_ID: 'pub-1',
 }
 const SECRETS = [
   env.GOOGLE_CLIENT_ID,
@@ -104,7 +104,7 @@ try {
   // ===== the variables
   for (const name of Object.keys(env)) {
     const message = await failure(() =>
-      storeClient(EXTENSION, { ...env, [name]: '' })
+      storeClient(item, { ...env, [name]: '' })
     )
     t(
       `${name} is required, the error names it and no value`,
@@ -113,14 +113,19 @@ try {
     )
   }
   t(
-    'the id of the extension is required',
-    (await failure(() => storeClient('', env))) !== ''
+    'the id of the extension and the id of the publisher are required',
+    (
+      await failure(() => storeClient({ ...item, extensionId: '' }, env))
+    ).includes('extension') &&
+      (
+        await failure(() => storeClient({ ...item, publisherId: '' }, env))
+      ).includes('publisher')
   )
 
   // ===== the check before a release
   fakeStore()
   let log = logger()
-  await verifyStore({ extensionId: EXTENSION, env, logger: log })
+  await verifyStore({ item, env, logger: log })
   t(
     'verify: asks for a token, then for the status of our item',
     kinds() === 'token status' &&
@@ -143,7 +148,7 @@ try {
   )
   fakeStore({ token: [400, { error: 'invalid_grant' }] })
   let message = await failure(() =>
-    verifyStore({ extensionId: EXTENSION, env, logger: logger() })
+    verifyStore({ item, env, logger: logger() })
   )
   t(
     'verify: a refused access stops the release, without a value in the error',
@@ -151,9 +156,7 @@ try {
     message
   )
   fakeStore({ status: [403, { error: { message: 'No access to the item' } }] })
-  message = await failure(() =>
-    verifyStore({ extensionId: EXTENSION, env, logger: logger() })
-  )
+  message = await failure(() => verifyStore({ item, env, logger: logger() }))
   t(
     'verify: a wrong publisher or item stops the release with the reason',
     message.includes('No access to the item'),
@@ -164,7 +167,7 @@ try {
   fakeStore()
   log = logger()
   const release = await publishToStore({
-    extensionId: EXTENSION,
+    item,
     asset,
     env,
     logger: log,
@@ -211,7 +214,7 @@ try {
     ],
   })
   await publishToStore({
-    extensionId: EXTENSION,
+    item,
     asset,
     env,
     logger: logger(),
@@ -229,7 +232,7 @@ try {
   })
   message = await failure(() =>
     publishToStore({
-      extensionId: EXTENSION,
+      item,
       asset,
       env,
       logger: logger(),
@@ -245,7 +248,7 @@ try {
 
   fakeStore({ upload: [200, { uploadState: 'FAILED' }] })
   message = await failure(() =>
-    publishToStore({ extensionId: EXTENSION, asset, env, logger: logger() })
+    publishToStore({ item, asset, env, logger: logger() })
   )
   t(
     'publish: a failed upload fails the step and is not published',
@@ -257,7 +260,7 @@ try {
     upload: [400, { error: { message: 'Version 1.2.3 is not greater' } }],
   })
   message = await failure(() =>
-    publishToStore({ extensionId: EXTENSION, asset, env, logger: logger() })
+    publishToStore({ item, asset, env, logger: logger() })
   )
   t(
     'publish: a refused upload fails with the reason of the store',
@@ -267,7 +270,7 @@ try {
 
   fakeStore({ publish: [400, { error: { message: 'Item is in review' } }] })
   message = await failure(() =>
-    publishToStore({ extensionId: EXTENSION, asset, env, logger: logger() })
+    publishToStore({ item, asset, env, logger: logger() })
   )
   t(
     'publish: a refused publishing fails with the reason of the store',
@@ -287,7 +290,7 @@ try {
     ],
   })
   log = logger()
-  await publishToStore({ extensionId: EXTENSION, asset, env, logger: log })
+  await publishToStore({ item, asset, env, logger: log })
   t(
     'publish: the warnings of the store are in the log',
     log.lines.some(
@@ -299,7 +302,7 @@ try {
   // ===== the steps of semantic-release
   fakeStore()
   log = logger()
-  const options = { extensionId: EXTENSION }
+  const options = item
   await verifyConditions(options, { env, logger: log })
   const published = await publish(options, { cwd: temp, env, logger: log })
   t(

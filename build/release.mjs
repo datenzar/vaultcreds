@@ -7,7 +7,7 @@
 //
 // WEBSTORE_UPLOAD=skip releases without the store: the zips are still built
 // and attached to the GitLab release, nothing is uploaded.
-// The options: { extensionId } (the item of the store).
+// The options: { extensionId, publisherId } (the item of the store).
 
 import path from 'node:path'
 import { buildPackages, CHROME_PACKAGE } from './package.mjs'
@@ -15,15 +15,12 @@ import { publishToStore, verifyStore } from './webstore.mjs'
 
 const skipsStore = (env) => env.WEBSTORE_UPLOAD === 'skip'
 
-export async function verifyConditions(
-  { extensionId },
-  { env = process.env, logger }
-) {
+export async function verifyConditions(item, { env = process.env, logger }) {
   if (skipsStore(env)) {
     logger.log('WEBSTORE_UPLOAD=skip: the Chrome Web Store is not checked')
     return
   }
-  await verifyStore({ extensionId, env, logger })
+  await verifyStore({ item, env, logger })
 }
 
 export async function prepare(
@@ -42,7 +39,7 @@ export async function prepare(
 }
 
 export async function publish(
-  { extensionId },
+  item,
   { cwd = process.cwd(), env = process.env, logger }
 ) {
   if (skipsStore(env)) {
@@ -50,7 +47,7 @@ export async function publish(
     return false
   }
   return publishToStore({
-    extensionId,
+    item,
     asset: path.join(cwd, CHROME_PACKAGE),
     env,
     logger,
