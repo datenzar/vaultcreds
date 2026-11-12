@@ -30,6 +30,7 @@
     "playwright-core": "1.65.0",
     "prettier": "^3.9.10",
     "semantic-release": "^25.0.0",
+    "web-ext": "^10.8.0",
     "yazl": "^3.3.1"
   },
   "overrides": {
