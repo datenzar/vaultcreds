@@ -169,7 +169,7 @@ npm run build:firefox   # writes firefox-dist/ (dist/ with the manifest for Fire
 
 To try it: open `about:debugging#/runtime/this-firefox`, press **Load Temporary Add-on...** and choose `firefox-dist/manifest.json`. A temporary add-on stays until Firefox is closed. A normal Firefox installs for good only an extension that Mozilla has signed, so a permanent installation needs the package from addons.mozilla.org (not published yet).
 
-The id of the extension in Firefox is `vaultcreds@afteroot.info`; the settings (`storage.sync`) belong to it. The permissions are the same as in Chrome.
+The id of the extension in Firefox is `afteroot@gmail.com`; the settings (`storage.sync`) belong to it. The permissions are the same as in Chrome.
 
 ## Requirements
 

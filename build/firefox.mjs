@@ -18,7 +18,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
-export const FIREFOX_ID = 'vaultcreds@afteroot.info'
+export const FIREFOX_ID = 'afteroot@gmail.com'
 // Firefox 128 (ESR): the host permissions of a Manifest V3 extension are
 // granted at the installation since Firefox 127, storage.session exists
 // since 115
