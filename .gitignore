@@ -8,3 +8,5 @@ screenshot.png
 /docker/vault/logs
 
 test-output/
+# The Firefox variant of the extension (npm run build:firefox)
+firefox-dist/

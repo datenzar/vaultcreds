@@ -3,7 +3,9 @@ import globals from 'globals'
 import prettier from 'eslint-config-prettier'
 
 export default [
-  { ignores: ['dist/browser-polyfill.min.js', 'node_modules/'] },
+  {
+    ignores: ['dist/browser-polyfill.min.js', 'node_modules/', 'firefox-dist/'],
+  },
   js.configs.recommended,
   {
     files: ['dist/**/*.js'],
@@ -14,7 +16,7 @@ export default [
     },
   },
   {
-    files: ['.releaserc.js', 'eslint.config.js'],
+    files: ['.releaserc.js', 'eslint.config.js', 'build/**/*.mjs'],
     languageOptions: { sourceType: 'module', globals: globals.node },
   },
   {
