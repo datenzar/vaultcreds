@@ -1,7 +1,12 @@
 import envCi from 'env-ci'
 import commitTypes from './.releaserc-commits.cjs'
-import semanticReleaseChrome from 'semantic-release-chrome'
 import whatsNew from './.releaserc-whatsnew.cjs'
+import { CHROME_PACKAGE, FIREFOX_PACKAGE } from './build/package.mjs'
+import {
+  prepare as packageExtension,
+  publish as publishToStore,
+  verifyConditions as verifyStore,
+} from './build/release.mjs'
 
 // Same branch detection as semantic-release itself: CI variables in GitLab CI,
 // the checked out git branch locally (e.g. `npm run release:dry`)
@@ -31,10 +36,17 @@ for (const title of milestones) {
 
 const releaseCommitMessage =
   'chore(Release): ${nextRelease.version} \n\n${nextRelease.notes}'
-const chromeOptions = {
-  extensionId: 'ffinancpjakjcadlpiohnjncgleefmpj',
-  asset: 'vaultcreds.zip',
-}
+// The item of the extension in the Chrome Web Store
+const storeOptions = { extensionId: 'ffinancpjakjcadlpiohnjncgleefmpj' }
+// The packages of the release, attached to the GitLab release
+const releaseAssets = [
+  { path: CHROME_PACKAGE, label: 'Chrome extension (zip)', type: 'package' },
+  {
+    path: FIREFOX_PACKAGE,
+    label: 'Firefox extension (zip, not signed)',
+    type: 'package',
+  },
+]
 
 const config = {
   branches: [
@@ -93,24 +105,21 @@ if (isPrereleaseBranch) {
     },
   ])
 } else {
-  // Plugins run in this order within every step. semantic-release-chrome is
-  // used as two inline plugins so that each of its steps sits where it belongs:
+  // Plugins run in this order within every step. The steps of build/release.mjs
+  // are used as two inline plugins so that each sits where it belongs:
   // - prepare (writes the version into dist/manifest.json and zips the
-  //   extension) runs BEFORE the git plugin, so the bumped manifest is part of
-  //   the single release commit
+  //   extension for Chrome and for Firefox) runs BEFORE the git plugin, so the
+  //   bumped manifest is part of the single release commit
   // - publish (Chrome Web Store upload, the step that can fail) runs LAST,
   //   after the tag is pushed and the GitLab release exists
   // dist/whatsnew.json (the notes shown after an update) is written before the
-  // zip, so the package and the release commit both carry it
+  // zips, so the packages and the release commit both carry it
   config.plugins.push(
     '@semantic-release/changelog',
     [{ prepare: whatsNew.prepare }, {}],
     [
-      {
-        verifyConditions: semanticReleaseChrome.verifyConditions,
-        prepare: semanticReleaseChrome.prepare,
-      },
-      chromeOptions,
+      { verifyConditions: verifyStore, prepare: packageExtension },
+      storeOptions,
     ],
     [
       '@semantic-release/git',
@@ -125,8 +134,11 @@ if (isPrereleaseBranch) {
         message: releaseCommitMessage,
       },
     ],
-    ['@semantic-release/gitlab', milestones.length ? { milestones } : {}],
-    [{ publish: semanticReleaseChrome.publish }, chromeOptions]
+    [
+      '@semantic-release/gitlab',
+      { assets: releaseAssets, ...(milestones.length ? { milestones } : {}) },
+    ],
+    [{ publish: publishToStore }, storeOptions]
   )
 }
 
