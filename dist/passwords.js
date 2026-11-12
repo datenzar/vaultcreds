@@ -32,26 +32,111 @@ function extractCredentialsSets(data) {
   return credentials
 }
 
-// A random password from the browser's secure generator. A value is dropped
-// when it would make some characters more likely than others.
-const PASSWORD_CHARSET =
-  'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*-_+='
-
-function generatePassword(length = 20) {
-  const limit = 256 - (256 % PASSWORD_CHARSET.length)
-  let password = ''
-  while (password.length < length) {
-    for (const value of crypto.getRandomValues(new Uint8Array(length))) {
-      if (value < limit && password.length < length) {
-        password += PASSWORD_CHARSET[value % PASSWORD_CHARSET.length]
-      }
-    }
-  }
-  return password
+// The generator of passwords. The options say how long the password is and
+// which groups of characters it is made of; they are kept in storage.sync
+// (generatorOptions) and used by the popup and the password report.
+const PASSWORD_GROUPS = {
+  lower: 'abcdefghijklmnopqrstuvwxyz',
+  upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+  digits: '0123456789',
+  symbols: '!@#$%^&*-_+=',
+}
+const GENERATOR_LENGTH = { min: 12, max: 64 }
+const GENERATOR_DEFAULTS = {
+  length: 20,
+  lower: true,
+  upper: true,
+  digits: true,
+  symbols: true,
 }
 
+// Stored or typed options made safe to use: the length inside its limits, the
+// groups as true or false, and all groups when none is chosen
+function normalizeGeneratorOptions(options) {
+  const raw = options && typeof options === 'object' ? options : {}
+  const length = Number.parseInt(raw.length, 10)
+  const result = {
+    length: Number.isNaN(length)
+      ? GENERATOR_DEFAULTS.length
+      : Math.min(GENERATOR_LENGTH.max, Math.max(GENERATOR_LENGTH.min, length)),
+  }
+  for (const group of Object.keys(PASSWORD_GROUPS)) {
+    result[group] =
+      typeof raw[group] === 'boolean' ? raw[group] : GENERATOR_DEFAULTS[group]
+  }
+  if (!Object.keys(PASSWORD_GROUPS).some((group) => result[group])) {
+    for (const group of Object.keys(PASSWORD_GROUPS)) result[group] = true
+  }
+  return result
+}
+
+// A random whole number from 0 to below "bound" (at most 256) from the
+// browser's secure generator. A value is dropped when it would make some
+// numbers more likely than others (no modulo bias).
+function randomIndex(bound) {
+  const limit = 256 - (256 % bound)
+  for (;;) {
+    for (const value of crypto.getRandomValues(new Uint8Array(16))) {
+      if (value < limit) return value % bound
+    }
+  }
+}
+
+// A random password. Every chosen group gives at least one character, so the
+// password is accepted by sites that ask for "a digit and a symbol"; the
+// places of those characters are random too.
+function generatePassword(options) {
+  const chosen = normalizeGeneratorOptions(options)
+  const groups = Object.keys(PASSWORD_GROUPS)
+    .filter((group) => chosen[group])
+    .map((group) => PASSWORD_GROUPS[group])
+  const all = groups.join('')
+
+  const characters = groups.map((group) => group[randomIndex(group.length)])
+  while (characters.length < chosen.length) {
+    characters.push(all[randomIndex(all.length)])
+  }
+  // Fisher-Yates shuffle: the characters taken from each group move anywhere
+  for (let index = characters.length - 1; index > 0; index--) {
+    const other = randomIndex(index + 1)
+    ;[characters[index], characters[other]] = [
+      characters[other],
+      characters[index],
+    ]
+  }
+  return characters.join('')
+}
+
+// The levels of a password, by score (0 to 5)
+const STRENGTH_LEVELS = [
+  { label: 'Very weak', color: '#dc3545' },
+  { label: 'Weak', color: '#dc3545' },
+  { label: 'Fair', color: '#ffc107' },
+  { label: 'Good', color: '#8bc34a' },
+  { label: 'Strong', color: '#28a745' },
+  { label: 'Very strong', color: '#1e7e34' },
+]
+
+// The colours of all levels as one CSS gradient over the whole scale: the
+// colour of a level is at the place where a bar of that score ends, so the
+// bar changes colour smoothly as it grows and does not jump between levels
+function strengthGradient() {
+  const last = STRENGTH_LEVELS.length - 1
+  const stops = STRENGTH_LEVELS.map(
+    ({ color }, score) => `${color} ${(score / last) * 100}%`
+  )
+  return `linear-gradient(90deg, ${stops.join(', ')})`
+}
+
+// The strength of a password, 0 (Very weak) to 5 (Very strong). A common
+// password is Very weak whatever its length and characters, so the indicator
+// of the save form and the password report never disagree.
 function getPasswordStrength(password) {
-  if (!password) return { score: 0, label: '', color: '' }
+  if (!password) return { score: 0, label: '', color: '', common: false }
+
+  if (COMMON_PASSWORDS.has(password.toLowerCase())) {
+    return { score: 0, ...STRENGTH_LEVELS[0], common: true }
+  }
 
   let score = 0
   if (password.length >= 8) score++
@@ -60,20 +145,11 @@ function getPasswordStrength(password) {
   if (/[0-9]/.test(password)) score++
   if (/[^a-zA-Z0-9]/.test(password)) score++
 
-  const levels = [
-    { label: 'Very weak', color: '#dc3545' },
-    { label: 'Weak', color: '#dc3545' },
-    { label: 'Fair', color: '#ffc107' },
-    { label: 'Good', color: '#28a745' },
-    { label: 'Strong', color: '#1c96fc' },
-    { label: 'Very strong', color: '#166efd' },
-  ]
-
-  return { score, ...levels[score] }
+  return { score, ...STRENGTH_LEVELS[score], common: false }
 }
 
-// The most common passwords. A password in this list is weak whatever the
-// strength indicator says ("Password1" has length, case and a digit).
+// The most common passwords. A password in this list is Very weak whatever its
+// length and characters ("Password1" has length, case and a digit).
 const COMMON_PASSWORDS = new Set(
   `
   000000 0987654321 1111 111111 11111111 111111111 1111111111 112233 121212
@@ -112,8 +188,8 @@ const WEAK_MAX_SCORE = 2
 
 // Why a password is weak ("" when it is not): a common password or its strength
 function weakReason(password) {
-  if (COMMON_PASSWORDS.has(password.toLowerCase())) return 'Common password'
-  const { score, label } = getPasswordStrength(password)
+  const { score, label, common } = getPasswordStrength(password)
+  if (common) return 'Common password'
   return score <= WEAK_MAX_SCORE ? label : ''
 }
 

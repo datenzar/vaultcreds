@@ -208,7 +208,10 @@ function showGenerated(entry, password) {
 async function replacePassword(entry) {
   notify.clear()
   if (!(await ensureUnlocked({ cancellable: true }))) return
-  const password = generatePassword(20)
+  // The generator options chosen in the save form of the popup
+  const { generatorOptions } =
+    await browser.storage.sync.get('generatorOptions')
+  const password = generatePassword(generatorOptions)
   const answer = await browser.runtime.sendMessage({
     type: 'set_account_password',
     folder: entry.folder,

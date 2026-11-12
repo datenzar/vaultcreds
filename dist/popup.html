@@ -104,14 +104,39 @@
               <div style="display: flex; gap: 8px;">
                 <input type="password" class="input" id="new-password" style="flex: 1;">
                 <button type="button" class="button" id="generate-pass" title="Generate password">🎲</button>
+                <button type="button" class="button" id="generator-toggle" title="Generator options" aria-label="Generator options" aria-expanded="false" aria-controls="generator-options">⚙️</button>
               </div>
               <div id="password-strength" style="margin-top: 6px; display: none;">
                   <div style="height: 10px; border-radius: 2px; background: #f0f0f0; overflow: hidden;">
-                    <div id="strength-bar" style="height: 100%; width: 0%; transition: width 300ms ease, background 300ms ease;"></div>
+                    <div id="strength-bar" style="height: 100%; width: 0%; transition: width 300ms ease, background-size 300ms ease;"></div>
                   </div>
                   <span id="strength-label" style="font-size: 11px; color: #6f7682; margin-top: 3px; display: block; text-align: center;"></span>
               </div>
             </label>
+
+            <fieldset class="generator-options" id="generator-options" hidden>
+              <legend>Generator options</legend>
+              <label class="generator-options__length">
+                Length
+                <input type="number" class="input" id="generator-length" min="12" max="64" step="1" value="20">
+              </label>
+              <label class="generator-options__group">
+                <input type="checkbox" id="generator-lower" checked>
+                a-z
+              </label>
+              <label class="generator-options__group">
+                <input type="checkbox" id="generator-upper" checked>
+                A-Z
+              </label>
+              <label class="generator-options__group">
+                <input type="checkbox" id="generator-digits" checked>
+                0-9
+              </label>
+              <label class="generator-options__group">
+                <input type="checkbox" id="generator-symbols" checked>
+                !@#$
+              </label>
+            </fieldset>
 
             <button class="button button--primary" id="save-secret" style="margin-top: 10px; width: 100%;">
               Save to Vault
