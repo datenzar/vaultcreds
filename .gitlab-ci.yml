@@ -77,8 +77,42 @@ test:
       changes:
         - dist/**/*
         - testing/**/*
+        - build/**/*
         - package.json
         - package-lock.json
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# The Firefox variant of the extension (build/firefox.mjs) in a real Firefox:
+# the main flows against the fake Vault (testing/firefox/smoke.mjs). Firefox ESR
+# comes from the Debian of the node image (it exists for ARM64); the Playwright
+# image has no Firefox that can load an extension.
+test-firefox:
+  image: node:${NODE_VERSION}
+  stage: test
+  timeout: 20m
+  before_script:
+    - apt-get update -qq
+    - apt-get install -y -qq --no-install-recommends firefox-esr
+    # Registry auth with the job token, needed for the private @main package
+    # (same lines as in the lint job)
+    - |
+      {
+        echo "@${CI_PROJECT_ROOT_NAMESPACE}:registry=${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/npm/"
+        echo "${CI_API_V4_URL#https?}/projects/${CI_PROJECT_ID}/packages/npm/:_authToken=\${CI_JOB_TOKEN}"
+      } >> .npmrc
+    - npm ci --ignore-scripts
+  script:
+    - firefox-esr --version
+    - FIREFOX_PATH=firefox-esr npm run test:firefox
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - dist/**/*
+        - testing/**/*
+        - build/**/*
+        - package.json
+        - package-lock.json
+        - .gitlab-ci.yml
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
 # The template's SonarQube job (SONAR_ENABLED) also takes the test report of the
