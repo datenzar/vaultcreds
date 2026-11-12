@@ -251,19 +251,49 @@
           <div class="settings-row">
             <div class="settings-label-group">
               <strong>Export credentials</strong>
-              <span>Download all credentials as CSV. Passwords will be in plain text.</span>
+              <span>Download all credentials. The encrypted file is protected with a passphrase; in the CSV the passwords are in plain text.</span>
             </div>
+            <button class="button" id="export-encrypted-btn">Export encrypted</button>
             <button class="button" id="export-csv-btn" >Export CSV</button>
           </div>
+          <form class="passphrase-form" id="export-passphrase-form" hidden>
+            <p class="passphrase-form__note">Choose a passphrase for the file. A lost passphrase cannot be recovered: without it the file cannot be opened.</p>
+            <label class="passphrase-form__field">
+              Passphrase (at least 8 characters)
+              <input type="password" class="input" id="export-passphrase" autocomplete="new-password">
+            </label>
+            <label class="passphrase-form__field">
+              Repeat the passphrase
+              <input type="password" class="input" id="export-passphrase-repeat" autocomplete="new-password">
+            </label>
+            <output class="passphrase-form__error" id="export-passphrase-error"></output>
+            <div class="passphrase-form__buttons">
+              <button type="submit" class="button button--primary" id="export-passphrase-submit">Encrypt and download</button>
+              <button type="button" class="button" id="export-passphrase-cancel">Cancel</button>
+            </div>
+          </form>
 
           <div class="settings-row">
             <div class="settings-label-group">
               <strong>Import credentials</strong>
-              <span>Upload CSV file to import credentials into Vault. Format: path, username, password, url</span>
+              <span>Upload an encrypted export or a CSV file to import credentials into Vault. CSV format: path, username, password, url</span>
+              <output id="import-status"></output>
             </div>
-            <input type="file" id="import-csv-input" accept=".csv" style="display: none;" />
-            <button class="button" id="import-csv-btn">Import CSV</button>
+            <input type="file" id="import-csv-input" accept=".csv,.vaultcreds" style="display: none;" />
+            <button class="button" id="import-csv-btn">Import</button>
           </div>
+          <form class="passphrase-form" id="import-passphrase-form" hidden>
+            <p class="passphrase-form__note">This file is encrypted. Enter the passphrase it was exported with.</p>
+            <label class="passphrase-form__field">
+              Passphrase
+              <input type="password" class="input" id="import-passphrase" autocomplete="off">
+            </label>
+            <output class="passphrase-form__error" id="import-passphrase-error"></output>
+            <div class="passphrase-form__buttons">
+              <button type="submit" class="button button--primary" id="import-passphrase-submit">Decrypt and import</button>
+              <button type="button" class="button" id="import-passphrase-cancel">Cancel</button>
+            </div>
+          </form>
         </section>
       </section>
 
@@ -271,6 +301,7 @@
 
     <script src="Notify.js"></script>
     <script src="common.js"></script>
+    <script src="export-crypto.js"></script>
     <script src="settings.js"></script>
   </body>
 </html>
