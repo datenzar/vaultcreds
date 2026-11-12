@@ -524,13 +524,18 @@ async function fillCredentialsInBrowser(username, password) {
   for (let tabIndex = 0; tabIndex < tabs.length; tabIndex++) {
     const tab = tabs[tabIndex]
     if (tab.url) {
-      browser.tabs.sendMessage(tab.id, {
-        message: 'fill_creds',
-        username: username,
-        password: password,
-        isUserTriggered: true,
-        autoLogin: autoLogin,
-      })
+      // The popup closes only when the page has the message: a message that
+      // is still on its way when the popup closes is reported by Firefox as
+      // an error. A page without the content script is not an error here.
+      await browser.tabs
+        .sendMessage(tab.id, {
+          message: 'fill_creds',
+          username: username,
+          password: password,
+          isUserTriggered: true,
+          autoLogin: autoLogin,
+        })
+        .catch(() => {})
       window.close()
       break
     }
