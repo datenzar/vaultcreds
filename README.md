@@ -290,14 +290,17 @@ A suite that fails is run once more; the summary names the suites that passed on
 A release is started by hand: the `release` job of a pipeline on `main` (semantic-release, `.releaserc.js`). The steps of the extension are in `build/`:
 
 - `build/package.mjs` writes the version of the release into `dist/manifest.json` and builds two zips: `vaultcreds.zip` (Chrome) and `vaultcreds-firefox.zip` (the Firefox variant). The same files always give the same zip. Both are attached to the GitLab release.
-- `build/webstore.mjs` uploads `vaultcreds.zip` to the Chrome Web Store (API v2) and sends it for publishing. It is the last step: the tag and the GitLab release exist before it.
+- `build/webstore.mjs` uploads `vaultcreds.zip` to the Chrome Web Store (API v2) and sends it for publishing. The tag and the GitLab release exist before it.
+- `build/amo.mjs` sends the Firefox variant to addons.mozilla.org (AMO) as a new version of the listed add-on, with `web-ext`. It is the last step. The release waits until AMO has validated the package, not for the review of Mozilla. The add-on must already exist on AMO: its first version is submitted by hand.
 
 ```bash
 npm run package                        # the dry run: both zips from a copy of dist/, nothing is uploaded
 npm run package -- --version 1.2.3 --out /tmp/packages
 ```
 
-The upload needs the protected CI variables `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_REFRESH_TOKEN`; their values are never written to the job log. The item of the store is named in `.releaserc.js` by the id of the extension and the id of the publisher account (the Account page of the Developer Dashboard); neither is a secret. A release with the variable `WEBSTORE_UPLOAD=skip` builds the zips and makes the GitLab release, but does not talk to the store.
+The upload needs the protected CI variables `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_REFRESH_TOKEN`; their values are never written to the job log. The item of the store is named in `.releaserc.js` by the id of the extension and the id of the publisher account (the Account page of the Developer Dashboard); neither is a secret. The sending to AMO needs the protected CI variables `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET` (the API keys of the Mozilla account: the JWT issuer and the JWT secret).
+
+A release with the variable `WEBSTORE_UPLOAD=skip` builds the zips and makes the GitLab release, but does not talk to the Chrome Web Store; `AMO_UPLOAD=skip` does the same for AMO. AMO never takes the same version number twice, so a version that AMO refused needs a new release.
 
 ### Setup development Vault instance
 
