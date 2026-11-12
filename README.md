@@ -24,8 +24,8 @@ A Browser extension to leverage HashiCorp Vault as Credential Storage for teams.
 13. Quick fill — inline VaultCreds icon appears inside password fields, click to pick credentials without opening the popup. The list is drawn in a closed shadow root, so the page cannot read the account names or change the list. On split logins (username on one step, password on the next) the icon is also offered next to the username field when Vault has a secret for the site, and it follows the form to the password step; the account chosen on the first step is listed first on the second. With Auto login on, the icon also presses Next, and the password of the account chosen on the first step is filled on the second step without another click (kept in page memory for 60 seconds only; never when Auto login is off)
 14. Highlight filled fields — filled username and password fields are briefly highlighted in blue to confirm autofill
 15. Auto-clear clipboard — copied passwords are automatically cleared from clipboard after a configurable delay
-16. Export credentials to CSV — download the credentials of the selected folders as a CSV file (Settings → Data)
-17. Import credentials from CSV — upload a CSV file to bulk import credentials into Vault (Settings → Data)
+16. Export credentials — download the credentials of the selected folders as a file encrypted with a passphrase, or as a plain CSV file (Settings → Data)
+17. Import credentials — upload an encrypted export or a CSV file to bulk import credentials into Vault (Settings → Data)
 18. Settings page — grouped into General, Autofill, Saving, Security and Data (one group open at a time): popup timeout, dark theme, autofill delay, inline icon, list on focus, fill notice, save banner, default save path, PIN, clipboard clear and more
 19. Optional PIN — nothing is shown, copied or filled until the PIN is entered (see [PIN protection](#pin-protection))
 20. Last used first — when a site has several accounts, the one you used last on that site is listed first (popup and quick fill) with a "last used" mark. Only the host, the secret path and the login are remembered, on this device; Logout clears them
@@ -115,7 +115,7 @@ While the extension is locked:
 - the popup shows only the PIN prompt, and asks Vault for nothing
 - the in-page icon shows "VaultCreds is locked" instead of credentials (the PIN is never typed into a web page, unlock it in the popup)
 - the extension icon shows a lock badge, and no save offers appear
-- Export CSV and Import CSV ask for the PIN first
+- Export (encrypted and CSV) and Import ask for the PIN first, before any passphrase
 
 After the PIN is entered the extension stays unlocked for the **Unlock time** from Settings (120 seconds (2 minutes) by default, 10–3600). It locks again when the time runs out, even if the popup is open. The popup has a **Lock now** button that also shows the time left (for example `Lock now · 1:42`), and closing the browser locks it too. After 5 wrong PINs the PIN is blocked for 15 minutes; the Vault token is kept.
 
@@ -136,9 +136,13 @@ The check runs in the extension page. Passwords are compared by a SHA-256 digest
 
 ### Export/Import credentials
 
-**Export:** Download the credentials of the selected folders as a CSV file (**Settings → Data**). The CSV contains paths, usernames, passwords, and URLs in plain text — keep it secure.
+**Export encrypted (recommended):** Download the credentials of the selected folders as a file protected with a passphrase (**Settings → Data → Export encrypted**). You type the passphrase twice (at least 8 characters); the file `vaultcreds-export-<date>.vaultcreds` holds no path, username or password in clear text.
 
-**Import:** Upload a CSV file to bulk import credentials into Vault (**Settings → Data**). The import function:
+> **A lost passphrase cannot be recovered.** Without it the file cannot be opened: there is no reset and no copy of the passphrase. The passphrase is not stored or logged by the extension.
+
+**Export CSV:** The same credentials as a plain CSV file. The CSV contains paths, usernames, passwords, and URLs in plain text — keep it secure.
+
+**Import:** Upload an encrypted export or a CSV file to bulk import credentials into Vault (**Settings → Data → Import**). For an encrypted file the passphrase is asked first; a wrong passphrase or a damaged file gives an error and imports nothing. The import function:
 - Validates CSV format (requires columns: path, username, password, url)
 - Merges with existing credentials (doesn't overwrite)
 - Automatically numbers multiple credentials per site
@@ -150,6 +154,8 @@ path,username,password,url
 main/github.com,user@example.com,mypassword123,github.com
 admin/gitlab.com,admin@company.com,secretpass456,gitlab.com
 ```
+
+**Encrypted file format:** JSON with the fields `format` (`vaultcreds-export`), `version` (`1`), `kdf` (PBKDF2 with SHA-256, 600 000 iterations, a random salt), `cipher` (AES-GCM, a random IV) and `data` (the encrypted CSV, base64). The header is authenticated together with the data, so a changed file is refused.
 
 ## Requirements
 
