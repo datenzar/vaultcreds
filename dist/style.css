@@ -830,12 +830,12 @@ a {
   text-align: center;
 }
 
-/* Checkbox в dark mode */
+/* Checkbox in dark mode */
 body.dark-theme input[type='checkbox'] {
   accent-color: var(--blue);
 }
 
-/* Input поля в dark mode */
+/* Input fields in dark mode */
 body.dark-theme .input-small {
   background: var(--bg-secondary);
   color: var(--text-primary);
@@ -847,7 +847,7 @@ body.dark-theme .input {
   color: var(--text-primary);
 }
 
-/* Іконка ключа в dark mode */
+/* Key icon in dark mode */
 body.dark-theme .list__item-text-title::before {
   filter: invert(1);
 }
@@ -1449,6 +1449,42 @@ a.button {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* The preview of an import from Bitwarden or KeePass (Settings, Data) */
+.import-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-left: 5px solid var(--amber);
+  background: var(--color-border-light);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+}
+
+.import-preview[hidden],
+.import-preview__skipped[hidden] {
+  display: none;
+}
+
+.import-preview__summary {
+  margin: 0;
+  font-weight: 700;
+}
+
+.import-preview__list {
+  margin: 0;
+  padding-left: 18px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.import-preview .input {
+  height: 34px;
+  max-width: 320px;
+  padding: 0 8px;
 }
 
 #import-status {

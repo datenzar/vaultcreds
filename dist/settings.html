@@ -1,9 +1,12 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <title>VaultCreds: Settings</title>
-    <script type="application/javascript" src="browser-polyfill.min.js"></script>
+    <script
+      type="application/javascript"
+      src="browser-polyfill.min.js"
+    ></script>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -21,7 +24,9 @@
               <a href="/options.html" class="link link--alt">Options</a>
             </li>
             <li>
-              <a href="/settings.html" class="link link--alt link--current">Settings</a>
+              <a href="/settings.html" class="link link--alt link--current"
+                >Settings</a
+              >
             </li>
             <li>
               <a href="/about.html" class="link link--alt">About</a>
@@ -36,21 +41,53 @@
 
       <section class="settings-group" data-group="general">
         <h2 class="settings-group__title">
-          <button type="button" class="settings-group__header" id="header-general" aria-expanded="false" aria-controls="group-general">
+          <button
+            type="button"
+            class="settings-group__header"
+            id="header-general"
+            aria-expanded="false"
+            aria-controls="group-general"
+          >
             <span class="settings-group__name">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="4" r="2"/><path d="M2 4h5M11 4h3M2 12h3M9 12h5"/><circle cx="7" cy="12" r="2"/></svg>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="9" cy="4" r="2" />
+                <path d="M2 4h5M11 4h3M2 12h3M9 12h5" />
+                <circle cx="7" cy="12" r="2" />
+              </svg>
               General
             </span>
             <span class="settings-group__chevron" aria-hidden="true"></span>
           </button>
         </h2>
-        <section class="settings-group__body" id="group-general" aria-labelledby="header-general" hidden>
+        <section
+          class="settings-group__body"
+          id="group-general"
+          aria-labelledby="header-general"
+          hidden
+        >
           <div class="settings-row">
             <div class="settings-label-group">
               <strong>Popup auto-close</strong>
               <span>Seconds of inactivity before popup closes</span>
             </div>
-            <input type="number" class="input-small" id="setting-popup-timeout" min="5" max="300" value="10" />
+            <input
+              type="number"
+              class="input-small"
+              id="setting-popup-timeout"
+              min="5"
+              max="300"
+              value="10"
+            />
           </div>
 
           <div class="settings-row">
@@ -69,21 +106,51 @@
 
       <section class="settings-group" data-group="autofill">
         <h2 class="settings-group__title">
-          <button type="button" class="settings-group__header" id="header-autofill" aria-expanded="false" aria-controls="group-autofill">
+          <button
+            type="button"
+            class="settings-group__header"
+            id="header-autofill"
+            aria-expanded="false"
+            aria-controls="group-autofill"
+          >
             <span class="settings-group__name">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z"/></svg>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z" />
+              </svg>
               Autofill
             </span>
             <span class="settings-group__chevron" aria-hidden="true"></span>
           </button>
         </h2>
-        <section class="settings-group__body" id="group-autofill" aria-labelledby="header-autofill" hidden>
+        <section
+          class="settings-group__body"
+          id="group-autofill"
+          aria-labelledby="header-autofill"
+          hidden
+        >
           <div class="settings-row">
             <div class="settings-label-group">
               <strong>Autofill delay</strong>
               <span>Milliseconds before filling credentials</span>
             </div>
-            <input type="number" class="input-small" id="setting-autofill-delay" min="0" max="3000" value="800" />
+            <input
+              type="number"
+              class="input-small"
+              id="setting-autofill-delay"
+              min="0"
+              max="3000"
+              value="800"
+            />
           </div>
 
           <div class="settings-row">
@@ -101,7 +168,10 @@
           <div class="settings-row">
             <div class="settings-label-group">
               <strong>List accounts on focus</strong>
-              <span>Open the account list when you click or Tab into a login field (needs the inline icon)</span>
+              <span
+                >Open the account list when you click or Tab into a login field
+                (needs the inline icon)</span
+              >
             </div>
             <label class="toggle">
               <input type="checkbox" id="setting-list-on-focus" />
@@ -126,15 +196,41 @@
 
       <section class="settings-group" data-group="saving">
         <h2 class="settings-group__title">
-          <button type="button" class="settings-group__header" id="header-saving" aria-expanded="false" aria-controls="group-saving">
+          <button
+            type="button"
+            class="settings-group__header"
+            id="header-saving"
+            aria-expanded="false"
+            aria-controls="group-saving"
+          >
             <span class="settings-group__name">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2h8l2 2v9a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1z"/><path d="M5 2v4h5V2M5 14v-4h6v4"/></svg>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M3 2h8l2 2v9a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1z"
+                />
+                <path d="M5 2v4h5V2M5 14v-4h6v4" />
+              </svg>
               Saving
             </span>
             <span class="settings-group__chevron" aria-hidden="true"></span>
           </button>
         </h2>
-        <section class="settings-group__body" id="group-saving" aria-labelledby="header-saving" hidden>
+        <section
+          class="settings-group__body"
+          id="group-saving"
+          aria-labelledby="header-saving"
+          hidden
+        >
           <div class="settings-row">
             <div class="settings-label-group">
               <strong>Show save banner</strong>
@@ -152,50 +248,144 @@
               <strong>Save banner duration</strong>
               <span>Seconds before the save banner disappears</span>
             </div>
-            <input type="number" class="input-small" id="setting-banner-timeout" min="5" max="60" value="10" />
+            <input
+              type="number"
+              class="input-small"
+              id="setting-banner-timeout"
+              min="5"
+              max="60"
+              value="10"
+            />
           </div>
 
           <div class="settings-row">
             <div class="settings-label-group">
               <strong>Default save path</strong>
-              <span>Subpath preselected when saving new credentials. Choose from the paths checked on the Options page</span>
+              <span
+                >Subpath preselected when saving new credentials. Choose from
+                the paths checked on the Options page</span
+              >
             </div>
-            <select class="input-small" id="setting-default-subpath" style="width: 140px; text-align: left;"></select>
+            <select
+              class="input-small"
+              id="setting-default-subpath"
+              style="width: 140px; text-align: left"
+            ></select>
           </div>
         </section>
       </section>
 
       <section class="settings-group" data-group="security">
         <h2 class="settings-group__title">
-          <button type="button" class="settings-group__header" id="header-security" aria-expanded="false" aria-controls="group-security">
+          <button
+            type="button"
+            class="settings-group__header"
+            id="header-security"
+            aria-expanded="false"
+            aria-controls="group-security"
+          >
             <span class="settings-group__name">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.5l5 2v4c0 3.2-2.1 5.6-5 7-2.9-1.4-5-3.8-5-7v-4z"/></svg>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M8 1.5l5 2v4c0 3.2-2.1 5.6-5 7-2.9-1.4-5-3.8-5-7v-4z"
+                />
+              </svg>
               Security
             </span>
             <span class="settings-group__chevron" aria-hidden="true"></span>
           </button>
         </h2>
-        <section class="settings-group__body" id="group-security" aria-labelledby="header-security" hidden>
+        <section
+          class="settings-group__body"
+          id="group-security"
+          aria-labelledby="header-security"
+          hidden
+        >
           <div class="settings-row">
             <div class="settings-label-group">
               <strong>PIN</strong>
-              <span id="pin-status-text">Off. Anyone who opens the popup sees your credentials.</span>
+              <span id="pin-status-text"
+                >Off. Anyone who opens the popup sees your credentials.</span
+              >
             </div>
           </div>
 
           <div class="pin-settings" id="pin-form-enable">
-            <input type="password" inputmode="numeric" autocomplete="off" maxlength="8" class="input" id="pin-new" placeholder="New PIN (4-8 digits)" aria-label="New PIN" />
-            <input type="password" inputmode="numeric" autocomplete="off" maxlength="8" class="input" id="pin-repeat" placeholder="Repeat the PIN" aria-label="Repeat the PIN" />
-            <div><button class="button" id="pin-enable-btn" type="button">Enable PIN</button></div>
+            <input
+              type="password"
+              inputmode="numeric"
+              autocomplete="off"
+              maxlength="8"
+              class="input"
+              id="pin-new"
+              placeholder="New PIN (4-8 digits)"
+              aria-label="New PIN"
+            />
+            <input
+              type="password"
+              inputmode="numeric"
+              autocomplete="off"
+              maxlength="8"
+              class="input"
+              id="pin-repeat"
+              placeholder="Repeat the PIN"
+              aria-label="Repeat the PIN"
+            />
+            <div>
+              <button class="button" id="pin-enable-btn" type="button">
+                Enable PIN
+              </button>
+            </div>
           </div>
 
-          <div class="pin-settings" id="pin-form-manage" style="display: none;">
-            <input type="password" inputmode="numeric" autocomplete="off" maxlength="8" class="input" id="pin-current" placeholder="Current PIN" aria-label="Current PIN" />
-            <input type="password" inputmode="numeric" autocomplete="off" maxlength="8" class="input" id="pin-change-new" placeholder="New PIN (to change it)" aria-label="New PIN" />
-            <input type="password" inputmode="numeric" autocomplete="off" maxlength="8" class="input" id="pin-change-repeat" placeholder="Repeat the new PIN" aria-label="Repeat the new PIN" />
+          <div class="pin-settings" id="pin-form-manage" style="display: none">
+            <input
+              type="password"
+              inputmode="numeric"
+              autocomplete="off"
+              maxlength="8"
+              class="input"
+              id="pin-current"
+              placeholder="Current PIN"
+              aria-label="Current PIN"
+            />
+            <input
+              type="password"
+              inputmode="numeric"
+              autocomplete="off"
+              maxlength="8"
+              class="input"
+              id="pin-change-new"
+              placeholder="New PIN (to change it)"
+              aria-label="New PIN"
+            />
+            <input
+              type="password"
+              inputmode="numeric"
+              autocomplete="off"
+              maxlength="8"
+              class="input"
+              id="pin-change-repeat"
+              placeholder="Repeat the new PIN"
+              aria-label="Repeat the new PIN"
+            />
             <div>
-              <button class="button" id="pin-change-btn" type="button">Change PIN</button>
-              <button class="button" id="pin-disable-btn" type="button">Disable PIN</button>
+              <button class="button" id="pin-change-btn" type="button">
+                Change PIN
+              </button>
+              <button class="button" id="pin-disable-btn" type="button">
+                Disable PIN
+              </button>
             </div>
           </div>
 
@@ -204,14 +394,28 @@
           <div class="settings-row">
             <div class="settings-label-group">
               <strong>Unlock time</strong>
-              <span>Seconds until the extension locks again after the PIN is entered (10–3600)</span>
+              <span
+                >Seconds until the extension locks again after the PIN is
+                entered (10–3600)</span
+              >
             </div>
-            <input type="number" class="input-small" id="setting-pin-unlock-seconds" min="10" max="3600" value="120" />
+            <input
+              type="number"
+              class="input-small"
+              id="setting-pin-unlock-seconds"
+              min="10"
+              max="3600"
+              value="120"
+            />
           </div>
 
           <div class="settings-row">
             <div class="settings-label-group">
-              <span>5 wrong PINs lock the PIN for 15 minutes. If you forget it, log out on the Options page: that removes the PIN together with the Vault token.</span>
+              <span
+                >5 wrong PINs lock the PIN for 15 minutes. If you forget it, log
+                out on the Options page: that removes the PIN together with the
+                Vault token.</span
+              >
             </div>
           </div>
 
@@ -232,76 +436,218 @@
               <strong>Clipboard clear delay</strong>
               <span>Seconds before clipboard is cleared</span>
             </div>
-            <input type="number" class="input-small" id="setting-clipboard-timeout" min="10" max="120" value="30" />
+            <input
+              type="number"
+              class="input-small"
+              id="setting-clipboard-timeout"
+              min="10"
+              max="120"
+              value="30"
+            />
           </div>
         </section>
       </section>
 
       <section class="settings-group" data-group="data">
         <h2 class="settings-group__title">
-          <button type="button" class="settings-group__header" id="header-data" aria-expanded="false" aria-controls="group-data">
+          <button
+            type="button"
+            class="settings-group__header"
+            id="header-data"
+            aria-expanded="false"
+            aria-controls="group-data"
+          >
             <span class="settings-group__name">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="8" cy="3.5" rx="5" ry="2"/><path d="M3 3.5v9c0 1.1 2.2 2 5 2s5-.9 5-2v-9M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/></svg>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <ellipse cx="8" cy="3.5" rx="5" ry="2" />
+                <path
+                  d="M3 3.5v9c0 1.1 2.2 2 5 2s5-.9 5-2v-9M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"
+                />
+              </svg>
               Data
             </span>
             <span class="settings-group__chevron" aria-hidden="true"></span>
           </button>
         </h2>
-        <section class="settings-group__body" id="group-data" aria-labelledby="header-data" hidden>
+        <section
+          class="settings-group__body"
+          id="group-data"
+          aria-labelledby="header-data"
+          hidden
+        >
           <div class="settings-row">
             <div class="settings-label-group">
               <strong>Export credentials</strong>
-              <span>Download all credentials. The encrypted file is protected with a passphrase; in the CSV the passwords are in plain text.</span>
+              <span
+                >Download all credentials. The encrypted file is protected with
+                a passphrase; in the CSV the passwords are in plain text.</span
+              >
             </div>
-            <button class="button" id="export-encrypted-btn">Export encrypted</button>
-            <button class="button" id="export-csv-btn" >Export CSV</button>
+            <button class="button" id="export-encrypted-btn">
+              Export encrypted
+            </button>
+            <button class="button" id="export-csv-btn">Export CSV</button>
           </div>
           <form class="passphrase-form" id="export-passphrase-form" hidden>
-            <p class="passphrase-form__note">Choose a passphrase for the file. A lost passphrase cannot be recovered: without it the file cannot be opened.</p>
+            <p class="passphrase-form__note">
+              Choose a passphrase for the file. A lost passphrase cannot be
+              recovered: without it the file cannot be opened.
+            </p>
             <label class="passphrase-form__field">
               Passphrase (at least 8 characters)
-              <input type="password" class="input" id="export-passphrase" autocomplete="new-password">
+              <input
+                type="password"
+                class="input"
+                id="export-passphrase"
+                autocomplete="new-password"
+              />
             </label>
             <label class="passphrase-form__field">
               Repeat the passphrase
-              <input type="password" class="input" id="export-passphrase-repeat" autocomplete="new-password">
+              <input
+                type="password"
+                class="input"
+                id="export-passphrase-repeat"
+                autocomplete="new-password"
+              />
             </label>
-            <output class="passphrase-form__error" id="export-passphrase-error"></output>
+            <output
+              class="passphrase-form__error"
+              id="export-passphrase-error"
+            ></output>
             <div class="passphrase-form__buttons">
-              <button type="submit" class="button button--primary" id="export-passphrase-submit">Encrypt and download</button>
-              <button type="button" class="button" id="export-passphrase-cancel">Cancel</button>
+              <button
+                type="submit"
+                class="button button--primary"
+                id="export-passphrase-submit"
+              >
+                Encrypt and download
+              </button>
+              <button
+                type="button"
+                class="button"
+                id="export-passphrase-cancel"
+              >
+                Cancel
+              </button>
             </div>
           </form>
 
           <div class="settings-row">
             <div class="settings-label-group">
               <strong>Import credentials</strong>
-              <span>Upload an encrypted export or a CSV file to import credentials into Vault. CSV format: path, username, password, url</span>
+              <span
+                >Upload an encrypted export or a CSV file to import credentials
+                into Vault: a VaultCreds CSV (path, username, password, url) or
+                an export of Bitwarden or KeePass.</span
+              >
               <output id="import-status"></output>
             </div>
-            <input type="file" id="import-csv-input" accept=".csv,.vaultcreds" style="display: none;" />
+            <input
+              type="file"
+              id="import-csv-input"
+              accept=".csv,.vaultcreds"
+              style="display: none"
+            />
             <button class="button" id="import-csv-btn">Import</button>
           </div>
+          <section
+            class="import-preview"
+            id="import-preview"
+            aria-labelledby="import-preview-summary"
+            hidden
+          >
+            <p class="import-preview__summary" id="import-preview-summary"></p>
+            <label class="passphrase-form__field">
+              Import into this folder
+              <select class="input" id="import-folder"></select>
+            </label>
+            <ul class="import-preview__list" id="import-preview-list"></ul>
+            <details
+              class="import-preview__skipped"
+              id="import-preview-skipped"
+              hidden
+            >
+              <summary>Left out</summary>
+              <ul
+                class="import-preview__list"
+                id="import-preview-skipped-list"
+              ></ul>
+            </details>
+            <p class="passphrase-form__note">
+              Each login goes into the secret of its host, for example
+              <code>github.com</code>. A login that the secret already has is
+              not added again.
+            </p>
+            <output
+              class="passphrase-form__error"
+              id="import-preview-error"
+            ></output>
+            <div class="passphrase-form__buttons">
+              <button
+                type="button"
+                class="button button--primary"
+                id="import-preview-submit"
+              >
+                Import
+              </button>
+              <button type="button" class="button" id="import-preview-cancel">
+                Cancel
+              </button>
+            </div>
+          </section>
           <form class="passphrase-form" id="import-passphrase-form" hidden>
-            <p class="passphrase-form__note">This file is encrypted. Enter the passphrase it was exported with.</p>
+            <p class="passphrase-form__note">
+              This file is encrypted. Enter the passphrase it was exported with.
+            </p>
             <label class="passphrase-form__field">
               Passphrase
-              <input type="password" class="input" id="import-passphrase" autocomplete="off">
+              <input
+                type="password"
+                class="input"
+                id="import-passphrase"
+                autocomplete="off"
+              />
             </label>
-            <output class="passphrase-form__error" id="import-passphrase-error"></output>
+            <output
+              class="passphrase-form__error"
+              id="import-passphrase-error"
+            ></output>
             <div class="passphrase-form__buttons">
-              <button type="submit" class="button button--primary" id="import-passphrase-submit">Decrypt and import</button>
-              <button type="button" class="button" id="import-passphrase-cancel">Cancel</button>
+              <button
+                type="submit"
+                class="button button--primary"
+                id="import-passphrase-submit"
+              >
+                Decrypt and import
+              </button>
+              <button
+                type="button"
+                class="button"
+                id="import-passphrase-cancel"
+              >
+                Cancel
+              </button>
             </div>
           </form>
         </section>
       </section>
-
     </main>
 
     <script src="Notify.js"></script>
     <script src="common.js"></script>
     <script src="export-crypto.js"></script>
+    <script src="import-formats.js"></script>
     <script src="settings.js"></script>
   </body>
 </html>
