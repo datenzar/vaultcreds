@@ -45,7 +45,7 @@ lint:
 # CI_NODE_TOTAL); every job writes its own junit-N.xml and sonar-test-report-N.xml.
 # Keep sonar.testExecutionReportPaths (sonar-project.properties) equal to "parallel".
 test:
-  image: mcr.microsoft.com/playwright:v1.65.0-noble
+  image: mcr.microsoft.com/playwright:v1.65.1-noble
   stage: test
   timeout: 45m
   parallel: 5
@@ -71,8 +71,9 @@ test:
     # sonar-test-report-N.xml (sonar.testExecutionReportPaths) for SonarQube.
     reports:
       junit: test-output/junit*.xml
-  # A merge request that changes neither the extension nor the tests (the
-  # README, the CI file ...) does not need a browser
+  # A merge request that changes neither the extension, the tests nor how they
+  # run (the README ...) does not need a browser. The CI file is one of them: it
+  # holds the image the tests run in (a Renovate update of it must be tested)
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       changes:
@@ -81,6 +82,8 @@ test:
         - build/**/*
         - package.json
         - package-lock.json
+        - .gitlab-ci.yml
+        - .releaserc*
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
 # The Firefox variant of the extension (build/firefox.mjs) in a real Firefox:
