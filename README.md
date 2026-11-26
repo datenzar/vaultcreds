@@ -27,7 +27,7 @@ A Browser extension to leverage HashiCorp Vault as Credential Storage for teams.
 14. Highlight filled fields — filled username and password fields are briefly highlighted in blue to confirm autofill
 15. Auto-clear clipboard — copied passwords are automatically cleared from clipboard after a configurable delay
 16. Export credentials — download the credentials of the selected folders as a file encrypted with a passphrase, or as a plain CSV file (Settings → Data)
-17. Import credentials — upload an encrypted export or a CSV file to bulk import credentials into Vault (Settings → Data)
+17. Import credentials — upload an encrypted export, a VaultCreds CSV, or a Bitwarden or KeePass CSV to bulk import credentials into Vault (Settings → Data), with a preview for Bitwarden and KeePass
 18. Settings page — grouped into General, Autofill, Saving, Security and Data (one group open at a time): popup timeout, dark theme, autofill delay, inline icon, list on focus, fill notice, save banner, default save path, PIN, clipboard clear and more
 19. Optional PIN — nothing is shown, copied or filled until the PIN is entered (see [PIN protection](#pin-protection))
 20. Last used first — when a site has several accounts, the one you used last on that site is listed first (popup and quick fill) with a "last used" mark. Only the host, the secret path and the login are remembered, on this device; Logout clears them
@@ -144,7 +144,7 @@ The check runs in the extension page. Passwords are compared by a SHA-256 digest
 
 **Export CSV:** The same credentials as a plain CSV file. The CSV contains paths, usernames, passwords, and URLs in plain text — keep it secure.
 
-**Import:** Upload an encrypted export or a CSV file to bulk import credentials into Vault (**Settings → Data → Import**). For an encrypted file the passphrase is asked first; a wrong passphrase or a damaged file gives an error and imports nothing. The import function:
+**Import:** Upload an encrypted export or a CSV file to bulk import credentials into Vault (**Settings → Data → Import**). For an encrypted file the passphrase is asked first; a wrong passphrase or a damaged file gives an error and imports nothing. The format of the file is detected from its header: a VaultCreds CSV (or an encrypted export), or an export of Bitwarden or KeePass (see below). For a VaultCreds CSV the import function:
 - Validates CSV format (requires columns: path, username, password, url)
 - Merges with existing credentials (doesn't overwrite)
 - Automatically numbers multiple credentials per site
@@ -156,6 +156,14 @@ path,username,password,url
 main/github.com,user@example.com,mypassword123,github.com
 admin/gitlab.com,admin@company.com,secretpass456,gitlab.com
 ```
+
+**Import from Bitwarden or KeePass:** Export your vault from the other program as CSV (Bitwarden: *Tools → Export vault → .csv*; KeePass or KeePassXC: *File → Export → CSV*; the plain, not the encrypted, export) and import the file the same way. A **preview** comes first and nothing is written until you press **Import** in it:
+- It shows the detected format, how many logins will be imported, the host and the username of each (never a password), and the rows that are left out with the reason.
+- You choose one of the folders selected on the Options page; the default save path is offered first. The folders and groups of the other program are not carried over.
+- Each login goes into the secret of its host in that folder: `https://www.github.com/login` becomes `github.com`. The extension finds the logins of a site by that name. Several web addresses of one entry (Bitwarden) count as the first web address.
+- A login that the secret already has (the same username and password) is not added again; a login with a known username and another password is added as one more account of the host. The result says how many were imported, how many were already there and how many failed.
+- Left out, with the reason: entries that are not logins (notes, cards, identities), entries without a web address or with the address of an app or a program (`androidapp://`, `cmd://`), entries without a username or a password, rows that are broken, and the same login twice in the file. TOTP secrets, notes, custom fields and attachments are not imported.
+- The file holds your passwords in plain text: delete it after the import.
 
 **Encrypted file format:** JSON with the fields `format` (`vaultcreds-export`), `version` (`1`), `kdf` (PBKDF2 with SHA-256, 600 000 iterations, a random salt), `cipher` (AES-GCM, a random IV) and `data` (the encrypted CSV, base64). The header is authenticated together with the data, so a changed file is refused.
 

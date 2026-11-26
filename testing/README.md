@@ -8,7 +8,7 @@ Run them with `npm test` (see the README, "Tests"). This file is about how they 
 | --- | --- |
 | `lib/env.mjs` | The shared environment: a fake Vault, a small web site, the unpacked extension in Chromium, and the helpers every suite uses |
 | `suites/*.mjs` | One browser suite per feature. A suite is a plain script: `node testing/suites/<name>.mjs <extension dir>` |
-| `unit/*.mjs` | Tests without a browser: the plain functions of `dist/passwords.js`, the Firefox manifest, the release packages, the upload to the Chrome Web Store and the sending to addons.mozilla.org (`build/`, with a fake store and a fake AMO) |
+| `unit/*.mjs` | Tests without a browser: the plain functions of `dist/passwords.js`, the Firefox manifest, the import formats of Bitwarden and KeePass, the release packages, the upload to the Chrome Web Store and the sending to addons.mozilla.org (`build/`, with a fake store and a fake AMO) |
 | `firefox/smoke.mjs` | The main flows in a real Firefox, with the Firefox variant of the extension (`npm run test:firefox`) |
 | `lib/firefox.mjs` | A headless Firefox with the extension, for `firefox/smoke.mjs` |
 | `lib/zip.mjs` | Reads a zip back, for the tests of the release packages |

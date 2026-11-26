@@ -1,4 +1,4 @@
-/* global browser Notify applyTheme storePathComponents getVaultToken ensureUnlocked pinStatus encryptExport decryptExport looksLikeEncryptedExport parseEncryptedExport passphraseProblem */
+/* global browser Notify applyTheme storePathComponents getVaultToken ensureUnlocked pinStatus encryptExport decryptExport looksLikeEncryptedExport parseEncryptedExport passphraseProblem parseCSV withoutByteOrderMark detectImportFormat importEntries hasCredential IMPORT_FORMATS IMPORT_PREVIEW_ROWS */
 
 const notify = new Notify(document.querySelector('#notify'))
 
@@ -317,64 +317,276 @@ function decryptWithPassphraseForm(fileText) {
   })
 }
 
-function parseCSV(text) {
-  const lines = []
-  let currentLine = []
-  let currentField = ''
-  let inQuotes = false
-
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i]
-    const nextChar = text[i + 1]
-
-    if (char === '"') {
-      if (inQuotes && nextChar === '"') {
-        currentField += '"'
-        i++
-      } else {
-        inQuotes = !inQuotes
-      }
-    } else if (char === ',' && !inQuotes) {
-      currentLine.push(currentField)
-      currentField = ''
-    } else if ((char === '\n' || char === '\r') && !inQuotes) {
-      if (char === '\r' && nextChar === '\n') {
-        i++
-      }
-      if (currentField || currentLine.length > 0) {
-        currentLine.push(currentField)
-        lines.push(currentLine)
-        currentLine = []
-        currentField = ''
-      }
-    } else {
-      currentField += char
-    }
-  }
-
-  if (currentField || currentLine.length > 0) {
-    currentLine.push(currentField)
-    lines.push(currentLine)
-  }
-
-  return lines
-}
-
-async function importCSV(file) {
-  if (!(await ensureUnlocked({ cancellable: true }))) return
+// The Vault address, the token and the store path for an import; null (with a
+// message) when the user is not logged in
+async function importAccess() {
   const vaultToken = await getVaultToken()
   const vaultAddress = (await browser.storage.sync.get('vaultAddress'))
     .vaultAddress
   const storePath = (await browser.storage.sync.get('storePath')).storePath
-
   if (!vaultToken || !vaultAddress) {
     notify.error('Not logged in to Vault')
-    return
+    return null
   }
+  return { vaultToken, vaultAddress, storePath }
+}
+
+// Writes logins into Vault. credentialsByPath maps the path of a secret
+// ("main/github.com") to its logins ({ username, password }). A login is added
+// to the ones the secret has: a second one becomes "username.1" and so on.
+// With skipExisting a login that the secret already has (the same username and
+// password) is not added again.
+// Returns { imported, existing, failed }: written, already there, not written.
+async function writeCredentials(
+  credentialsByPath,
+  { vaultToken, vaultAddress, storePath },
+  { skipExisting = false } = {}
+) {
+  const storeComponents = storePathComponents(storePath)
+  let imported = 0
+  let existing = 0
+  let failed = 0
+
+  for (const [path, credentials] of Object.entries(credentialsByPath)) {
+    try {
+      const secretPath = `${vaultAddress}/v1/${storeComponents.root}/data/${storeComponents.subPath}/${path}`
+
+      let existingData = {}
+      try {
+        const res = await fetch(secretPath, {
+          headers: { 'X-Vault-Token': vaultToken },
+        })
+        if (res.ok) {
+          const result = await res.json()
+          existingData = result.data?.data || {}
+        }
+      } catch {
+        /* a new secret */
+      }
+
+      const newData = { ...existingData }
+      let added = 0
+
+      for (const cred of credentials) {
+        if (
+          skipExisting &&
+          hasCredential(newData, cred.username, cred.password)
+        ) {
+          existing++
+          continue
+        }
+        const hasBase = Object.prototype.hasOwnProperty.call(
+          newData,
+          'username'
+        )
+        let newIndex = ''
+        if (hasBase) {
+          let counter = 1
+          while (
+            Object.prototype.hasOwnProperty.call(newData, `username.${counter}`)
+          ) {
+            counter++
+          }
+          newIndex = `.${counter}`
+        }
+
+        newData[`username${newIndex}`] = cred.username
+        newData[`password${newIndex}`] = cred.password
+        added++
+      }
+      if (added === 0) continue
+
+      const saveRes = await fetch(secretPath, {
+        method: 'POST',
+        headers: {
+          'X-Vault-Token': vaultToken,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ data: newData }),
+      })
+
+      if (saveRes.ok) {
+        imported += added
+      } else {
+        failed += added
+      }
+    } catch (e) {
+      console.error(`Failed to import ${path}:`, e)
+      failed += credentials.length
+    }
+  }
+  return { imported, existing, failed }
+}
+
+// "Imported: 3, Already in Vault: 1, Failed: 0" (the middle part only when
+// there is something to say)
+function importSummary({ imported, existing, failed }) {
+  const already = existing > 0 ? `, Already in Vault: ${existing}` : ''
+  return `Imported: ${imported}${already}, Failed: ${failed}`
+}
+
+function showImportResult(result) {
+  const statusEl = document.getElementById('import-status')
+  statusEl.textContent = importSummary(result)
+  statusEl.style.color = result.failed > 0 ? '#ff6b6b' : '#51cf66'
+  const { imported, existing, failed } = result
+  const notes = [
+    existing > 0 ? `${existing} already in Vault` : '',
+    failed > 0 ? `${failed} failed` : '',
+  ].filter(Boolean)
+  notify
+    .clear()
+    .success(
+      `Import completed! ${imported} credentials imported${notes.length > 0 ? `, ${notes.join(', ')}` : ''}.`,
+      { removeOption: true }
+    )
+}
+
+// The logins of a VaultCreds CSV, by path: { "main/github.com": [{ username,
+// password }] }. A row without one of the four values is left out.
+function vaultCredsCredentials(rows, columns) {
+  const credentialsByPath = {}
+  for (const row of rows.slice(1)) {
+    if (row.length < 4) continue
+
+    const path = row[columns.path]?.trim()
+    const username = row[columns.username]?.trim()
+    const password = row[columns.password]?.trim()
+    const url = row[columns.url]?.trim()
+    if (!path || !username || !password || !url) continue
+
+    credentialsByPath[path] ??= []
+    credentialsByPath[path].push({ username, password })
+  }
+  return credentialsByPath
+}
+
+// ---------------------------------------------------------------------------
+// The preview of an import from Bitwarden or KeePass (#49): what will be
+// written and into which folder, and what is left out. Nothing is written
+// until the user presses Import. The texts of the file are put into the page
+// with textContent only.
+// ---------------------------------------------------------------------------
+
+let pendingImport = null
+
+function closeImportPreview() {
+  pendingImport = null
+  document.getElementById('import-preview').hidden = true
+  document.getElementById('import-preview-list').textContent = ''
+  document.getElementById('import-preview-skipped-list').textContent = ''
+  document.getElementById('import-preview-error').textContent = ''
+}
+
+// The first rows as list items, and a line that says how many are not shown
+function fillPreviewList(list, texts) {
+  for (const text of texts.slice(0, IMPORT_PREVIEW_ROWS)) {
+    const item = document.createElement('li')
+    item.textContent = text
+    list.append(item)
+  }
+  if (texts.length > IMPORT_PREVIEW_ROWS) {
+    const more = document.createElement('li')
+    more.textContent = `and ${texts.length - IMPORT_PREVIEW_ROWS} more`
+    list.append(more)
+  }
+}
+
+async function showImportPreview(format, { entries, skipped }) {
+  const label = IMPORT_FORMATS[format].label
+  const sync = await browser.storage.sync.get(['secrets', 'defaultSubpath'])
+  const folders = (sync.secrets || []).map(
+    (folder) => `${folder.replace(/\/+$/, '')}/`
+  )
+  if (folders.length === 0) {
+    throw new Error(
+      'Choose the folders to read on the Options page first: the logins are imported into one of them'
+    )
+  }
+  if (entries.length === 0) {
+    const first = skipped[0]
+    throw new Error(
+      `No login can be imported from this ${label} file${first ? ` (for example record ${first.record}: ${first.reason})` : ''}`
+    )
+  }
+
+  pendingImport = { entries }
+  document.getElementById('import-preview-summary').textContent =
+    `${label} file: ${entries.length} login${entries.length === 1 ? '' : 's'} to import` +
+    (skipped.length > 0 ? `, ${skipped.length} left out.` : '.')
+
+  const select = document.getElementById('import-folder')
+  select.textContent = ''
+  const preferred = `${(sync.defaultSubpath || 'main').replace(/\/+$/, '')}/`
+  for (const folder of folders) {
+    select.add(
+      new Option(folder.slice(0, -1), folder, false, folder === preferred)
+    )
+  }
+
+  const list = document.getElementById('import-preview-list')
+  list.textContent = ''
+  fillPreviewList(
+    list,
+    entries.map((entry) => `${entry.host} — ${entry.username}`)
+  )
+  const skippedBox = document.getElementById('import-preview-skipped')
+  const skippedList = document.getElementById('import-preview-skipped-list')
+  skippedList.textContent = ''
+  skippedBox.hidden = skipped.length === 0
+  skippedBox.querySelector('summary').textContent =
+    `Left out (${skipped.length})`
+  fillPreviewList(
+    skippedList,
+    skipped.map((row) => `record ${row.record}: ${row.reason}`)
+  )
+  document.getElementById('import-preview').hidden = false
+  select.focus()
+}
+
+async function runPreviewedImport() {
+  const error = document.getElementById('import-preview-error')
+  error.textContent = ''
+  if (!pendingImport) return
+  // The time to unlock may have passed while the preview was open
+  if (!(await ensureUnlocked({ cancellable: true }))) return
+  const access = await importAccess()
+  if (!access) return
+
+  const folder = document.getElementById('import-folder').value
+  const credentialsByPath = {}
+  for (const { host, username, password } of pendingImport.entries) {
+    credentialsByPath[`${folder}${host}`] ??= []
+    credentialsByPath[`${folder}${host}`].push({ username, password })
+  }
+
+  const btn = document.getElementById('import-preview-submit')
+  btn.textContent = 'Importing...'
+  btn.disabled = true
+  try {
+    const result = await writeCredentials(credentialsByPath, access, {
+      skipExisting: true,
+    })
+    closeImportPreview()
+    showImportResult(result)
+  } catch (e) {
+    console.error(e)
+    error.textContent = `Import failed: ${e.message}`
+  } finally {
+    btn.textContent = 'Import'
+    btn.disabled = false
+  }
+}
+
+async function importCSV(file) {
+  if (!(await ensureUnlocked({ cancellable: true }))) return
+  const access = await importAccess()
+  if (!access) return
 
   const btn = document.getElementById('import-csv-btn')
   const statusEl = document.getElementById('import-status')
   statusEl.textContent = ''
+  closeImportPreview()
 
   // An encrypted export is opened first; a wrong passphrase or a damaged file
   // stops here, before anything is written to Vault
@@ -392,134 +604,42 @@ async function importCSV(file) {
     if (text === null) return
   }
 
-  btn.textContent = 'Importing...'
-  btn.disabled = true
-
   try {
-    const rows = parseCSV(text)
+    const rows = parseCSV(withoutByteOrderMark(text))
 
     if (rows.length < 2) {
       throw new Error('CSV file is empty or invalid')
     }
 
-    const header = rows[0].map((h) => h.toLowerCase().trim())
-    const pathIdx = header.indexOf('path')
-    const usernameIdx = header.indexOf('username')
-    const passwordIdx = header.indexOf('password')
-    const urlIdx = header.indexOf('url')
-
-    if (
-      pathIdx === -1 ||
-      usernameIdx === -1 ||
-      passwordIdx === -1 ||
-      urlIdx === -1
-    ) {
-      throw new Error('CSV must have columns: path, username, password, url')
-    }
-
-    const storeComponents = storePathComponents(storePath)
-    const credentialsByPath = {}
-
-    for (let i = 1; i < rows.length; i++) {
-      const row = rows[i]
-      if (row.length < 4) continue
-
-      const path = row[pathIdx]?.trim()
-      const username = row[usernameIdx]?.trim()
-      const password = row[passwordIdx]?.trim()
-      const url = row[urlIdx]?.trim()
-
-      if (!path || !username || !password || !url) continue
-
-      if (!credentialsByPath[path]) {
-        credentialsByPath[path] = []
-      }
-      credentialsByPath[path].push({ username, password, url })
-    }
-
-    let imported = 0
-    let failed = 0
-
-    for (const [path, credentials] of Object.entries(credentialsByPath)) {
-      try {
-        const secretPath = `${vaultAddress}/v1/${storeComponents.root}/data/${storeComponents.subPath}/${path}`
-
-        let existingData = {}
-        try {
-          const res = await fetch(secretPath, {
-            headers: { 'X-Vault-Token': vaultToken },
-          })
-          if (res.ok) {
-            const result = await res.json()
-            existingData = result.data?.data || {}
-          }
-        } catch {
-          /* новий секрет */
-        }
-
-        const newData = { ...existingData }
-
-        for (const cred of credentials) {
-          const hasBase = Object.prototype.hasOwnProperty.call(
-            newData,
-            'username'
-          )
-          let newIndex = ''
-          if (hasBase) {
-            let counter = 1
-            while (
-              Object.prototype.hasOwnProperty.call(
-                newData,
-                `username.${counter}`
-              )
-            ) {
-              counter++
-            }
-            newIndex = `.${counter}`
-          }
-
-          newData[`username${newIndex}`] = cred.username
-          newData[`password${newIndex}`] = cred.password
-        }
-
-        const saveRes = await fetch(secretPath, {
-          method: 'POST',
-          headers: {
-            'X-Vault-Token': vaultToken,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ data: newData }),
-        })
-
-        if (saveRes.ok) {
-          imported += credentials.length
-        } else {
-          failed += credentials.length
-        }
-      } catch (e) {
-        console.error(`Failed to import ${path}:`, e)
-        failed += credentials.length
-      }
-    }
-
-    btn.textContent = IMPORT_BUTTON_TEXT
-    btn.disabled = false
-    statusEl.textContent = `Imported: ${imported}, Failed: ${failed}`
-    statusEl.style.color = failed > 0 ? '#ff6b6b' : '#51cf66'
-
-    notify
-      .clear()
-      .success(
-        `Import completed! ${imported} credentials imported${failed > 0 ? `, ${failed} failed` : ''}.`,
-        { removeOption: true }
+    const detected = detectImportFormat(rows[0])
+    if (!detected) {
+      throw new Error(
+        'CSV must have columns: path, username, password, url (or be an export of Bitwarden or KeePass)'
       )
+    }
+
+    // Bitwarden and KeePass: the preview comes first, the user writes
+    if (detected.format !== 'vaultcreds') {
+      await showImportPreview(detected.format, importEntries(rows, detected))
+      return
+    }
+
+    btn.textContent = 'Importing...'
+    btn.disabled = true
+    showImportResult(
+      await writeCredentials(
+        vaultCredsCredentials(rows, detected.columns),
+        access
+      )
+    )
   } catch (e) {
     console.error(e)
-    btn.textContent = IMPORT_BUTTON_TEXT
-    btn.disabled = false
     statusEl.textContent = 'Import failed'
     statusEl.style.color = '#ff6b6b'
     notify.error(`Import failed: ${e.message}`)
+  } finally {
+    btn.textContent = IMPORT_BUTTON_TEXT
+    btn.disabled = false
   }
 }
 
@@ -547,6 +667,15 @@ document
     closePassphraseForm(document.getElementById('export-passphrase-form'))
   })
 
+document
+  .getElementById('import-preview-submit')
+  .addEventListener('click', () => {
+    runPreviewedImport().catch(console.error)
+  })
+document
+  .getElementById('import-preview-cancel')
+  .addEventListener('click', closeImportPreview)
+
 document.getElementById('import-csv-btn').addEventListener('click', () => {
   document.getElementById('import-csv-input').click()
 })
@@ -556,7 +685,7 @@ document.getElementById('import-csv-input').addEventListener('change', (e) => {
   if (!file) return
 
   const confirmed = window.confirm(
-    `Import credentials from ${file.name}?\n\nThis will add credentials to your Vault.\n\nContinue?`
+    `Import credentials from ${file.name}?\n\nThey will be added to your Vault. A Bitwarden or KeePass file is shown first, and nothing is written until you confirm there.\n\nContinue?`
   )
   if (confirmed) {
     importCSV(file).catch(console.error)
