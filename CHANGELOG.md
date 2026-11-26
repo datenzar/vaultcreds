@@ -1,3 +1,73 @@
+## [1.9.0](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.8.0...v1.9.0) (2026-11-26)
+
+### :sparkles: Features
+
+* **export:** add an encrypted export and import with a passphrase ([29bb83c](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/29bb83cc3b945f98aae3af0df412c7989b393325))
+* **firefox:** build a Firefox variant of the extension ([ba7ec6a](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/ba7ec6a1f028c42c516d819498d785a47f8ee91f))
+* **generator:** add generator options and a strength indicator like the report ([5d0c85e](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/5d0c85ed2f4969eee3b3a2ab0da9938d18e9c70d))
+* **generator:** fill the strength bar with a red to green gradient ([6c464b5](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/6c464b55149b4657c552b163aae280987a8667a7))
+* **import:** import logins from Bitwarden and KeePass CSV files ([177932c](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/177932cf3d6f636860f9b605f04ba485ac9f66b9))
+* **report:** generate and save a new password from the report ([47e6c1c](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/47e6c1cb9a95a7389c8773b1f35fe6db9c125eee)), closes [#64](https://git.afteroot.info/main/programming/javascript/vaultcreds/issues/64)
+* **save:** offer to update a changed password ([a9e855c](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/a9e855ca688028fe896146c2e52e19dca282a037)), closes [#63](https://git.afteroot.info/main/programming/javascript/vaultcreds/issues/63)
+
+### :fire: General Fixes and Stability Improvements
+
+* **autofill:** render the quick fill list in a closed shadow root ([7553325](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/755332520acb3cb8b0de0b5bf9e682dd633cc398)), closes [#65](https://git.afteroot.info/main/programming/javascript/vaultcreds/issues/65)
+* **firefox:** do not use the report address as the extension id ([dcc2b98](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/dcc2b985e35e26dcb16eb5b75bc03b16afca2f8c))
+* **import:** restore the status element of the CSV import ([27de0c1](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/27de0c1d79aa971a44c7dbc6806649a944e699ef)), closes [#import-status](https://git.afteroot.info/main/programming/javascript/vaultcreds/issues/import-status)
+* **notify:** show notification text as text, not HTML ([f6662b3](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/f6662b3ba1e743cd75e12b2c9f768e07283adb3d))
+* **options:** do not answer messages meant for other pages ([362ace7](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/362ace7e4fa7f4d8c85460abf85a9057d8136303))
+* **popup:** close the popup only when the page has the fill message ([9f620d8](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/9f620d82b89023838e9a39e690cc92f3562acf89))
+* **report:** make the generate button compact in the report rows ([3aebbf4](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/3aebbf49c185fb552e987b89f1a81bc81021a954))
+* **report:** use native output and fieldset instead of ARIA roles ([5bac648](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/5bac6480e6fe4cbfcfd0688ee7b000eb9f3979f8))
+* **save:** save a new account only when the token may write it ([2576baf](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/2576baf161215028abd9f46ecd4a8a1f85db7b3c)), closes [#72](https://git.afteroot.info/main/programming/javascript/vaultcreds/issues/72)
+* **sonar:** add rel="noopener noreferrer" to the about page links ([a9d29b3](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/a9d29b3df565955a50eba16d3b977b397f53b9f4))
+* **sonar:** add the lang attribute to the popup page ([723cc0a](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/723cc0acb796814f4d560def34197800d72d935c))
+* **sonar:** give the report headings a text in the markup ([0d84b07](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/0d84b0733abf0edc60f8d4b84dffc09da6ed5dad))
+* **sonar:** give the settings toggles a text label ([7eb180e](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/7eb180e01cde709506ff1087f2b5e8ae5f837769))
+* **sonar:** remove commented-out code from the about page ([b0b1d6f](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/b0b1d6f6cb6eabe84c9c7d700e1076439a1d4c3d))
+* **sonar:** use native elements instead of ARIA roles ([da23fa9](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/da23fa95a296deeb3beadc27209ecd8f33123c01))
+
+### :tada: CI/CD
+
+* cache npm downloads in lint and test jobs ([93dfc4a](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/93dfc4ad7ee8f7f63ac170727a5b47b97feb6116))
+* **firefox:** run the Firefox checks in a test-firefox job ([ee92b96](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/ee92b965865fbe91330203cdba47bdb21f5776d6))
+* **sonar:** analyse the extension and the tests in SonarQube ([5accccb](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/5accccbd6a61b3a86e1aa5a83670fba7cc86f282))
+* **sonar:** list only the reports of the parallel test parts ([0088c01](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/0088c018867e7ab35b237cb11be675c924ff974d))
+* **test:** run the browser tests in the pipeline ([2c8a480](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/2c8a48093b7224528137d047268d180ec3ac7ddb))
+* **test:** split the browser tests over 4 parallel jobs ([5d75bcc](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/5d75bcc63b5ed77b569b8094369a93349c7bbc9b))
+* **test:** split the browser tests over 5 parallel jobs ([a680f09](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/a680f096e8f0318cbd36e8847d0e9915bfda9cad))
+* **update ci image:** Update mcr.microsoft.com/playwright Docker tag to v1.65.1 ([5c2e5cd](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/5c2e5cd5394f3bce36cc6faa9ae3fd0c94a1e604))
+
+### :computer: Tests
+
+* **autofill:** look into the quick fill list in a closed shadow root ([658dfdb](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/658dfdb7680c97a20981db4d35ef3613df5df607))
+* **browser:** drop the coverage, skip the tests when nothing relevant changed ([ddb4292](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/ddb4292c02ff72fdd13a04606fb5beb91084c704))
+* **browser:** move the browser tests into the repository ([eddf6ad](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/eddf6ad1834dd66015b7538565e7d85241aac903))
+* **browser:** report the test results and the code coverage ([354653b](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/354653b0a89e929a1a15f8a2ebac4db04ffdcb15))
+* **export:** cover the encrypted export and import ([3bb39c6](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/3bb39c62bd6c7d1732aee5e90f5382e753ca28d6))
+* **firefox:** check the manifest and the main flows in a real Firefox ([8377226](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/837722626ee77f48a0b3c5f1461b6b7a378af0a8))
+* **generator:** cover the generator options and the indicator ([e05f5cf](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/e05f5cf52f905f3ecd14de5f16f8540cb5e7e9fc))
+* **generator:** cover the gradient of the strength bar ([e0b0111](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/e0b01111b87784568d1bbe3bf1062e4f7e0288f7))
+* **import:** check the Bitwarden and KeePass import ([773b976](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/773b976a012a37f7b1a28851c6a588502a0268ce))
+* **release:** check the packages and the upload to the store ([675ca7b](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/675ca7bf1e2be5ecde28e3c716b0cde23638a8ee))
+* **release:** check the sending to addons.mozilla.org ([212d315](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/212d315c21b5634987a5cf9e05734357885c0d3b))
+* **save:** expect no offer for a new account without the right ([80c791a](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/80c791a9e30983e4c4b32ba3b5b54fa3701a0fc5)), closes [#72](https://git.afteroot.info/main/programming/javascript/vaultcreds/issues/72)
+* **sonar:** check that links to a new tab have rel ([b59bf26](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/b59bf265d97e0f3dc52bcf73c081f2e36168d346))
+
+### :book: Documentation
+
+* **readme:** describe the encrypted export and the passphrase ([bd9a1df](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/bd9a1dfebb07475093f39a0f2f236c3677a8252b))
+* **readme:** describe the Firefox variant and its tests ([26f936a](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/26f936ade4dfc7822a707566108747a7726d8ad1))
+* **readme:** describe the generator options ([82015fc](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/82015fcdd63b4c260538396a3c917d3c88fabfd4))
+* **readme:** describe the import from Bitwarden and KeePass ([be343ec](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/be343eca82bc81fd971dd26c5ea0217313146ff7))
+* **readme:** describe the release steps ([f64ebf8](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/f64ebf8e6d66e406223203158f43f5c45809a330))
+* **readme:** describe the sending to addons.mozilla.org ([2cf51af](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/2cf51afe04d71748bdfcbf5d322f0e9cca804957))
+* **readme:** link the extension page on Firefox Add-ons ([1e1497c](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/1e1497c1e879bc8e91f7f43e3d239ff2b4244598))
+* **readme:** mention Save New Secret in the write-right rule ([8957fac](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/8957fac7e0f315c055ba1fbc9ca2321ed05083c7))
+* **readme:** mention the closed shadow root of the quick fill list ([e73d0ec](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/e73d0ec5be0a2612e6a1ca091cc313ad8fb27fbd))
+* **testing:** restore the tables of the testing README ([7897f72](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/7897f7294e4954750cba4ebddd05be05e9eb233a))
+
 ## [1.8.0](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.7.0...v1.8.0) (2026-11-08)
 
 ### :sparkles: Features

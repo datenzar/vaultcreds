@@ -1,49 +1,37 @@
 {
-  "version": "1.8.0",
-  "date": "2026-11-08",
+  "version": "1.9.0",
+  "date": "2026-11-26",
   "groups": [
     {
       "title": "Features",
       "items": [
         {
-          "scope": "a11y",
-          "text": "add keyboard navigation to the popup and quick fill list"
+          "scope": "export",
+          "text": "add an encrypted export and import with a passphrase"
         },
         {
-          "scope": "autofill",
-          "text": "list accounts when a login field is focused"
+          "scope": "firefox",
+          "text": "build a Firefox variant of the extension"
         },
         {
-          "scope": "autofill",
-          "text": "reopen the list on a click in a focused field"
+          "scope": "generator",
+          "text": "add generator options and a strength indicator like the report"
         },
         {
-          "scope": "autofill",
-          "text": "show a short notice after a fill"
+          "scope": "generator",
+          "text": "fill the strength bar with a red to green gradient"
         },
         {
-          "scope": "folders",
-          "text": "explain why a selected folder returns nothing"
-        },
-        {
-          "scope": "folders",
-          "text": "show folder warnings in amber"
+          "scope": "import",
+          "text": "import logins from Bitwarden and KeePass CSV files"
         },
         {
           "scope": "report",
-          "text": "link entries to their secret in the Vault UI"
+          "text": "generate and save a new password from the report (47e6c1c), closes #64"
         },
         {
-          "scope": "report",
-          "text": "report weak and reused passwords in selected folders"
-        },
-        {
-          "scope": "settings",
-          "text": "group settings into an accordion"
-        },
-        {
-          "scope": "updates",
-          "text": "show what's new after a minor or major update"
+          "scope": "save",
+          "text": "offer to update a changed password (a9e855c), closes #63"
         }
       ]
     },
@@ -51,80 +39,158 @@
       "title": "General Fixes and Stability Improvements",
       "items": [
         {
-          "scope": "dev",
-          "text": "repair the dev environment script"
+          "scope": "autofill",
+          "text": "render the quick fill list in a closed shadow root (7553325), closes #65"
+        },
+        {
+          "scope": "firefox",
+          "text": "do not use the report address as the extension id"
+        },
+        {
+          "scope": "import",
+          "text": "restore the status element of the CSV import (27de0c1), closes #import-status"
+        },
+        {
+          "scope": "notify",
+          "text": "show notification text as text, not HTML"
+        },
+        {
+          "scope": "options",
+          "text": "do not answer messages meant for other pages"
         },
         {
           "scope": "popup",
-          "text": "mark the default folder as not checked in the save form"
+          "text": "close the popup only when the page has the fill message"
         },
         {
-          "scope": "popup",
-          "text": "show the account count on a white badge"
+          "scope": "report",
+          "text": "make the generate button compact in the report rows"
         },
         {
-          "scope": "quickfill",
-          "text": "follow the dark theme in the dropdown"
+          "scope": "report",
+          "text": "use native output and fieldset instead of ARIA roles"
         },
         {
-          "scope": "quickfill",
-          "text": "offer the icon on a split login when locked"
+          "scope": "save",
+          "text": "save a new account only when the token may write it (2576baf), closes #72"
         },
         {
-          "scope": "quickfill",
-          "text": "open the popup from the locked message"
+          "scope": "sonar",
+          "text": "add rel=\"noopener noreferrer\" to the about page links"
         },
         {
-          "scope": "secrets",
-          "text": "keep secret folders in one form everywhere"
+          "scope": "sonar",
+          "text": "add the lang attribute to the popup page"
         },
         {
-          "scope": "security",
-          "text": "give the lock badge its own colour"
+          "scope": "sonar",
+          "text": "give the report headings a text in the markup"
         },
         {
-          "scope": "security",
-          "text": "keep the credentials badge blue after a restart"
+          "scope": "sonar",
+          "text": "give the settings toggles a text label"
         },
         {
-          "scope": "security",
-          "text": "keep the lock badge in sync with the PIN lock state"
+          "scope": "sonar",
+          "text": "remove commented-out code from the about page"
         },
         {
-          "scope": "security",
-          "text": "show the lock badge without a background"
+          "scope": "sonar",
+          "text": "use native elements instead of ARIA roles"
+        }
+      ]
+    },
+    {
+      "title": "CI/CD",
+      "items": [
+        {
+          "scope": "",
+          "text": "cache npm downloads in lint and test jobs"
         },
         {
-          "scope": "security",
-          "text": "show the time left before the auto lock"
+          "scope": "firefox",
+          "text": "run the Firefox checks in a test-firefox job"
         },
         {
-          "scope": "security",
-          "text": "use a dark background for the lock badge"
+          "scope": "sonar",
+          "text": "analyse the extension and the tests in SonarQube"
         },
         {
-          "scope": "settings",
-          "text": "enlarge the saved notice text"
+          "scope": "sonar",
+          "text": "list only the reports of the parallel test parts"
         },
         {
-          "scope": "settings",
-          "text": "lower the saved notice from the top edge"
+          "scope": "test",
+          "text": "run the browser tests in the pipeline"
         },
         {
-          "scope": "settings",
-          "text": "reset the default save path when its folder is unchecked"
+          "scope": "test",
+          "text": "split the browser tests over 4 parallel jobs"
         },
         {
-          "scope": "settings",
-          "text": "show the saved notice below the header"
+          "scope": "test",
+          "text": "split the browser tests over 5 parallel jobs"
         },
         {
-          "scope": "token",
-          "text": "warn when the token renewal fails"
+          "scope": "update ci image",
+          "text": "Update mcr.microsoft.com/playwright Docker tag to v1.65.1"
+        }
+      ]
+    },
+    {
+      "title": "Tests",
+      "items": [
+        {
+          "scope": "autofill",
+          "text": "look into the quick fill list in a closed shadow root"
         },
         {
-          "scope": "updates",
-          "text": "show the update banner in green"
+          "scope": "browser",
+          "text": "drop the coverage, skip the tests when nothing relevant changed"
+        },
+        {
+          "scope": "browser",
+          "text": "move the browser tests into the repository"
+        },
+        {
+          "scope": "browser",
+          "text": "report the test results and the code coverage"
+        },
+        {
+          "scope": "export",
+          "text": "cover the encrypted export and import"
+        },
+        {
+          "scope": "firefox",
+          "text": "check the manifest and the main flows in a real Firefox"
+        },
+        {
+          "scope": "generator",
+          "text": "cover the generator options and the indicator"
+        },
+        {
+          "scope": "generator",
+          "text": "cover the gradient of the strength bar"
+        },
+        {
+          "scope": "import",
+          "text": "check the Bitwarden and KeePass import"
+        },
+        {
+          "scope": "release",
+          "text": "check the packages and the upload to the store"
+        },
+        {
+          "scope": "release",
+          "text": "check the sending to addons.mozilla.org"
+        },
+        {
+          "scope": "save",
+          "text": "expect no offer for a new account without the right (80c791a), closes #72"
+        },
+        {
+          "scope": "sonar",
+          "text": "check that links to a new tab have rel"
         }
       ]
     },
@@ -132,12 +198,44 @@
       "title": "Documentation",
       "items": [
         {
-          "scope": "policies",
-          "text": "drop the KV v1 doc and update the KV v2 one"
+          "scope": "readme",
+          "text": "describe the encrypted export and the passphrase"
         },
         {
           "scope": "readme",
-          "text": "describe the password check and match the README to the code"
+          "text": "describe the Firefox variant and its tests"
+        },
+        {
+          "scope": "readme",
+          "text": "describe the generator options"
+        },
+        {
+          "scope": "readme",
+          "text": "describe the import from Bitwarden and KeePass"
+        },
+        {
+          "scope": "readme",
+          "text": "describe the release steps"
+        },
+        {
+          "scope": "readme",
+          "text": "describe the sending to addons.mozilla.org"
+        },
+        {
+          "scope": "readme",
+          "text": "link the extension page on Firefox Add-ons"
+        },
+        {
+          "scope": "readme",
+          "text": "mention Save New Secret in the write-right rule"
+        },
+        {
+          "scope": "readme",
+          "text": "mention the closed shadow root of the quick fill list"
+        },
+        {
+          "scope": "testing",
+          "text": "restore the tables of the testing README"
         }
       ]
     }
