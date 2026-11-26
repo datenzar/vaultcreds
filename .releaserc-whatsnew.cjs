@@ -13,15 +13,21 @@ const HEADING =
 const ITEM = /^\*\s+(?:\*\*([^*]+?):\*\*\s+)?(.+)$/
 const COMMIT_LINKS =
   /\s*\(\[[^\]]+\]\([^)]*\)(?:,\s*\[[^\]]+\]\([^)]*\))*\)\s*$/
+// ", closes [#64](https://.../issues/64) group/project#5": the issues that the
+// commit closes follow the commit links
+const ISSUE_REFERENCES =
+  /,\s*closes(?:\s+(?:\[[^\]]*#[^\]]*\]\([^)]*\)|[\w./-]*#[\w-]+))+\s*$/
 
 // ":sparkles: Features" -> "Features"
 function cleanTitle(title) {
   return title.replace(/:[a-z_]+:/g, '').trim()
 }
 
-// Plain text for the page: no links, no code marks, no commit references
+// Plain text for the page: no links, no code marks, no commit or issue
+// references
 function cleanText(text) {
   return text
+    .replace(ISSUE_REFERENCES, '')
     .replace(COMMIT_LINKS, '')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/`/g, '')
