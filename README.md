@@ -5,9 +5,10 @@ A Browser extension to leverage HashiCorp Vault as Credential Storage for teams.
 
 
 **Get it:**\
-&nbsp;&nbsp; [VaultCreds - Chrome Store](https://chrome.google.com/webstore/detail/vaultcreds/ffinancpjakjcadlpiohnjncgleefmpj)
+&nbsp;&nbsp; [![VaultCreds in the Chrome Web Store](https://img.shields.io/chrome-web-store/v/ffinancpjakjcadlpiohnjncgleefmpj?logo=googlechrome&logoColor=white&label=Chrome%20Web%20Store)](https://chrome.google.com/webstore/detail/vaultcreds/ffinancpjakjcadlpiohnjncgleefmpj)
+[![VaultCreds in Firefox Add-ons](https://img.shields.io/amo/v/vaultcreds?logo=firefoxbrowser&logoColor=white&label=Firefox%20Add-ons)](https://addons.mozilla.org/firefox/addon/vaultcreds/)
 
-**Firefox** (128 or newer): the same code runs in Firefox, see [Firefox](#firefox).
+**Firefox** needs version 128 or newer, see [Firefox](#firefox).
 
 ## Current features
 
@@ -169,13 +170,15 @@ admin/gitlab.com,admin@company.com,secretpass456,gitlab.com
 
 ## Firefox
 
-The extension works in Firefox 128 or newer. Firefox needs another manifest than Chrome (an event page instead of a service worker, and an id of the extension), so the Firefox variant is built from `dist/`; the code is the same.
+The extension works in Firefox 128 or newer. Install it from [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/vaultcreds/): Mozilla signs that package, so it stays installed and Firefox updates it. A new release appears there after the review of Mozilla.
+
+Firefox needs another manifest than Chrome (an event page instead of a service worker, and an id of the extension), so the Firefox variant is built from `dist/`; the code is the same.
 
 ```bash
 npm run build:firefox   # writes firefox-dist/ (dist/ with the manifest for Firefox)
 ```
 
-To try it: open `about:debugging#/runtime/this-firefox`, press **Load Temporary Add-on...** and choose `firefox-dist/manifest.json`. A temporary add-on stays until Firefox is closed. A normal Firefox installs for good only an extension that Mozilla has signed, so a permanent installation needs the package from addons.mozilla.org (not published yet). Every release on GitLab has the Firefox package as a zip (`vaultcreds-firefox.zip`, not signed).
+To try a local build: open `about:debugging#/runtime/this-firefox`, press **Load Temporary Add-on...** and choose `firefox-dist/manifest.json`. A temporary add-on stays until Firefox is closed. Every release on GitLab also has the Firefox package as a zip (`vaultcreds-firefox.zip`, not signed, so a normal Firefox does not install it for good).
 
 The id of the extension in Firefox is `afteroot@gmail.com`; the settings (`storage.sync`) belong to it. The permissions are the same as in Chrome.
 
@@ -252,7 +255,6 @@ The extension exposes no `web_accessible_resources`, so a web page cannot probe 
 - Password history — view previous credential versions stored in Vault
 - Keyboard shortcuts — quick copy without opening popup
 - Vault namespace support (Vault Enterprise)
-- Publish the Firefox variant on addons.mozilla.org
 
 ## Notes
 
