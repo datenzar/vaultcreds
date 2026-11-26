@@ -8,5 +8,7 @@ screenshot.png
 /docker/vault/logs
 
 test-output/
+# npm download cache of the CI jobs
+.npm/
 # The Firefox variant of the extension (npm run build:firefox)
 firefox-dist/

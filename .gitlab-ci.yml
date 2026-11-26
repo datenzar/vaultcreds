@@ -12,6 +12,20 @@ stages:
   - test
   - release
 
+# npm download cache of the lint and test jobs. The release job must not extend
+# it: it holds the release credentials, and merge request code writes the cache.
+.npm-cache:
+  variables:
+    npm_config_cache: "$CI_PROJECT_DIR/.npm"
+  cache:
+    key:
+      files:
+        - package-lock.json
+      prefix: npm
+    paths:
+      - .npm/
+    policy: pull
+
 # ESLint + Prettier check. Deliberately NOT based on the template's release job:
 # merge request pipelines run code from the branch, so this job gets its own
 # minimal setup (no git identity, no release job config) and installs with
@@ -19,8 +33,12 @@ stages:
 # The release credentials (GOOGLE_*, see build/webstore.mjs, and WEB_EXT_API_*,
 # see build/amo.mjs) must be protected CI/CD variables.
 lint:
+  extends: .npm-cache
   image: node:${NODE_VERSION}
   stage: test
+  # The only job that updates the cache, the test jobs just read it
+  cache:
+    policy: pull-push
   before_script:
     # Registry auth with the job token, needed for the private @main package
     # (same lines as in the template's release job). The token is read from the
@@ -45,6 +63,7 @@ lint:
 # CI_NODE_TOTAL); every job writes its own junit-N.xml and sonar-test-report-N.xml.
 # Keep sonar.testExecutionReportPaths (sonar-project.properties) equal to "parallel".
 test:
+  extends: .npm-cache
   image: mcr.microsoft.com/playwright:v1.65.1-noble
   stage: test
   timeout: 45m
@@ -91,6 +110,7 @@ test:
 # comes from the Debian of the node image (it exists for ARM64); the Playwright
 # image has no Firefox that can load an extension.
 test-firefox:
+  extends: .npm-cache
   image: node:${NODE_VERSION}
   stage: test
   timeout: 20m
