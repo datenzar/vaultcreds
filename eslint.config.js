@@ -4,7 +4,12 @@ import prettier from 'eslint-config-prettier'
 
 export default [
   {
-    ignores: ['dist/browser-polyfill.min.js', 'node_modules/', 'firefox-dist/'],
+    ignores: [
+      'dist/browser-polyfill.min.js',
+      'node_modules/',
+      'firefox-dist/',
+      '.npm/',
+    ],
   },
   js.configs.recommended,
   {
