@@ -138,9 +138,11 @@ await rowOf('ben').locator('.report__generate').click()
 await rowOf('ben')
   .locator('.report__confirm button', { hasText: 'Replace' })
   .click()
-await rp.waitForFunction(
-  () => document.querySelector('.report__password')?.textContent.length === 20
-)
+// The password of the first step is still shown: wait for another one
+await rp.waitForFunction((previous) => {
+  const text = document.querySelector('.report__password')?.textContent
+  return text?.length === 20 && text !== previous
+}, shown)
 await rp.waitForSelector('#run-report:not([disabled])')
 await step(
   'report: only the chosen account of the secret is changed',
