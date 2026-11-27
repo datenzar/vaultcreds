@@ -1,3 +1,13 @@
+## [1.9.1](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.9.0...v1.9.1) (2026-11-27)
+
+### :fire: General Fixes and Stability Improvements
+
+* **release:** strip issue references from the what's new text ([b96f864](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/b96f864f0b4e352939d7eb438f594ecae1a3b9fd))
+
+### :computer: Tests
+
+* **report:** wait for the new password of the second account ([32ee27e](https://git.afteroot.info/main/programming/javascript/vaultcreds/commit/32ee27e11ef0d1de62deeb89ea0762dfdec97d22))
+
 ## [1.9.0](https://git.afteroot.info/main/programming/javascript/vaultcreds/compare/v1.8.0...v1.9.0) (2026-11-26)
 
 ### :sparkles: Features
