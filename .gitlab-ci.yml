@@ -64,7 +64,7 @@ lint:
 # Keep sonar.testExecutionReportPaths (sonar-project.properties) equal to "parallel".
 test:
   extends: .npm-cache
-  image: mcr.microsoft.com/playwright:v1.65.1-noble
+  image: mcr.microsoft.com/playwright:v1.65.2-noble
   stage: test
   timeout: 45m
   parallel: 5
