@@ -431,7 +431,7 @@ function tokenWarnings({ period, renewable, ttl }) {
     )
   } else if (!period) {
     warnings.push(
-      `This token is not periodic. It can be renewed only up to its max TTL and expires in about ${formatDuration(ttl)} at the latest. Create it with <code>-period</code> to keep it alive.`
+      `This token is not periodic. It can be renewed only up to its max TTL and expires in about ${formatDuration(ttl)} at the latest. Create it with -period to keep it alive.`
     )
   }
   return warnings
@@ -500,11 +500,14 @@ async function tokenLoginClick() {
   }
 }
 
+let pendingTokenGrabTabId = null
+
 async function tokenGrabberClick() {
   const tabs = await browser.tabs.query({ active: true, currentWindow: true })
   for (let tabIndex = 0; tabIndex < tabs.length; tabIndex++) {
     const tab = tabs[tabIndex]
     if (tab.url) {
+      pendingTokenGrabTabId = tab.id
       browser.tabs.sendMessage(tab.id, { message: 'fetch_token' })
       break
     }
@@ -569,11 +572,25 @@ async function saveFetchedToken(message) {
 // Only the messages meant for this page are answered. An async listener answers
 // every message (with undefined) and, while this page is open, wins against the
 // background: the popup then got no answer to "pin_status" and showed "locked".
-browser.runtime.onMessage.addListener(function (message) {
+browser.runtime.onMessage.addListener(function (message, sender) {
   switch (message.type) {
-    case 'fetch_token':
+    case 'fetch_token': {
+      if (
+        pendingTokenGrabTabId === null ||
+        sender?.tab?.id !== pendingTokenGrabTabId
+      ) {
+        return undefined
+      }
+      pendingTokenGrabTabId = null
       return saveFetchedToken(message)
+    }
     case 'token_missing':
+      if (
+        pendingTokenGrabTabId !== null &&
+        sender?.tab?.id === pendingTokenGrabTabId
+      ) {
+        pendingTokenGrabTabId = null
+      }
       notify.error('Failed to find Vault info from current tab')
       return Promise.resolve()
     default:

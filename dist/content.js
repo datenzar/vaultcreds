@@ -63,8 +63,8 @@ async function getSettings() {
 
 browser.runtime.onMessage.addListener((request) => {
   switch (request.message) {
-    case 'copy_to_clipboard':
-      handleCopyToClipboard(request)
+    case 'schedule_clipboard_clear':
+      scheduleClipboardClear()
       break
     case 'fill_creds':
       justAutoFilled = true
@@ -100,26 +100,9 @@ browser.runtime.onMessage.addListener((request) => {
   }
 })
 
-function handleCopyToClipboard(request) {
-  const el = document.createElement('textarea')
-  el.value = request.string
-  el.setAttribute('readonly', '')
-  el.style.position = 'absolute'
-  el.style.left = '-9999px'
-  document.body.appendChild(el)
-  const selected =
-    document.getSelection().rangeCount > 0
-      ? document.getSelection().getRangeAt(0)
-      : false
-  el.select()
-  document.execCommand('copy')
-  document.body.removeChild(el)
-  if (selected) {
-    document.getSelection().removeAllRanges()
-    document.getSelection().addRange(selected)
-  }
-
-  // Auto-clear clipboard
+function scheduleClipboardClear() {
+  // Auto-clear clipboard (the secret itself is written in the extension popup
+  // via navigator.clipboard.writeText so it never enters the page DOM)
   getSettings().then((s) => {
     if (!s.clipboardClear) return
     if (clipboardClearTimer) clearTimeout(clipboardClearTimer)
@@ -132,7 +115,7 @@ function handleCopyToClipboard(request) {
       const el = document.createElement('textarea')
       el.value = ' '
       el.setAttribute('readonly', '')
-      el.style.position = 'fixed' // ← змінили з absolute на fixed
+      el.style.position = 'fixed'
       el.style.top = '0'
       el.style.left = '0'
       el.style.opacity = '0'
@@ -233,7 +216,7 @@ function findPasswordInput() {
   for (const node of passwordNodes) {
     if (isVisible(node)) return node
   }
-  return passwordNodes.length > 0 ? passwordNodes[0] : null
+  return null
 }
 
 function handleFillCredits(request) {

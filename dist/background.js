@@ -287,10 +287,6 @@ async function newStateHandler(newState) {
   if (newState === 'active') {
     await renewToken(false)
   }
-
-  if (newState === 'locked') {
-    await renewToken(true)
-  }
 }
 
 // The secret used last on a host, so that it can be listed first. Only the
@@ -805,6 +801,20 @@ async function openPopupForUnlock() {
   }
 }
 
+function senderHostname(sender, fallback) {
+  if (sender?.tab?.url) {
+    try {
+      const parsed = new URL(sender.tab.url)
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return parsed.hostname
+      }
+    } catch {
+      /* fall through */
+    }
+  }
+  return fallback
+}
+
 chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   if (typeof message.type === 'string' && message.type.startsWith('pin_')) {
     handlePinMessage(message, sender).then(sendResponse)
@@ -835,7 +845,7 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   }
 
   if (message.type === 'fetch_token') {
-    handleFetchedToken(message).catch(console.error)
+    handleFetchedToken(message, sender).catch(console.error)
   }
 
   if (message.type === 'auto_renew_token') {
@@ -843,11 +853,13 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   }
 
   if (message.type === 'check_credentials_exist') {
-    checkCredentialsExist(message, sender).catch(console.error)
+    const hostname = senderHostname(sender, message.hostname)
+    checkCredentialsExist({ ...message, hostname }, sender).catch(console.error)
   }
 
   if (message.type === 'save_credentials') {
-    saveCredentials(message)
+    const hostname = senderHostname(sender, message.hostname)
+    saveCredentials({ ...message, hostname })
       .then(() => {
         chrome.tabs
           .sendMessage(sender.tab.id, {
@@ -867,7 +879,8 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   }
 
   if (message.type === 'update_credentials') {
-    updateCredentials(message).catch((error) =>
+    const hostname = senderHostname(sender, message.hostname)
+    updateCredentials({ ...message, hostname }).catch((error) =>
       console.error('Failed to update credentials:', error)
     )
   }
@@ -892,33 +905,37 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   }
 
   if (message.type === 'has_credentials_for_page') {
-    hasCredentialsForPage(message.hostname).then(sendResponse)
+    const hostname = senderHostname(sender, message.hostname)
+    hasCredentialsForPage(hostname).then(sendResponse)
     return true
   }
 
   if (message.type === 'get_credentials_for_page') {
+    const hostname = senderHostname(sender, message.hostname)
     isUnlocked()
       .then((unlocked) =>
-        unlocked ? getCredentialsForPage(message.hostname) : { locked: true }
+        unlocked ? getCredentialsForPage(hostname) : { locked: true }
       )
       .then(sendResponse)
     return true
   }
 
   if (message.type === 'get_accounts_for_page') {
+    const hostname = senderHostname(sender, message.hostname)
     isUnlocked()
       .then((unlocked) =>
-        unlocked ? getAccountsForPage(message.hostname) : { locked: true }
+        unlocked ? getAccountsForPage(hostname) : { locked: true }
       )
       .then(sendResponse)
     return true
   }
 
   if (message.type === 'get_password_for_account') {
+    const hostname = senderHostname(sender, message.hostname)
     isUnlocked()
       .then((unlocked) =>
         unlocked
-          ? getPasswordForAccount(message.hostname, message.id)
+          ? getPasswordForAccount(hostname, message.id)
           : { locked: true }
       )
       .then(sendResponse)
@@ -1219,19 +1236,51 @@ async function saveCredentials(message) {
   return true
 }
 
-async function handleFetchedToken(message) {
-  if (!message.token) return
+let pendingWebLogin = null
+
+function originOf(url) {
+  try {
+    const parsed = new URL(url)
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.origin
+    }
+  } catch {
+    /* invalid URL */
+  }
+  return null
+}
+
+async function handleFetchedToken(message, sender) {
+  if (!message.token || !sender?.tab?.url) return
+
+  const tabOrigin = originOf(sender.tab.url)
+  const messageOrigin = originOf(message.address)
+  if (!tabOrigin || (messageOrigin && messageOrigin !== tabOrigin)) return
+
+  const activeWebLogin =
+    pendingWebLogin &&
+    pendingWebLogin.expiresAt > Date.now() &&
+    sender.tab.id === pendingWebLogin.tabId &&
+    tabOrigin === pendingWebLogin.origin
+
+  if (activeWebLogin) {
+    pendingWebLogin = null
+  } else {
+    const configuredAddress = await storage.sync.get('vaultAddress')
+    const configuredOrigin = configuredAddress
+      ? originOf(configuredAddress)
+      : null
+    if (!configuredOrigin || tabOrigin !== configuredOrigin) return
+  }
 
   await chrome.storage.local.set({
     vaultToken: message.token,
   })
   await chrome.storage.session.remove('vaultToken')
 
-  if (message.address) {
-    await chrome.storage.sync.set({
-      vaultAddress: message.address,
-    })
-  }
+  await chrome.storage.sync.set({
+    vaultAddress: tabOrigin,
+  })
 
   await chrome.action.setBadgeBackgroundColor({
     color: '#16a34a',
@@ -1251,9 +1300,10 @@ async function handleFetchedToken(message) {
 
 async function startWebLogin(message) {
   const vaultServer = message.vaultServer
+  const expectedOrigin = originOf(vaultServer)
 
-  if (!vaultServer) {
-    console.error('[WebLogin] No vaultServer provided!')
+  if (!vaultServer || !expectedOrigin) {
+    console.error('[WebLogin] Invalid or missing vaultServer!')
     return
   }
 
@@ -1263,20 +1313,23 @@ async function startWebLogin(message) {
   })
 
   const tab = await chrome.tabs.create({
-    url: `${vaultServer}/ui/vault/auth`,
+    url: `${vaultServer.replace(/\/+$/, '')}/ui/vault/auth`,
     active: true,
   })
+
+  pendingWebLogin = {
+    tabId: tab.id,
+    origin: expectedOrigin,
+    expiresAt: Date.now() + 300000,
+  }
 
   const listener = async (tabId, changeInfo, tabInfo) => {
     if (tabId !== tab.id) return
     if (changeInfo.status !== 'complete') return
     if (!tabInfo.url) return
 
-    const isVault = tabInfo.url.includes(
-      vaultServer.replace(/^https?:\/\//, '')
-    )
-
-    const loggedIn = !tabInfo.url.includes('/auth')
+    const isVault = originOf(tabInfo.url) === expectedOrigin
+    const loggedIn = !new URL(tabInfo.url).pathname.includes('/auth')
 
     if (isVault && loggedIn) {
       chrome.tabs.onUpdated.removeListener(listener)
@@ -1301,5 +1354,6 @@ async function startWebLogin(message) {
 
   setTimeout(() => {
     chrome.tabs.onUpdated.removeListener(listener)
+    if (pendingWebLogin?.tabId === tab.id) pendingWebLogin = null
   }, 300000)
 }
